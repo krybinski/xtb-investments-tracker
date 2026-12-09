@@ -38,12 +38,14 @@ export function mapCashKind(rawType: string): CashOperationKind {
 const text = (value: unknown) => cellText(value);
 const textOrNull = (value: unknown) => cellText(value) || null;
 
+/** Zod issue messages are codes `<problem>:<field>` (e.g. `number:amount`), translated by the client. */
 function describeIssues(error: z.ZodError): string {
-  return error.issues.map((i) => i.message).join("; ");
+  return error.issues.map((i) => i.message).join(";");
 }
 
-const finiteNumber = (label: string) =>
-  z.number({ error: `brak lub nieprawidłowa wartość: ${label}` }).finite();
+const finiteNumber = (field: string) => z.number({ error: `number:${field}` }).finite();
+const requiredText = (field: string) => z.string().min(1, `missing:${field}`);
+const validDate = (field: string) => z.date({ error: `date:${field}` });
 
 function rowWarning(
   sheet: ParseWarning["sheet"],
@@ -53,17 +55,18 @@ function rowWarning(
   return {
     sheet,
     row: record.rowNumber,
-    message: `Pominięto wiersz (${describeIssues(error)}).`,
+    code: "rowSkipped",
+    values: { issues: describeIssues(error) },
   };
 }
 
 // ---- Cash Operations ---------------------------------------------------------------------
 
 const cashSchema = z.object({
-  rawType: z.string().min(1, "brak typu operacji"),
-  occurredAt: z.date({ error: "nieprawidłowa data operacji" }),
-  amount: finiteNumber("kwota"),
-  xtbId: z.string().min(1, "brak ID operacji"),
+  rawType: requiredText("rawType"),
+  occurredAt: validDate("occurredAt"),
+  amount: finiteNumber("amount"),
+  xtbId: requiredText("xtbId"),
 });
 
 export function normalizeCash(
@@ -121,7 +124,8 @@ export function normalizeCash(
   for (const [type, count] of unknownTypes) {
     warnings.push({
       sheet: "Cash Operations",
-      message: `Nieznany typ operacji „${type}” (wierszy: ${count}). Zapisano jako „inne”; kwota wlicza się do salda gotówki.`,
+      code: "unknownOperationType",
+      values: { type, count },
     });
   }
 
@@ -131,17 +135,17 @@ export function normalizeCash(
 // ---- Closed Positions --------------------------------------------------------------------
 
 const closedSchema = z.object({
-  positionId: z.string().min(1, "brak Position ID"),
-  ticker: z.string().min(1, "brak tickera"),
-  volume: finiteNumber("wolumen"),
-  openPrice: finiteNumber("cena otwarcia"),
-  closePrice: finiteNumber("cena zamknięcia"),
-  openedAt: z.date({ error: "nieprawidłowa data otwarcia" }),
-  closedAt: z.date({ error: "nieprawidłowa data zamknięcia" }),
-  purchaseValue: finiteNumber("wartość zakupu"),
-  saleValue: finiteNumber("wartość sprzedaży"),
-  grossProfit: finiteNumber("zysk brutto"),
-  profitLoss: finiteNumber("zysk/strata"),
+  positionId: requiredText("positionId"),
+  ticker: requiredText("ticker"),
+  volume: finiteNumber("volume"),
+  openPrice: finiteNumber("openPrice"),
+  closePrice: finiteNumber("closePrice"),
+  openedAt: validDate("openedAt"),
+  closedAt: validDate("closedAt"),
+  purchaseValue: finiteNumber("purchaseValue"),
+  saleValue: finiteNumber("saleValue"),
+  grossProfit: finiteNumber("grossProfit"),
+  profitLoss: finiteNumber("profitLoss"),
 });
 
 export function normalizeClosed(
@@ -208,7 +212,8 @@ export function normalizeClosed(
   if (shortPositions > 0) {
     warnings.push({
       sheet: "Closed Positions",
-      message: `${shortPositions} pozycji nie jest typu BUY (pozycje krótkie). Obliczenia zakładają pozycje długie, więc sprawdź te wyniki.`,
+      code: "shortPositions",
+      values: { count: shortPositions },
     });
   }
 
@@ -218,14 +223,14 @@ export function normalizeClosed(
 // ---- Open Positions ----------------------------------------------------------------------
 
 const openSchema = z.object({
-  positionId: z.string().min(1, "brak Position ID"),
-  ticker: z.string().min(1, "brak tickera"),
-  volume: finiteNumber("wolumen"),
-  value: finiteNumber("wartość"),
-  netProfit: finiteNumber("zysk netto"),
-  openPrice: finiteNumber("cena otwarcia"),
-  currentPrice: finiteNumber("cena bieżąca"),
-  openedAt: z.date({ error: "nieprawidłowa data otwarcia" }),
+  positionId: requiredText("positionId"),
+  ticker: requiredText("ticker"),
+  volume: finiteNumber("volume"),
+  value: finiteNumber("value"),
+  netProfit: finiteNumber("netProfit"),
+  openPrice: finiteNumber("openPrice"),
+  currentPrice: finiteNumber("currentPrice"),
+  openedAt: validDate("openedAt"),
 });
 
 /**
@@ -285,7 +290,8 @@ export function normalizeOpen(table: RawTable | null): Normalized<NewOpenPositio
   if (shortPositions > 0) {
     warnings.push({
       sheet: "Open Positions",
-      message: `${shortPositions} pozycji nie jest typu BUY (pozycje krótkie). Obliczenia zakładają pozycje długie, więc sprawdź te wyniki.`,
+      code: "shortPositions",
+      values: { count: shortPositions },
     });
   }
 

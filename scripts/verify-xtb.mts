@@ -50,16 +50,16 @@ for (const file of files) {
   );
 
   for (const check of result.checks) {
-    if (check.expected === null) console.log(`  – skipped: ${check.label} (no value in the file)`);
-    else assert(check.ok, `${check.label} (${check.actual} vs ${check.expected})`);
+    if (check.expected === null) console.log(`  – skipped: ${check.id} (no value in the file)`);
+    else assert(check.ok, `${check.id} (${check.actual} vs ${check.expected})`);
   }
   for (const warning of result.warnings) {
     console.log(
-      `  ! ${warning.sheet}${warning.row ? ` w.${warning.row}` : ""}: ${warning.message}`,
+      `  ! ${warning.sheet}${warning.row ? ` row ${warning.row}` : ""}: ${warning.code} ${JSON.stringify(warning.values ?? {})}`,
     );
   }
   assert(
-    result.warnings.every((w) => !w.message.startsWith("Pominięto wiersz")),
+    result.warnings.every((w) => w.code !== "rowSkipped"),
     "no row was skipped as invalid",
   );
 

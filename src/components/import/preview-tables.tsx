@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Money } from "@/components/common/money";
 import {
   Table,
@@ -7,18 +10,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime, formatInteger, formatQuantity } from "@/lib/format";
+import { useFormat } from "@/i18n/hooks";
 import type { StagedImport } from "@/lib/import/staged";
 
 // The preview shows all new records, but for very large files it limits the number of rows in the DOM.
 const MAX_ROWS = 300;
 
 function TableFrame({ total, children }: { total: number; children: React.ReactNode }) {
+  const t = useTranslations("import.tables");
+  const { formatInteger } = useFormat();
   return (
     <div className="space-y-2">
       {/* The scrollable area must be scrollable by keyboard, so it is focusable and has a name. */}
       <section
-        aria-label="Nowe rekordy"
+        aria-label={t("newRecords")}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG: a scrollable area must be focusable
         tabIndex={0}
         className="max-h-[28rem] overflow-y-auto rounded-lg border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -27,8 +32,7 @@ function TableFrame({ total, children }: { total: number; children: React.ReactN
       </section>
       {total > MAX_ROWS ? (
         <p className="text-sm text-muted-foreground">
-          Pokazano pierwsze {formatInteger(MAX_ROWS)} z {formatInteger(total)} rekordów. Wszystkie
-          zostaną zapisane po zatwierdzeniu.
+          {t("truncated", { shown: formatInteger(MAX_ROWS), total: formatInteger(total) })}
         </p>
       ) : null}
     </div>
@@ -44,17 +48,19 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function CashOperationsTable({ rows }: { rows: StagedImport["cashOperations"] }) {
-  if (rows.length === 0) return <Empty>Brak nowych operacji gotówkowych.</Empty>;
+  const t = useTranslations("import.tables");
+  const { formatDateTime, formatQuantity } = useFormat();
+  if (rows.length === 0) return <Empty>{t("emptyCash")}</Empty>;
   const sorted = rows.toSorted((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
   return (
     <TableFrame total={rows.length}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Data</TableHead>
-            <TableHead>Typ</TableHead>
-            <TableHead>Instrument</TableHead>
-            <TableHead className="text-right">Kwota</TableHead>
+            <TableHead>{t("date")}</TableHead>
+            <TableHead>{t("type")}</TableHead>
+            <TableHead>{t("instrument")}</TableHead>
+            <TableHead className="text-right">{t("amount")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -77,20 +83,22 @@ export function CashOperationsTable({ rows }: { rows: StagedImport["cashOperatio
 }
 
 export function ClosedPositionsTable({ rows }: { rows: StagedImport["closedPositions"] }) {
-  if (rows.length === 0) return <Empty>Brak nowych pozycji zamkniętych.</Empty>;
+  const t = useTranslations("import.tables");
+  const { formatDateTime, formatQuantity } = useFormat();
+  if (rows.length === 0) return <Empty>{t("emptyClosed")}</Empty>;
   const sorted = rows.toSorted((a, b) => b.closedAt.getTime() - a.closedAt.getTime());
   return (
     <TableFrame total={rows.length}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Instrument</TableHead>
-            <TableHead>Otwarcie</TableHead>
-            <TableHead>Zamknięcie</TableHead>
-            <TableHead className="text-right">Wolumen</TableHead>
-            <TableHead className="text-right">Zakup</TableHead>
-            <TableHead className="text-right">Sprzedaż</TableHead>
-            <TableHead className="text-right">Wynik</TableHead>
+            <TableHead>{t("instrument")}</TableHead>
+            <TableHead>{t("opened")}</TableHead>
+            <TableHead>{t("closed")}</TableHead>
+            <TableHead className="text-right">{t("volume")}</TableHead>
+            <TableHead className="text-right">{t("purchase")}</TableHead>
+            <TableHead className="text-right">{t("sale")}</TableHead>
+            <TableHead className="text-right">{t("result")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -125,18 +133,20 @@ export function ClosedPositionsTable({ rows }: { rows: StagedImport["closedPosit
 }
 
 export function OpenPositionsTable({ rows }: { rows: StagedImport["openPositions"] }) {
-  if (rows.length === 0) return <Empty>Brak otwartych pozycji w tym pliku.</Empty>;
+  const t = useTranslations("import.tables");
+  const { formatDateTime, formatQuantity } = useFormat();
+  if (rows.length === 0) return <Empty>{t("emptyOpen")}</Empty>;
   const sorted = rows.toSorted((a, b) => b.openedAt.getTime() - a.openedAt.getTime());
   return (
     <TableFrame total={rows.length}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Instrument</TableHead>
-            <TableHead>Otwarcie</TableHead>
-            <TableHead className="text-right">Wolumen</TableHead>
-            <TableHead className="text-right">Wartość</TableHead>
-            <TableHead className="text-right">Wynik</TableHead>
+            <TableHead>{t("instrument")}</TableHead>
+            <TableHead>{t("opened")}</TableHead>
+            <TableHead className="text-right">{t("volume")}</TableHead>
+            <TableHead className="text-right">{t("value")}</TableHead>
+            <TableHead className="text-right">{t("result")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

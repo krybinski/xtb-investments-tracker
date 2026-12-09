@@ -1,18 +1,21 @@
 "use client";
 
 import { LineChartIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/", label: "Pulpit" },
-  { href: "/import", label: "Import" },
+  { href: "/", key: "dashboard" },
+  { href: "/import", key: "import" },
 ] as const;
 
 export function AppHeader() {
+  const t = useTranslations("nav");
   const pathname = usePathname();
 
   return (
@@ -22,8 +25,8 @@ export function AppHeader() {
           <LineChartIcon className="size-5" aria-hidden />
           XTB Tracker
         </Link>
-        <nav aria-label="Główna nawigacja" className="flex items-center gap-1">
-          {links.map(({ href, label }) => {
+        <nav aria-label={t("label")} className="flex items-center gap-1">
+          {links.map(({ href, key }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
               <Link
@@ -35,12 +38,13 @@ export function AppHeader() {
                   !active && "text-muted-foreground",
                 )}
               >
-                {label}
+                {t(key)}
               </Link>
             );
           })}
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <LanguageSwitcher />
           <ThemeToggle />
         </div>
       </div>

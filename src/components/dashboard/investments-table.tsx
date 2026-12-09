@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
@@ -17,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatInteger, formatMonth, pluralPl } from "@/lib/format";
+import { useFormat } from "@/i18n/hooks";
 import type { SortDirection, SortKey } from "@/lib/portfolio/query";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ export function InvestmentsTable({
   onSort,
 }: InvestmentsTableProps) {
   // We keep the whole cycle (not just the id) so the modal content does not vanish during the closing animation.
+  const t = useTranslations("table");
   const [selected, setSelected] = useState<InvestmentCycle | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -81,37 +83,35 @@ export function InvestmentsTable({
         aria-busy={isPending}
       >
         <Table>
-          <TableCaption className="sr-only">
-            Cykle inwestycji. Kliknij wiersz, aby zobaczyć pojedyncze transakcje.
-          </TableCaption>
+          <TableCaption className="sr-only">{t("caption")}</TableCaption>
           <TableHeader>
             <TableRow>
-              {header("instrument", "Instrument")}
-              {header("status", "Status")}
+              {header("instrument", t("instrument"))}
+              {header("status", t("status"))}
               {header(
                 "count",
-                <abbr title="Liczba zsumowanych transakcji" className="no-underline">
-                  Tr.
+                <abbr title={t("countTitle")} className="no-underline">
+                  {t("countShort")}
                 </abbr>,
                 true,
               )}
-              {header("period", "Okres")}
+              {header("period", t("period"))}
               {header(
                 "invested",
-                "Zainwestowano",
+                t("invested"),
                 true,
-                <InfoHint label="Jak liczona jest kwota zainwestowana">
-                  <span>Koszt zakupu wszystkich transakcji cyklu, w PLN.</span>
+                <InfoHint label={t("investedHintLabel")}>
+                  <span>{t("investedHint")}</span>
                 </InfoHint>,
               )}
-              {header("value", "Wartość", true)}
-              {header("dividends", "Dywidendy", true)}
+              {header("value", t("value"), true)}
+              {header("dividends", t("dividends"), true)}
               {header(
                 "profit",
-                "Zysk / strata",
+                t("profit"),
                 true,
-                <InfoHint label="Jak liczony jest zysk lub strata">
-                  <span>Wartość − zainwestowano + dywidendy + prowizje i opłaty.</span>
+                <InfoHint label={t("profitHintLabel")}>
+                  <span>{t("profitHint")}</span>
                 </InfoHint>,
               )}
               {header("profitPercent", "%", true)}
@@ -178,6 +178,8 @@ function CycleRow({
   showAccount: boolean;
   onOpen: (cycle: InvestmentCycle) => void;
 }) {
+  const t = useTranslations("table");
+  const { formatInteger, formatMonth } = useFormat();
   const { metrics } = cycle;
   const count = metrics.transactionCount;
 
@@ -192,7 +194,11 @@ function CycleRow({
             onOpen(cycle);
           }}
           className="flex w-full min-w-0 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-label={`Pokaż transakcje: ${cycle.ticker}${cycle.cycleCount > 1 ? `, cykl ${cycle.cycleIndex}` : ""}`}
+          aria-label={
+            cycle.cycleCount > 1
+              ? t("showTransactionsCycle", { ticker: cycle.ticker, cycle: cycle.cycleIndex })
+              : t("showTransactions", { ticker: cycle.ticker })
+          }
         >
           <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
           <span className="flex min-w-0 flex-col">
@@ -200,7 +206,7 @@ function CycleRow({
               {cycle.ticker}
               {cycle.cycleCount > 1 && (
                 <span className="text-xs font-normal text-muted-foreground">
-                  cykl {cycle.cycleIndex}
+                  {t("cycle", { n: cycle.cycleIndex })}
                 </span>
               )}
               {showAccount && (
@@ -219,16 +225,13 @@ function CycleRow({
       <TableCell className="text-right">
         <Tooltip>
           <TooltipTrigger render={<Badge variant="secondary" className="tabular-nums" />}>
-            <span className="sr-only">Liczba transakcji: </span>×{formatInteger(count)}
+            <span className="sr-only">{t("transactionCount")} </span>×{formatInteger(count)}
           </TooltipTrigger>
-          <TooltipContent>
-            Zsumowano {formatInteger(count)}{" "}
-            {pluralPl(count, "transakcję", "transakcje", "transakcji")}
-          </TooltipContent>
+          <TooltipContent>{t("summed", { count })}</TooltipContent>
         </Tooltip>
       </TableCell>
       <TableCell className="whitespace-nowrap">
-        {formatMonth(cycle.openedAt)} – {cycle.closedAt ? formatMonth(cycle.closedAt) : "teraz"}
+        {formatMonth(cycle.openedAt)} – {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
       </TableCell>
       <TableCell className="text-right">
         <Money value={metrics.invested} />

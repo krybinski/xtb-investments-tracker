@@ -66,13 +66,17 @@ export type ParseWarning = {
   sheet: "Closed Positions" | "Cash Operations" | "Open Positions" | "Plik";
   /** Row number in the sheet, if the warning concerns a specific row. */
   row?: number;
-  message: string;
+  /** Key under `serverMessages.warnings`; the client translates it with `values`. */
+  code: string;
+  values?: Record<string, string | number>;
+  /** Text of a warning stored before warnings became translatable (already Polish). Display as is. */
+  legacyMessage?: string;
 };
 
 /** Comparison of the sum computed from rows with the value XTB gives in the file. */
 export type IntegrityCheck = {
+  /** Also the translation key under `serverMessages.checks`. */
   id: "cash-total" | "closed-total" | "open-value" | "open-profit";
-  label: string;
   /** Value from the file. `null` when the file lacks it (check skipped). */
   expected: string | null;
   actual: string;

@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/schema";
 import { partitionByKnownKeys } from "@/lib/xtb/dedup";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
+import { type Msg, msg } from "@/lib/message";
 import { chunk } from "./chunk";
 import { parseStaged, type StagedImport } from "./staged";
 import type { ImportSummary } from "./types";
@@ -22,7 +23,7 @@ const LOOKUP_BATCH = 2000;
 
 export type ConfirmResult =
   | { ok: true; inserted: { cash: number; closed: number; open: number } }
-  | { ok: false; error: string };
+  | { ok: false; error: Msg };
 
 // ---- Creating a pending import -------------------------------------------------------------
 
@@ -159,14 +160,11 @@ export async function createPendingImport(
 export async function confirmPendingImport(importId: string): Promise<ConfirmResult> {
   return db.transaction(async (tx): Promise<ConfirmResult> => {
     const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
-    if (!row) return { ok: false, error: "Nie znaleziono importu." };
+    if (!row) return { ok: false, error: msg("importNotFound") };
     if (row.status !== "pending") {
       return {
         ok: false,
-        error:
-          row.status === "confirmed"
-            ? "Ten import został już zatwierdzony."
-            : "Ten import został odrzucony.",
+        error: msg(row.status === "confirmed" ? "importAlreadyApproved" : "importWasRejected"),
       };
     }
 
@@ -174,7 +172,7 @@ export async function confirmPendingImport(importId: string): Promise<ConfirmRes
     try {
       staged = parseStaged(row.staged);
     } catch {
-      return { ok: false, error: "Dane importu są uszkodzone. Wgraj plik ponownie." };
+      return { ok: false, error: msg("importCorrupted") };
     }
 
     const base = { accountId: row.accountId, importId: row.id };
@@ -214,17 +212,13 @@ export async function confirmPendingImport(importId: string): Promise<ConfirmRes
   });
 }
 
-export async function rejectPendingImport(
-  importId: string,
-): Promise<{ ok: boolean; error?: string }> {
+export async function rejectPendingImport(importId: string): Promise<{ ok: boolean; error?: Msg }> {
   const rejected = await db
     .update(imports)
     .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
     .where(and(eq(imports.id, importId), eq(imports.status, "pending")))
     .returning({ id: imports.id });
-  return rejected.length > 0
-    ? { ok: true }
-    : { ok: false, error: "Ten import został już rozpatrzony albo nie istnieje." };
+  return rejected.length > 0 ? { ok: true } : { ok: false, error: msg("importAlreadyDecided") };
 }
 
 // ---- Reading for the UI -----------------------------------------------------------------

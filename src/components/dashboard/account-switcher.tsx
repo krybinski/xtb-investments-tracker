@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -18,16 +19,17 @@ type AccountSwitcherProps = {
 };
 
 export function AccountSwitcher({ accounts, activeId }: AccountSwitcherProps) {
+  const t = useTranslations("account");
   const { setParams, isPending } = useInvestmentsParams();
   const items = [
-    { value: ALL, label: "Wszystkie konta" },
+    { value: ALL, label: t("all") },
     ...accounts.map((a) => ({ value: String(a.id), label: a.product })),
   ];
 
   return (
     <div className="flex items-center gap-2">
       <span id="account-label" className="text-sm text-muted-foreground">
-        Konto
+        {t("label")}
       </span>
       <Select
         items={items}

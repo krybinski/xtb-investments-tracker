@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ImportPreview } from "@/components/import/import-preview";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: "Podgląd importu" };
+export const metadata: Metadata = { title: "Import" };
 
 function PreviewSkeleton() {
   return (

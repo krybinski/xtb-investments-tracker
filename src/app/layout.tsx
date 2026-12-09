@@ -2,7 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import Loading from "@/app/loading";
 import { AppHeader } from "@/components/layout/app-header";
+import { AppHeaderSkeleton } from "@/components/layout/app-header-skeleton";
+import { SkipLink } from "@/components/layout/skip-link";
+import { LocaleGate, LocaleProvider } from "@/i18n/locale-provider";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -24,7 +28,8 @@ export const metadata: Metadata = {
     default: "XTB Tracker",
     template: "%s · XTB Tracker",
   },
-  description: "Podgląd inwestycji z kont XTB (IKE i IKZE) na podstawie plików eksportu.",
+  // The language is chosen in the browser, so tab titles and the description stay language-neutral.
+  description: "XTB investments tracker (IKE and IKZE accounts) based on exported files.",
   applicationName: "XTB Tracker",
   appleWebApp: { title: "XTB Tracker", statusBarStyle: "default" },
 };
@@ -45,24 +50,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        <ThemeProvider>
-          <TooltipProvider>
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-3 focus:ring-ring/50"
-            >
-              Przejdź do treści
-            </a>
-            {/* Navigation uses usePathname, so it needs Suspense (the /import/[id] route is dynamic). */}
-            <Suspense fallback={<div className="h-14 border-b" />}>
-              <AppHeader />
-            </Suspense>
-            <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-              <NuqsAdapter>{children}</NuqsAdapter>
-            </main>
-          </TooltipProvider>
-          <Toaster richColors position="bottom-right" />
-        </ThemeProvider>
+        <LocaleProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              {/* Until the language saved in the browser is known, the header and the content show
+                  skeletons. The theme provider stays outside the gate, so the theme applies at once. */}
+              <LocaleGate fallback={null}>
+                <SkipLink />
+              </LocaleGate>
+              <LocaleGate fallback={<AppHeaderSkeleton />}>
+                {/* Navigation uses usePathname, so it needs Suspense (the /import/[id] route is dynamic). */}
+                <Suspense fallback={<AppHeaderSkeleton />}>
+                  <AppHeader />
+                </Suspense>
+              </LocaleGate>
+              <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+                <LocaleGate fallback={<Loading />}>
+                  <NuqsAdapter>{children}</NuqsAdapter>
+                </LocaleGate>
+              </main>
+            </TooltipProvider>
+            <Toaster richColors position="bottom-right" />
+          </ThemeProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

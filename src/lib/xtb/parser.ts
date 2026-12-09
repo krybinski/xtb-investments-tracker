@@ -158,9 +158,10 @@ function readTable(
 function requireTable(sheet: ExcelJS.Worksheet, columns: string[]): RawTable {
   const table = readTable(sheet, columns);
   if (!table) {
-    throw new XtbParseError(
-      `W arkuszu „${sheet.name}” nie znaleziono tabeli z oczekiwanymi kolumnami (${columns.slice(0, 4).join(", ")}…). To nie wygląda na eksport z xStation.`,
-    );
+    throw new XtbParseError("tableNotFound", {
+      sheet: sheet.name,
+      columns: columns.slice(0, 4).join(", "),
+    });
   }
   return table;
 }
@@ -169,7 +170,7 @@ function readAccountNo(sheet: ExcelJS.Worksheet): string {
   const value = readHeaderBlock(sheet).get("account number");
   const text = cellText(value);
   if (!text) {
-    throw new XtbParseError(`W arkuszu „${sheet.name}” brakuje numeru konta („Account number”).`);
+    throw new XtbParseError("missingAccountNo", { sheet: sheet.name });
   }
   return text;
 }
@@ -204,9 +205,7 @@ export async function readXtbWorkbook(
       Buffer.from(data as ArrayBuffer) as unknown as Parameters<typeof workbook.xlsx.load>[0],
     );
   } catch {
-    throw new XtbParseError(
-      "Nie udało się odczytać pliku. Wybierz plik .xlsx wyeksportowany z xStation.",
-    );
+    throw new XtbParseError("unreadableFile");
   }
 
   const closedSheet = findSheet(workbook, SHEET_NAMES.closed);
@@ -218,17 +217,13 @@ export async function readXtbWorkbook(
     !openSheet && "Open Positions",
   ].filter(Boolean);
   if (!closedSheet || !cashSheet || !openSheet) {
-    throw new XtbParseError(
-      `Brak arkuszy: ${missing.join(", ")}. To nie wygląda na eksport z xStation (oczekiwane arkusze: Closed Positions, Cash Operations, Open Positions).`,
-    );
+    throw new XtbParseError("missingSheets", { missing: missing.join(", ") });
   }
 
   const cashAccount = readAccountNo(cashSheet);
   const closedAccount = readAccountNo(closedSheet);
   if (cashAccount !== closedAccount) {
-    throw new XtbParseError(
-      `Arkusze zawierają różne numery kont (${closedAccount} i ${cashAccount}). Plik powinien dotyczyć jednego konta.`,
-    );
+    throw new XtbParseError("accountMismatch", { first: closedAccount, second: cashAccount });
   }
 
   const cashHeader = readHeaderBlock(cashSheet);

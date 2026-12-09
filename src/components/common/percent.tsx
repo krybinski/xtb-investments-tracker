@@ -1,4 +1,7 @@
-import { formatSignedPercent } from "@/lib/format";
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 
 type PercentProps = {
@@ -8,9 +11,11 @@ type PercentProps = {
 };
 
 export function Percent({ value, className }: PercentProps) {
+  const t = useTranslations("common");
+  const { formatSignedPercent } = useFormat();
   if (value === null) {
     return (
-      <span className={cn("text-muted-foreground", className)} title="Brak podstawy obliczeń">
+      <span className={cn("text-muted-foreground", className)} title={t("noBasis")}>
         —
       </span>
     );

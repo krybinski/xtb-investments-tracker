@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3Icon, BuildingIcon, LayersIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   instrumentKind,
@@ -14,18 +15,16 @@ import { cn } from "@/lib/utils";
 // only the fallback icons.
 const CLIENT_ID = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID;
 
-const KINDS: Record<InstrumentKind, { label: string; Icon: typeof BuildingIcon; tone: string }> = {
+const KINDS: Record<InstrumentKind, { Icon: typeof BuildingIcon; tone: string }> = {
   stock: {
-    label: "Akcja",
     Icon: BuildingIcon,
     tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   },
   etf: {
-    label: "ETF",
     Icon: LayersIcon,
     tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   },
-  other: { label: "Inny instrument", Icon: BarChart3Icon, tone: "bg-muted text-muted-foreground" },
+  other: { Icon: BarChart3Icon, tone: "bg-muted text-muted-foreground" },
 };
 
 type InstrumentIconProps = {
@@ -43,12 +42,13 @@ type InstrumentIconProps = {
  * `onError` can swap in our icon.
  */
 export function InstrumentIcon({ ticker, category, className }: InstrumentIconProps) {
+  const t = useTranslations("instrument");
   const source = CLIENT_ID ? logoSource(ticker) : null;
   return (
     <span
       className={cn("inline-flex size-8 shrink-0", className)}
       role="img"
-      aria-label={label(category)}
+      aria-label={t(instrumentKind(category))}
     >
       {source ? (
         // `key` resets the error state when the instrument changes.
@@ -59,8 +59,6 @@ export function InstrumentIcon({ ticker, category, className }: InstrumentIconPr
     </span>
   );
 }
-
-const label = (category: string) => KINDS[instrumentKind(category)].label;
 
 function Logo({ source, category }: { source: LogoSource; category: string }) {
   const [failed, setFailed] = useState(false);

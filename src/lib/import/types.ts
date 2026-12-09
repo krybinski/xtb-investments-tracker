@@ -1,3 +1,4 @@
+import type { Msg } from "@/lib/message";
 import type { IntegrityCheck, ParseWarning } from "@/lib/xtb/types";
 
 /** Import summary saved in `imports.summary` (only JSON-safe values). */
@@ -21,4 +22,4 @@ export type ImportSummary = {
   inserted?: { cash: number; closed: number; open: number };
 };
 
-export type ActionResult = { error: string } | undefined;
+export type ActionResult = { error: Msg } | undefined;

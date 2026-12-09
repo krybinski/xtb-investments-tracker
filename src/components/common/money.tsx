@@ -1,4 +1,6 @@
-import { formatPln, formatSignedPln } from "@/lib/format";
+"use client";
+
+import { useFormat } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 
 type MoneyProps = {
@@ -9,6 +11,7 @@ type MoneyProps = {
 };
 
 export function Money({ value, signed = false, className }: MoneyProps) {
+  const { formatPln, formatSignedPln } = useFormat();
   const n = Number(value);
   return (
     <span

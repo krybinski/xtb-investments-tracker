@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpDownIcon, FilterXIcon, SearchXIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { InvestmentsPage } from "@/lib/portfolio/query";
@@ -16,6 +17,7 @@ type InvestmentsSectionProps = {
 };
 
 export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProps) {
+  const t = useTranslations("investments");
   const { params, setParams, isPending } = useInvestmentsParams();
   usePersistedTableSettings();
   const filtered = params.q !== "" || params.status !== "all";
@@ -24,7 +26,7 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
     <section aria-labelledby="investments-heading" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id="investments-heading" className="text-lg font-semibold tracking-tight">
-          Inwestycje
+          {t("title")}
         </h2>
         {params.sort !== null && (
           <Button
@@ -33,7 +35,7 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
             onClick={() => setParams({ sort: null, dir: null, page: null })}
           >
             <ArrowUpDownIcon aria-hidden data-icon="inline-start" />
-            Resetuj sortowanie
+            {t("resetSort")}
           </Button>
         )}
       </div>
@@ -43,9 +45,7 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <SearchXIcon className="size-7 text-muted-foreground" aria-hidden />
             <p className="text-sm text-muted-foreground">
-              {params.q === ""
-                ? "Brak inwestycji w tym widoku."
-                : `Brak inwestycji pasujących do „${params.q}”.`}
+              {params.q === "" ? t("empty") : t("emptySearch", { query: params.q })}
             </p>
             {filtered && (
               <Button
@@ -53,7 +53,7 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
                 onClick={() => setParams({ q: null, status: null, page: null })}
               >
                 <FilterXIcon aria-hidden data-icon="inline-start" />
-                Wyczyść filtry
+                {t("clearFilters")}
               </Button>
             )}
           </CardContent>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2Icon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { confirmImport, rejectImport } from "@/actions/import";
@@ -16,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useMsg } from "@/i18n/hooks";
 import type { ActionResult } from "@/lib/import/types";
 
 type Props = {
@@ -26,12 +28,14 @@ type Props = {
 
 /** Action bar at the bottom of the import preview. On success the server action redirects by itself. */
 export function ImportActions({ importId, confirmLabel, confirmDisabled = false }: Props) {
+  const t = useTranslations("import.actions");
+  const translate = useMsg();
   const [pending, startTransition] = useTransition();
 
   function run(action: (id: string) => Promise<ActionResult>) {
     startTransition(async () => {
       const result = await action(importId);
-      if (result?.error) toast.error(result.error);
+      if (result?.error) toast.error(translate(result.error));
     });
   }
 
@@ -40,24 +44,21 @@ export function ImportActions({ importId, confirmLabel, confirmDisabled = false 
       <div className="mx-auto flex max-w-7xl items-center justify-end gap-2">
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="outline" disabled={pending} />}>
-            Odrzuć
+            {t("reject")}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Odrzucić ten import?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Żadne dane nie zostaną dodane do bazy. Aby zaimportować ten plik, trzeba będzie
-                wgrać go ponownie.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{t("rejectTitle")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("rejectDescription")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>Anuluj</AlertDialogCancel>
+              <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 disabled={pending}
                 onClick={() => run(rejectImport)}
               >
-                Odrzuć import
+                {t("rejectConfirm")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

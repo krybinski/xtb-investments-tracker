@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "XTB Tracker",
     short_name: "XTB Tracker",
-    description: "Podgląd inwestycji z kont XTB (IKE i IKZE) na podstawie plików eksportu.",
+    description: "XTB investments tracker (IKE and IKZE accounts) based on exported files.",
     lang: "pl",
     dir: "ltr",
     categories: ["finance", "productivity"],

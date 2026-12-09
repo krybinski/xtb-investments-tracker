@@ -43,27 +43,22 @@ export async function parseXtbFile(
   if (raw.openProduct) allProducts.push(raw.openProduct);
   const distinctProducts = new Set(allProducts);
   if (distinctProducts.size > 1) {
-    throw new XtbParseError(
-      `Plik zawiera dane z więcej niż jednego konta (${[...distinctProducts].join(", ")}). Wyeksportuj każde konto osobno.`,
-    );
+    throw new XtbParseError("multipleAccounts", { products: [...distinctProducts].join(", ") });
   }
   const product = mostCommon(allProducts);
   if (!product) {
-    throw new XtbParseError("Nie udało się ustalić rodzaju konta (kolumna Product jest pusta).");
+    throw new XtbParseError("unknownProduct");
   }
 
   if (!raw.dateFrom || !raw.dateTo) {
-    throw new XtbParseError(
-      "Nie udało się odczytać zakresu dat eksportu („Date from (UTC)” i „Date to (UTC)”).",
-    );
+    throw new XtbParseError("missingDateRange");
   }
   let exportedAt = raw.exportedAt;
   if (!exportedAt) {
     exportedAt = raw.dateTo;
     warnings.push({
       sheet: "Open Positions",
-      message:
-        "Brak daty „Data as of report generated”. Użyto końca zakresu eksportu jako daty wyceny.",
+      code: "missingExportedAt",
     });
   }
 
@@ -74,7 +69,7 @@ export async function parseXtbFile(
   if (raw.openValue === null || raw.openProfit === null) {
     warnings.push({
       sheet: "Open Positions",
-      message: "Brak metryk „Open position value/profit”. Policzono je z wierszy pozycji.",
+      code: "missingOpenMetrics",
     });
   }
   const openValue = raw.openValue === null ? computedOpenValue.toFixed(2) : toMoney(raw.openValue);
