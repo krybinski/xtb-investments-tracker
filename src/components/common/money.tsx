@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 type MoneyProps = {
   value: string | number;
-  /** Pokazuje znak +/−. Sam kolor nie wystarcza (dostępność), więc znak jest zawsze razem z kolorem. */
+  /** Shows the +/− sign. Color alone is not enough (accessibility), so the sign always accompanies the color. */
   signed?: boolean;
   className?: string;
 };

@@ -1,8 +1,8 @@
-// Rodzaj instrumentu i kraj giełdy z danych XTB, do ikon w tabeli. Czysta logika, bez zależności od UI.
+// Instrument kind and exchange country from XTB data, for the table icons. Pure logic, no UI dependencies.
 
 export type InstrumentKind = "stock" | "etf" | "other";
 
-/** Z pola `category` pliku XTB (np. „Stock”, „ETF”). Nieznane wartości to „other”. */
+/** From the XTB file's `category` field (e.g. “Stock”, “ETF”). Unknown values are “other”. */
 export function instrumentKind(category: string): InstrumentKind {
   const value = category.trim().toLowerCase();
   if (value.includes("etf") || value === "etc") return "etf";
@@ -10,9 +10,9 @@ export function instrumentKind(category: string): InstrumentKind {
   return "other";
 }
 
-// Logo szukamy dwiema drogami. Domena jest pewniejsza, więc ma pierwszeństwo: Brandfetch rozpoznaje sam symbol
-// bez giełdy, a poza USA łatwo wtedy o logo innej spółki o tym samym symbolu. Dla ETF-ów pokazujemy logo
-// emitenta. Dopisuj tu kolejne instrumenty, gdy ikona zastępcza wyświetla się mimo istnienia logo.
+// We look for logos in two ways. The domain is more reliable, so it takes precedence: Brandfetch resolves a bare symbol
+// without the exchange, and outside the US that easily yields the logo of another company with the same symbol. For ETFs
+// we show the issuer's logo. Add more instruments here when the fallback icon shows although a logo exists.
 const LOGO_DOMAINS: Record<string, string> = {
   "XTB.PL": "xtb.com",
   "CDR.PL": "cdprojekt.com",
@@ -40,12 +40,12 @@ const LOGO_DOMAINS: Record<string, string> = {
   "LSMC.DE": "amundi.com",
 };
 
-// Giełdy, dla których wolno zapytać o logo po samym symbolu (bez wpisu w `LOGO_DOMAINS`).
+// Exchanges for which we may look up a logo by bare symbol (without an entry in `LOGO_DOMAINS`).
 const LOGO_EXCHANGES = new Set(["US"]);
 
 export type LogoSource = { type: "domain" | "ticker"; value: string };
 
-/** Czym zapytać Brandfetch o logo instrumentu albo `null`, gdy nie ma pewnego sposobu. */
+/** What to ask Brandfetch for the instrument's logo, or `null` when there is no reliable way. */
 export function logoSource(ticker: string): LogoSource | null {
   const upper = ticker.toUpperCase();
   const domain = LOGO_DOMAINS[upper];

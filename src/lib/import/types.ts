@@ -1,6 +1,6 @@
 import type { IntegrityCheck, ParseWarning } from "@/lib/xtb/types";
 
-/** Podsumowanie importu zapisane w `imports.summary` (tylko wartości bezpieczne dla JSON). */
+/** Import summary saved in `imports.summary` (only JSON-safe values). */
 export type ImportSummary = {
   counts: {
     cashNew: number;
@@ -11,13 +11,13 @@ export type ImportSummary = {
   };
   warnings: ParseWarning[];
   checks: IntegrityCheck[];
-  /** Ten sam plik (SHA-256) był już zatwierdzony. */
+  /** The same file (SHA-256) was already approved. */
   duplicateOf: { importId: string; decidedAt: string | null } | null;
-  /** Zakres tego pliku zaczyna się po końcu zakresu ostatniego zatwierdzonego importu konta. */
+  /** This file's range starts after the end of the account's last approved import range. */
   gap: { previousDateTo: string } | null;
-  /** Numer konta był wcześniej zapisany z innym rodzajem (Product). */
+  /** The account number was previously saved with a different kind (Product). */
   productMismatch: { stored: string; file: string } | null;
-  /** Ile rekordów faktycznie dodano po zatwierdzeniu. */
+  /** How many records were actually added after approval. */
   inserted?: { cash: number; closed: number; open: number };
 };
 

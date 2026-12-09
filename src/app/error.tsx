@@ -4,7 +4,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
-/** Granica błędów dla wszystkich stron (np. gdy baza danych nie odpowiada). */
+/** Error boundary for all pages (e.g. when the database does not respond). */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);

@@ -1,7 +1,7 @@
 import { InfoIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** Mała ikona „i” z tooltipem. Jest przyciskiem, więc działa też z klawiatury (Tab, a tooltip otwiera się na fokus). */
+/** A small “i” icon with a tooltip. It is a button, so it also works from the keyboard (Tab; the tooltip opens on focus). */
 export function InfoHint({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Tooltip>

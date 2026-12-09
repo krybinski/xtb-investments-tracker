@@ -1,6 +1,6 @@
 import { Decimal } from "decimal.js";
 
-/** Liczba z komórki: liczba albo tekst liczbowy. Puste i nieliczbowe wartości dają `null`. */
+/** Number from a cell: a number or numeric text. Empty and non-numeric values give `null`. */
 export function parseNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "string") {
@@ -12,12 +12,12 @@ export function parseNumber(value: unknown): number | null {
   return null;
 }
 
-/** Kwota w PLN do 2 miejsc (np. -36.80999999999999 z Excela daje "-36.81"). */
+/** Amount in PLN to 2 places (e.g. Excel's -36.80999999999999 gives "-36.81"). */
 export function toMoney(n: number): string {
   return new Decimal(n).toDecimalPlaces(2).toFixed(2);
 }
 
-/** Wolumen lub cena jednostkowa do 6 miejsc, bez zbędnych zer na końcu. */
+/** Volume or unit price to 6 places, without needless trailing zeros. */
 export function toQuantity(n: number): string {
   return new Decimal(n).toDecimalPlaces(6).toFixed();
 }

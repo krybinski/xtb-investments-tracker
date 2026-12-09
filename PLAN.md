@@ -1,208 +1,208 @@
 # XTB Investments Tracker — plan
 
-Aplikacja do podglądu własnych inwestycji w XTB (konta IKE i IKZE, waluta PLN). Źródłem danych jest plik XLSX wyeksportowany z xStation. Bez logowania, uruchamiana lokalnie.
+An app for viewing your own XTB investments (IKE and IKZE accounts, PLN currency). The data source is an XLSX file exported from xStation. No login, run locally.
 
-## 1. Ustalenia
+## 1. Decisions
 
-| Temat             | Decyzja                                                                                                                                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plik wejściowy    | XLSX z xStation, **jeden plik na konto** (3 arkusze: `Closed Positions`, `Cash Operations`, `Open Positions`). Format opisuje sekcja 4, ustalona na trzech prawdziwych plikach z `sample-data/` (folder w `.gitignore`).                                                              |
-| Aktualna wycena   | Z pliku: wartość pozycji otwartych z arkusza `Open Positions` (w PLN, na chwilę eksportu) plus gotówka policzona z operacji gotówkowych. Plik nie zawiera salda ani equity. UI zawsze pokazuje datę eksportu.                                                                         |
-| Konta i waluty    | Wszystko w PLN. Trzy konta: **IKE**, **IKZE** i konto główne **My Trades**, które jest przelotowe (wpłata z zewnątrz, stąd przelew na IKE/IKZE). Każde ma osobny plik. Konto rozpoznajemy po numerze z arkuszy `Closed Positions`/`Cash Operations`. Dane sumujemy (z filtrem konta). |
-| Grupowanie        | **Cykle per instrument.** Cykl trwa od pierwszego zakupu do momentu, gdy nie mam już żadnej sztuki. Ponowny zakup tej samej spółki otwiera nowy cykl, czyli nowy wiersz.                                                                                                              |
-| Zysk/strata       | Zmiana ceny + dywidendy + opłaty (np. SEC fee). **Podatków nie wliczamy i nie pokazujemy** (IKE/IKZE). Operacje podatkowe zapisujemy w bazie, ale ukrywamy je w UI. Odsetki od wolnych środków liczą się tylko do wyniku całego portfela.                                             |
-| ORM               | Drizzle ORM + sterownik `postgres` (postgres.js).                                                                                                                                                                                                                                     |
-| Menedżer pakietów | **Wyłącznie pnpm.** Nie używamy `npm` ani `npx` (zasady w sekcji 2.1).                                                                                                                                                                                                                |
-| Język             | UI po polsku, kod i nazwy w bazie po angielsku.                                                                                                                                                                                                                                       |
-| Testy             | Poza zakresem MVP, opisane w `IDEAS.md`.                                                                                                                                                                                                                                              |
+| Topic                   | Decision                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input file              | XLSX from xStation, **one file per account** (3 sheets: `Closed Positions`, `Cash Operations`, `Open Positions`). The format is described in section 4, established on three real files from `sample-data/` (a folder in `.gitignore`).                                                                                         |
+| Current value           | From the file: the value of open positions from the `Open Positions` sheet (in PLN, at the moment of export) plus cash computed from cash operations. The file contains no balance or equity. The UI always shows the export date.                                                                                              |
+| Accounts and currencies | Everything in PLN. Three accounts: **IKE**, **IKZE** and the main account **My Trades**, which is pass-through (an external deposit, then a transfer to IKE/IKZE). Each has its own file. An account is recognized by the number from the `Closed Positions`/`Cash Operations` sheets. Data is summed (with an account filter). |
+| Grouping                | **Cycles per instrument.** A cycle lasts from the first purchase until I no longer hold any share. Buying the same company again opens a new cycle, i.e. a new row.                                                                                                                                                             |
+| Profit/loss             | Price change + dividends + fees (e.g. SEC fee). **Taxes are not included or shown** (IKE/IKZE). Tax operations are stored in the database but hidden in the UI. Interest on free funds counts only toward the whole portfolio's result.                                                                                         |
+| ORM                     | Drizzle ORM + the `postgres` driver (postgres.js).                                                                                                                                                                                                                                                                              |
+| Package manager         | **pnpm only.** We do not use `npm` or `npx` (rules in section 2.1).                                                                                                                                                                                                                                                             |
+| Language                | The UI is in Polish. Code, comments, documentation and database names are in English.                                                                                                                                                                                                                                           |
+| Tests                   | Out of the MVP scope, described in `IDEAS.md`.                                                                                                                                                                                                                                                                                  |
 
-## 2. Stack i wersje
+## 2. Stack and versions
 
-Wersje w rejestrze npm na dzień 2026-12-09. Instalujemy `@latest` przez pnpm, a dokładne wersje utrwala `pnpm-lock.yaml`.
+Versions in the npm registry as of 2026-12-09. We install `@latest` via pnpm, and `pnpm-lock.yaml` pins the exact versions.
 
-| Narzędzie                 | Wersja                                     | Uwagi                                                                                                                                                                        |
-| ------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js                   | 24 (`.nvmrc`: `24`, zainstalowane 24.22.1) | Next 16 wymaga ≥ 20.9. Wersję wymuszają `.nvmrc`, `engines` (`>=24`) i `engine-strict`. Domyślny Node w terminalu to nadal 18.20, więc przed pracą trzeba wykonać `nvm use`. |
-| pnpm                      | 12.28                                      | Instalacja przez `corepack enable`, a wersję przypina pole `packageManager` w `package.json`.                                                                                |
-| Next.js                   | 16.5                                       | App Router, Turbopack, Server Actions, Cache Components (`"use cache"`, `cacheTag`).                                                                                         |
-| React                     | 19.3                                       |                                                                                                                                                                              |
-| TypeScript                | 7.0                                        | Ryzyko: jeśli `next build` nie obsłuży TS 7 (nowy kompilator natywny), przypinamy najnowszą wspieraną wersję 6.x lub 5.x i zapisujemy to w README.                           |
-| Tailwind CSS              | 4.3                                        | Konfigurowany przez `shadcn init`.                                                                                                                                           |
-| shadcn/ui                 | CLI 4.24                                   | Komponenty: button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                    |
-| @tanstack/react-table     | 9.3                                        | Tylko do renderowania kolumn. Paginacja, sortowanie i filtrowanie dzieją się po stronie serwera.                                                                             |
-| Drizzle ORM / drizzle-kit | 0.45 / 0.31                                | Migracje generowane do `drizzle/`.                                                                                                                                           |
-| postgres (postgres.js)    | 4.3                                        |                                                                                                                                                                              |
-| PostgreSQL                | 19 (`postgres:19-alpine`)                  | Jedyny kontener w `docker-compose.yml`.                                                                                                                                      |
-| exceljs                   | 4.4                                        | Parsowanie XLSX. Pakiet `xlsx` z npm jest porzucony (0.18.5), więc go nie używamy.                                                                                           |
-| zod                       | 4.6                                        | Walidacja wierszy z pliku i env.                                                                                                                                             |
-| decimal.js                | najnowszy                                  | Arytmetyka kwot bez błędów float. W bazie kwoty są typu `numeric`.                                                                                                           |
-| nuqs                      | najnowszy                                  | Stan tabeli w URL (`?q=&status=&page=&size=`).                                                                                                                               |
-| next-themes               | najnowszy                                  | Tryb jasny i ciemny.                                                                                                                                                         |
-| oxlint / oxfmt            | 1.97 / 0.82                                | Zamiast ESLint i Prettier.                                                                                                                                                   |
+| Tool                      | Version                                | Notes                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js                   | 24 (`.nvmrc`: `24`, installed 24.22.1) | Next 16 requires ≥ 20.9. The version is enforced by `.nvmrc`, `engines` (`>=24`) and `engine-strict`. The default Node in the terminal is still 18.20, so run `nvm use` before working. |
+| pnpm                      | 12.28                                  | Installed via `corepack enable`, and the version is pinned by the `packageManager` field in `package.json`.                                                                             |
+| Next.js                   | 16.5                                   | App Router, Turbopack, Server Actions, Cache Components (`"use cache"`, `cacheTag`).                                                                                                    |
+| React                     | 19.3                                   |                                                                                                                                                                                         |
+| TypeScript                | 7.0                                    | Risk: if `next build` does not support TS 7 (the new native compiler), we pin the latest supported 6.x or 5.x version and note it in the README.                                        |
+| Tailwind CSS              | 4.3                                    | Configured by `shadcn init`.                                                                                                                                                            |
+| shadcn/ui                 | CLI 4.24                               | Components: button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                               |
+| @tanstack/react-table     | 9.3                                    | Only for rendering columns. Pagination, sorting and filtering happen on the server.                                                                                                     |
+| Drizzle ORM / drizzle-kit | 0.45 / 0.31                            | Migrations generated into `drizzle/`.                                                                                                                                                   |
+| postgres (postgres.js)    | 4.3                                    |                                                                                                                                                                                         |
+| PostgreSQL                | 19 (`postgres:19-alpine`)              | The only container in `docker-compose.yml`.                                                                                                                                             |
+| exceljs                   | 4.4                                    | XLSX parsing. The `xlsx` package from npm is abandoned (0.18.5), so we do not use it.                                                                                                   |
+| zod                       | 4.6                                    | Validation of rows from the file and of env.                                                                                                                                            |
+| decimal.js                | latest                                 | Arithmetic on amounts without float errors. Amounts in the database are `numeric`.                                                                                                      |
+| nuqs                      | latest                                 | Table state in the URL (`?q=&status=&page=&size=`).                                                                                                                                     |
+| next-themes               | latest                                 | Light and dark mode.                                                                                                                                                                    |
+| oxlint / oxfmt            | 1.97 / 0.82                            | Instead of ESLint and Prettier.                                                                                                                                                         |
 
-### 2.1 pnpm jako jedyny menedżer pakietów
+### 2.1 pnpm as the only package manager
 
-| Zamiast                                | Używamy                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm install`                          | `pnpm install`                                                                  |
-| `npm install <pkg>` / `npm i -D <pkg>` | `pnpm add <pkg>` / `pnpm add -D <pkg>`                                          |
-| `npm run <script>`                     | `pnpm <script>`                                                                 |
-| `npx <tool>`                           | `pnpm dlx <tool>` (jednorazowo) lub `pnpm exec <tool>` (zainstalowany lokalnie) |
-| `npm create next-app`                  | `pnpm create next-app@latest`                                                   |
-| `npx shadcn add …`                     | `pnpm dlx shadcn@latest add …`                                                  |
-| `npx drizzle-kit …`                    | `pnpm db:*` (skrypty) lub `pnpm exec drizzle-kit …`                             |
+| Instead of                             | We use                                                                |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `npm install`                          | `pnpm install`                                                        |
+| `npm install <pkg>` / `npm i -D <pkg>` | `pnpm add <pkg>` / `pnpm add -D <pkg>`                                |
+| `npm run <script>`                     | `pnpm <script>`                                                       |
+| `npx <tool>`                           | `pnpm dlx <tool>` (one-off) or `pnpm exec <tool>` (installed locally) |
+| `npm create next-app`                  | `pnpm create next-app@latest`                                         |
+| `npx shadcn add …`                     | `pnpm dlx shadcn@latest add …`                                        |
+| `npx drizzle-kit …`                    | `pnpm db:*` (scripts) or `pnpm exec drizzle-kit …`                    |
 
-Pilnowanie zasady w repozytorium:
+Enforcing the rule in the repository:
 
-- pole `"packageManager": "pnpm@<wersja>"` w `package.json`, które razem z corepack wymusza właściwą wersję pnpm,
-- skrypt `"preinstall": "node scripts/require-pnpm.mjs"`, który sprawdza `npm_config_user_agent` i blokuje `npm install` oraz `yarn` (bez `npx` i bez pobierania czegokolwiek),
-- `"engines": { "node": ">=24", "pnpm": ">=12" }` oraz `engine-strict=true` w `.npmrc`,
-- w repozytorium jest tylko `pnpm-lock.yaml`, a `package-lock.json` i `yarn.lock` są w `.gitignore`,
-- `pnpm-workspace.yaml` z opcją `allowBuilds` (pnpm 12) wskazującą, które pakiety mogą uruchamiać skrypty instalacyjne; obecnie `sharp` i `unrs-resolver` są wyłączone, bo nie są potrzebne,
-- README i wszystkie komendy w dokumentacji używają wyłącznie pnpm.
+- the `"packageManager": "pnpm@<version>"` field in `package.json`, which together with corepack enforces the right pnpm version,
+- the `"preinstall": "node scripts/require-pnpm.mjs"` script, which checks `npm_config_user_agent` and blocks `npm install` and `yarn` (without `npx` and without downloading anything),
+- `"engines": { "node": ">=24", "pnpm": ">=12" }` and `engine-strict=true` in `.npmrc`,
+- the repository holds only `pnpm-lock.yaml`, while `package-lock.json` and `yarn.lock` are in `.gitignore`,
+- `pnpm-workspace.yaml` with the `allowBuilds` option (pnpm 12) listing which packages may run install scripts; currently `sharp` and `unrs-resolver` are disabled because they are not needed,
+- the README and all commands in the documentation use only pnpm.
 
-## 3. Architektura
+## 3. Architecture
 
 ```
-Przeglądarka
+Browser
   │  (form + File)            (RSC render)
   ▼                           ▲
-Server Actions ──────────► Server Components ── odczyt ──┐
-  uploadImport                 dashboard, preview         │
-  confirmImport                                           ▼
-  rejectImport ───── Drizzle ─────────────────────► PostgreSQL (docker)
+Server Actions ──────────► Server Components ── read ──┐
+  uploadImport                 dashboard, preview        │
+  confirmImport                                          ▼
+  rejectImport ───── Drizzle ────────────────────► PostgreSQL (docker)
         │
         └─ lib/xtb/parser (exceljs) → normalize → dedup
 ```
 
-- **Zapis** odbywa się wyłącznie przez Server Actions: upload, zatwierdzenie i odrzucenie importu.
-- **Odczyt** odbywa się w Server Components, które pytają bazę bezpośrednio przez Drizzle. Nie potrzebujemy API ani dodatkowego backendu.
-- **Cykle i metryki** liczymy w TypeScripcie przy odczycie. Danych jest mało (setki lub tysiące wierszy), więc nie warto ich materializować. Wynik cache'ujemy przez `"use cache"` i `cacheTag("portfolio")`, a zatwierdzenie importu go unieważnia (`updateTag`).
-- Server Actions domyślnie przyjmują żądania do 1 MB, dlatego ustawiamy `experimental.serverActions.bodySizeLimit = "10mb"`.
+- **Writes** happen only through Server Actions: upload, approving and rejecting an import.
+- **Reads** happen in Server Components, which query the database directly through Drizzle. We need no API or additional backend.
+- **Cycles and metrics** are computed in TypeScript on read. There is little data (hundreds or thousands of rows), so it is not worth materializing. The result is cached via `"use cache"` and `cacheTag("portfolio")`, and approving an import invalidates it (`updateTag`).
+- Server Actions accept requests up to 1 MB by default, so we set `experimental.serverActions.bodySizeLimit = "10mb"`.
 
-### Struktura katalogów
+### Directory structure
 
 ```
 src/
   app/
-    layout.tsx                 # header, nawigacja, ThemeProvider, Toaster
-    page.tsx                   # Pulpit: KPI + tabela inwestycji
-    import/page.tsx            # wybór pliku
-    import/[id]/page.tsx       # podgląd importu (zatwierdź / odrzuć)
+    layout.tsx                 # header, navigation, ThemeProvider, Toaster
+    page.tsx                   # Dashboard: KPIs + investments table
+    import/page.tsx            # file selection
+    import/[id]/page.tsx       # import preview (approve / reject)
   actions/
     import.ts                  # uploadImport, confirmImport, rejectImport
   components/
-    ui/                        # shadcn (generowane)
+    ui/                        # shadcn (generated)
     dashboard/kpi-cards.tsx
     dashboard/investments-table.tsx
-    dashboard/investments-toolbar.tsx   # search + filtr statusu
-    dashboard/investment-dialog.tsx     # modal z transakcjami
+    dashboard/investments-toolbar.tsx   # search + status filter
+    dashboard/investment-dialog.tsx     # modal with transactions
     dashboard/table-pagination.tsx
     import/file-dropzone.tsx
     import/preview-tables.tsx
-    common/money.tsx, pl-value.tsx      # formatowanie kwot / kolorowanie zysku i straty
+    common/money.tsx, pl-value.tsx      # amount formatting / coloring profit and loss
   lib/
     db/schema.ts, db/client.ts
-    xtb/parser.ts              # XLSX → surowe wiersze (wykrywanie arkuszy i nagłówków)
-    xtb/normalize.ts           # surowe wiersze → typy domenowe (zod)
-    xtb/dedup.ts               # klucze deduplikacji + porównanie z bazą
-    portfolio/cycles.ts        # budowa cykli per instrument
-    portfolio/metrics.ts       # KPI, zysk/strata cykli
-    portfolio/query.ts         # filtr, sortowanie, paginacja, wyszukiwanie
-    format.ts                  # Intl pl-PL (PLN, %, daty)
+    xtb/parser.ts              # XLSX → raw rows (sheet and header detection)
+    xtb/normalize.ts           # raw rows → domain types (zod)
+    xtb/dedup.ts               # deduplication keys + comparison with the database
+    portfolio/cycles.ts        # building cycles per instrument
+    portfolio/metrics.ts       # KPIs, cycle profit/loss
+    portfolio/query.ts         # filter, sort, pagination, search
+    format.ts                  # Intl pl-PL (PLN, %, dates)
     env.ts
-drizzle/                       # migracje SQL
+drizzle/                       # SQL migrations
 docker-compose.yml
 .env.example
 ```
 
-## 4. Format pliku XTB i parser
+## 4. XTB file format and parser
 
-Sekcja powstała na podstawie analizy trzech prawdziwych plików (`IKE_<numer>_<od>_<do>.xlsx`, `IKZE_…`, `PLN_…` z konta głównego „My Trades”). Plik jest po angielsku, zawiera jedno konto i trzy arkusze.
+This section is based on an analysis of three real files (`IKE_<number>_<from>_<to>.xlsx`, `IKZE_…`, `PLN_…` from the main “My Trades” account). The file is in English, contains one account and three sheets.
 
-### 4.1 Co jest w pliku
+### 4.1 What is in the file
 
-| Arkusz             | Nagłówek (wiersze 1-4)                                                                                               | Tabela                                             | Wiersz sumy na końcu                        |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
-| `Closed Positions` | `Account number`, `Date from (UTC)`, `Date to (UTC)`                                                                 | od wiersza 5, jeden wiersz na **każde zamknięcie** | `Instrument = "Profit/loss"` z sumą zysku   |
-| `Cash Operations`  | jak wyżej                                                                                                            | od wiersza 5                                       | `Type = "Total"` z sumą wszystkich operacji |
-| `Open Positions`   | `Account number`, `Data as of report generated` (czas eksportu), a niżej tabelka metryk `Open position value/profit` | od wiersza 9                                       | brak                                        |
+| Sheet              | Header (rows 1-4)                                                                                                     | Table                                    | Total row at the end                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
+| `Closed Positions` | `Account number`, `Date from (UTC)`, `Date to (UTC)`                                                                  | from row 5, one row per **each closing** | `Instrument = "Profit/loss"` with the profit sum |
+| `Cash Operations`  | as above                                                                                                              | from row 5                               | `Type = "Total"` with the sum of all operations  |
+| `Open Positions`   | `Account number`, `Data as of report generated` (export time), and below a metrics block `Open position value/profit` | from row 9                               | none                                             |
 
-Kolumny:
+Columns:
 
-- **Closed Positions:** `Instrument, Ticker, Category, Type, Volume, Open Price, Open Time (UTC), Close Price, Close Time (UTC), Product, Profit/Loss, Gross Profit, Purchase Value, Sale Value, Commission, Open/Close Conversion Rate, Position ID, Comment` (m.in. puste `Stop Loss`, `Margin`, `Swap`, `Rollover`).
+- **Closed Positions:** `Instrument, Ticker, Category, Type, Volume, Open Price, Open Time (UTC), Close Price, Close Time (UTC), Product, Profit/Loss, Gross Profit, Purchase Value, Sale Value, Commission, Open/Close Conversion Rate, Position ID, Comment` (among others the empty `Stop Loss`, `Margin`, `Swap`, `Rollover`).
 - **Cash Operations:** `Type, Instrument, Ticker, Category, Time, Amount, ID, Comment, Product, Position ID`.
 - **Open Positions:** `Product, Instrument/Position, Ticker, Category, Type, Volume, Value, Current price, Open price, Open time (UTC), Net Profit %, Net Profit, Gross Profit, …`.
 
-### 4.2 Ustalenia, które różnią się od pierwotnych założeń
+### 4.2 Findings that differ from the original assumptions
 
-1. **Brak salda i equity w pliku.** Wartość portfela trzeba policzyć: gotówka (suma wszystkich operacji gotówkowych konta) + wartość pozycji otwartych (sekcja 7).
-2. **Wszystkie kwoty są już w PLN**, także dla akcji w USD (`Purchase Value`, `Sale Value`, `Value` zawierają przeliczenie po kursie, a `Open/Close Conversion Rate` jest tylko informacją). Ceny jednostkowe są w walucie instrumentu, więc nie liczymy z nich wartości.
-3. **Czas jest w UTC** (`Time (UTC)`), więc zapisujemy go bez żadnej konwersji strefy.
-4. **Numer konta bierzemy z arkuszy `Closed Positions`/`Cash Operations`.** W arkuszu `Open Positions` numer konta jest błędny: we wszystkich trzech plikach to numer konta głównego. Arkusz otwartych pozycji należy do konta z pozostałych arkuszy (kolumna `Product` się zgadza).
-5. **Konto główne „My Trades” jest przelotowe.** Wpłata trafia na nie z zewnątrz (`Deposit`), a stąd przelewem na IKE/IKZE (`IKE deposit` / `IKZE deposit`, ujemne na koncie głównym i dodatnie na docelowym). Saldo konta głównego wynosi 0, a suma jego wpłat zewnętrznych równa się sumie przelewów na IKE i IKZE.
-6. **Każdy arkusz kończy się wierszem sumy**, który trzeba pominąć, ale wykorzystujemy go do kontroli poprawności (sekcja 6).
-7. **Częściowe zamknięcia dzielą `Position ID`.** Jedna pozycja kupiona jako 3,4 szt. i sprzedana w trzech zleceniach to trzy wiersze z tym samym `Position ID`. Koszt zakupu jest rozdzielany proporcjonalnie do wolumenu. Dlatego `Position ID` nie jest kluczem unikalnym (szczegóły w 4.3).
-8. **Arkusz `Open Positions` ma dwa rodzaje wierszy:** wiersz zbiorczy instrumentu (kolumna `Type` pusta, brak czasu otwarcia) oraz wiersze pozycji (`Type = BUY`, w kolumnie `Instrument/Position` jest `Position ID`, jest `Open time`). Bierzemy tylko wiersze pozycji. Suma ich `Value` jest równa metryce `Open position value`, a zbiorcze wiersze policzone razem dałyby wartość dwukrotną.
-9. **Nie parsujemy kolumny `Comment`.** Jej format bywa różny (`OPEN BUY 0.9658 @ 118.82` i `OPEN BUY YEXT.US 3/3.4046 @ 9.15`), a wszystko, czego potrzebujemy, jest w kolumnach strukturalnych.
-10. **Pozycje z działań korporacyjnych** (np. `spinoff`) nie mają operacji zakupu w `Cash Operations` i mają koszt zakupu 0. Wynik procentowy takiego cyklu może być nieokreślony (sekcja 7).
-11. **Typy operacji w próbce:** `Stock purchase`, `Stock sell`, `Deposit`, `IKE deposit`, `IKZE deposit`, `Dividend`, `Free funds interest`, `SEC fee`. Nie ma w niej wypłat ani podatków, więc te typy mapujemy po wzorcu nazwy (poniżej).
-12. **Zależności zgodne z danymi (sprawdzone na wszystkich plikach):** `Profit/Loss = Gross Profit − Commission`; `Gross Profit = Sale Value − Purchase Value`; liczba i suma wierszy `Stock sell` równa się liczbie i sumie `Sale Value` w pozycjach zamkniętych.
+1. **No balance or equity in the file.** The portfolio value has to be computed: cash (the sum of all of the account's cash operations) + the value of open positions (section 7).
+2. **All amounts are already in PLN**, also for US-dollar stocks (`Purchase Value`, `Sale Value`, `Value` include the conversion at the rate, and `Open/Close Conversion Rate` is only informational). Unit prices are in the instrument's currency, so we do not compute values from them.
+3. **Time is in UTC** (`Time (UTC)`), so we store it without any time zone conversion.
+4. **We take the account number from the `Closed Positions`/`Cash Operations` sheets.** In the `Open Positions` sheet the account number is wrong: in all three files it is the main account's number. The open positions sheet belongs to the account from the other sheets (the `Product` column matches).
+5. **The main “My Trades” account is pass-through.** A deposit arrives there from outside (`Deposit`), and from there by transfer to IKE/IKZE (`IKE deposit` / `IKZE deposit`, negative on the main account and positive on the target). The main account's balance is 0, and the sum of its external deposits equals the sum of transfers to IKE and IKZE.
+6. **Every sheet ends with a total row**, which has to be skipped, but we use it for correctness checks (section 6).
+7. **Partial closings share a `Position ID`.** One position bought as 3.4 units and sold in three orders is three rows with the same `Position ID`. The purchase cost is split proportionally to volume. So `Position ID` is not a unique key (details in 4.3).
+8. **The `Open Positions` sheet has two kinds of rows:** a summary row for the instrument (empty `Type` column, no open time) and position rows (`Type = BUY`, the `Instrument/Position` column holds the `Position ID`, there is an `Open time`). We take only the position rows. The sum of their `Value` equals the `Open position value` metric, and the summary rows counted together would give double the value.
+9. **We do not parse the `Comment` column.** Its format varies (`OPEN BUY 0.9658 @ 118.82` and `OPEN BUY YEXT.US 3/3.4046 @ 9.15`), and everything we need is in structured columns.
+10. **Positions from corporate actions** (e.g. `spinoff`) have no purchase operation in `Cash Operations` and have a purchase cost of 0. The percentage result of such a cycle may be undefined (section 7).
+11. **Operation types in the sample:** `Stock purchase`, `Stock sell`, `Deposit`, `IKE deposit`, `IKZE deposit`, `Dividend`, `Free funds interest`, `SEC fee`. It has no withdrawals or taxes, so we map those types by name pattern (below).
+12. **Relations consistent with the data (checked on all files):** `Profit/Loss = Gross Profit − Commission`; `Gross Profit = Sale Value − Purchase Value`; the count and sum of `Stock sell` rows equals the count and sum of `Sale Value` in closed positions.
 
-### 4.3 Zasady parsera
+### 4.3 Parser rules
 
-1. Arkusze rozpoznajemy po nazwie, a wiersz nagłówka tabeli znajdujemy po znanych nazwach kolumn (nie po numerze wiersza). Komórki dat mogą być obiektami `Date` albo tekstem ISO, a `Position ID` i `ID` normalizujemy do tekstu.
-2. Wiersze bez wymaganych pól (sumy, puste) pomijamy. Każdy pozostały wiersz przechodzi walidację `zod`, a błędny trafia do ostrzeżeń w podglądzie i nie przerywa importu.
-3. Mapowanie `Type` operacji gotówkowej na `kind` (surowy typ zostaje w `raw_type`):
+1. We recognize sheets by name, and find the table header row by known column names (not by row number). Date cells may be `Date` objects or ISO text, and `Position ID` and `ID` are normalized to text.
+2. Rows without required fields (totals, empty) are skipped. Every remaining row goes through `zod` validation, and an invalid one ends up in the preview's warnings and does not abort the import.
+3. Mapping the cash operation `Type` to `kind` (the raw type stays in `raw_type`):
 
-   | Wzorzec typu                             | `kind`                          |
+   | Type pattern                             | `kind`                          |
    | ---------------------------------------- | ------------------------------- |
-   | `Deposit`, `IKE deposit`, `IKZE deposit` | `deposit` (wpłata/przelew)      |
-   | zawiera `withdraw`                       | `withdrawal`                    |
+   | `Deposit`, `IKE deposit`, `IKZE deposit` | `deposit` (deposit/transfer)    |
+   | contains `withdraw`                      | `withdrawal`                    |
    | `Stock purchase` / `Stock sell`          | `stock_purchase` / `stock_sell` |
    | `Dividend`                               | `dividend`                      |
    | `Free funds interest`                    | `interest`                      |
-   | zawiera `fee` (np. `SEC fee`)            | `fee`                           |
-   | zawiera `tax`                            | `tax` (ukryty w UI)             |
-   | inne                                     | `other` (z ostrzeżeniem)        |
+   | contains `fee` (e.g. `SEC fee`)          | `fee`                           |
+   | contains `tax`                           | `tax` (hidden in the UI)        |
+   | other                                    | `other` (with a warning)        |
 
-4. Klucze deduplikacji:
-   - **operacje gotówkowe:** `(account_id, ID)`. `ID` jest unikalny w pliku i stabilny między eksportami,
-   - **pozycje zamknięte:** `dedup_key = Position ID | Close Time (ms) | Volume | Sale Value | Purchase Value | #n`, gdzie `#n` to numer wystąpienia identycznego wiersza w pliku. Na próbce sam `Position ID | Close Time | Volume` dawał kolizje: raz wiersz identyczny w każdej kolumnie, raz dwa wiersze różniące się tylko `Sale Value` o grosz. Wiersze identyczne są wymienne, więc liczy się tylko ich liczba,
-   - **pozycje otwarte:** brak deduplikacji, bo to zrzut stanu (sekcja 5).
+4. Deduplication keys:
+   - **cash operations:** `(account_id, ID)`. `ID` is unique within the file and stable across exports,
+   - **closed positions:** `dedup_key = Position ID | Close Time (ms) | Volume | Sale Value | Purchase Value | #n`, where `#n` is the occurrence number of an identical row in the file. On the sample, `Position ID | Close Time | Volume` alone gave collisions: once a row identical in every column, once two rows differing only in `Sale Value` by a cent. Identical rows are interchangeable, so only their count matters,
+   - **open positions:** no deduplication, because it is a state snapshot (section 5).
 
-> Tymczasowe skrypty analizy zostały usunięte po etapie 3. Ich rolę przejął `pnpm xtb:verify` (`scripts/verify-xtb.mts`).
+> The temporary analysis scripts were removed after stage 3. `pnpm xtb:verify` (`scripts/verify-xtb.mts`) took over their role.
 
-## 5. Model danych (Drizzle / PostgreSQL)
+## 5. Data model (Drizzle / PostgreSQL)
 
-Kwoty to `numeric(18,2)`, wolumeny i ceny jednostkowe `numeric(20,6)`, czas `timestamptz`.
+Amounts are `numeric(18,2)`, volumes and unit prices `numeric(20,6)`, time `timestamptz`.
 
 ```
 accounts
   id                serial PK
-  xtb_account_no    text UNIQUE        -- z arkuszy Closed Positions / Cash Operations
-  product           text               -- "IKE" | "IKZE" | "My Trades" (z kolumny Product)
+  xtb_account_no    text UNIQUE        -- from the Closed Positions / Cash Operations sheets
+  product           text               -- "IKE" | "IKZE" | "My Trades" (from the Product column)
   created_at
 
 imports
   id                uuid PK
   account_id        FK accounts
   file_name         text
-  file_sha256       text               -- do ostrzeżenia „ten plik był już wgrany”
-  date_from, date_to  timestamptz      -- zakres eksportu (UTC)
-  exported_at       timestamptz        -- „Data as of report generated”
-  open_value        numeric(18,2)      -- metryka „Open position value”
-  open_profit       numeric(18,2)      -- metryka „Open position profit”
-  file_totals       jsonb              -- wiersze sum z pliku, do kontroli: cash_total, closed_total
+  file_sha256       text               -- for the “this file was already uploaded” warning
+  date_from, date_to  timestamptz      -- export range (UTC)
+  exported_at       timestamptz        -- "Data as of report generated"
+  open_value        numeric(18,2)      -- the "Open position value" metric
+  open_profit       numeric(18,2)      -- the "Open position profit" metric
+  file_totals       jsonb              -- total rows from the file, for checks: cash_total, closed_total
   status            enum(pending, confirmed, rejected)
-  staged            jsonb NULL         -- sparsowane NOWE rekordy (tylko gdy pending)
-  summary           jsonb              -- liczniki: nowe / pominięte / ostrzeżenia
+  staged            jsonb NULL         -- parsed NEW records (only when pending)
+  summary           jsonb              -- counters: new / skipped / warnings
   created_at, decided_at
 
 cash_operations                         -- append-only
   id                bigserial PK
   account_id, import_id
-  xtb_id            text               -- kolumna ID
+  xtb_id            text               -- the ID column
   raw_type          text
   kind              enum(deposit, withdrawal, stock_purchase, stock_sell,
                          dividend, interest, fee, tax, other)
@@ -213,117 +213,117 @@ cash_operations                         -- append-only
   comment           text
   UNIQUE(account_id, xtb_id)
 
-closed_positions                        -- append-only, jeden wiersz na zamknięcie
+closed_positions                        -- append-only, one row per closing
   id                bigserial PK
   account_id, import_id
-  position_id       text               -- NIE jest unikalny (częściowe zamknięcia)
-  dedup_key         text               -- patrz 4.3
+  position_id       text               -- NOT unique (partial closings)
+  dedup_key         text               -- see 4.3
   ticker, instrument_name, category   text
   volume            numeric(20,6)
   open_price, close_price             numeric(20,6)
   opened_at, closed_at                timestamptz
   purchase_value, sale_value, gross_profit, profit_loss, commission   numeric(18,2)
-  comment           text NULL          -- np. „SNT.PL spinoff”
+  comment           text NULL          -- e.g. "SNT.PL spinoff"
   UNIQUE(account_id, dedup_key)
 
-open_positions                          -- zrzut stanu z danego importu
+open_positions                          -- state snapshot from a given import
   id                bigserial PK
   account_id, import_id (ON DELETE CASCADE)
   position_id       text
   ticker, instrument_name, category   text
   volume            numeric(20,6)
-  value             numeric(18,2)      -- aktualna wartość w PLN
-  net_profit        numeric(18,2)      -- koszt zakupu = value − net_profit
+  value             numeric(18,2)      -- current value in PLN
+  net_profit        numeric(18,2)      -- purchase cost = value − net_profit
   open_price, current_price           numeric(20,6)
   opened_at         timestamptz
 ```
 
-**Dlaczego pozycje otwarte są w osobnej tabeli:** pozycja otwarta to stan, a nie operacja, i zmienia się z każdym eksportem (cena rynkowa, a później zamknięcie). Każdy zatwierdzony import dodaje własny zrzut, a starych nie zmieniamy. Za „aktualny” uznajemy zrzut z importu o najnowszym `exported_at` dla danego konta, a nie z ostatnio wgranego pliku. Dzięki temu wgranie starszego pliku nie cofa stanu.
+**Why open positions are in a separate table:** an open position is a state, not an operation, and it changes with every export (market price, and later closing). Each approved import adds its own snapshot, and we do not change old ones. We treat the snapshot from the import with the latest `exported_at` for a given account as “current”, not the one from the most recently uploaded file. This way uploading an older file does not roll the state back.
 
-Pozycja otwarta i zamknięta nie wymaga deduplikacji między sobą, bo opisują różne części wolumenu. Pozycja zamknięta częściowo występuje w obu (zamknięta część i pozostała otwarta część) i nie jest liczona podwójnie.
+An open and a closed position need no deduplication against each other, because they describe different parts of the volume. A partially closed position appears in both (the closed part and the remaining open part) and is not counted twice.
 
-## 6. Przepływ importu i deduplikacja
+## 6. Import flow and deduplication
 
-1. `/import`: użytkownik wybiera lub przeciąga plik `.xlsx`.
-2. Akcja `uploadImport(formData)`:
-   - parsuje plik i rozpoznaje konto (tworzy rekord `accounts`, jeśli go nie ma),
-   - wykonuje **kontrole poprawności** na wierszach sum z pliku i pokazuje je w podglądzie: suma operacji gotówkowych równa się wierszowi `Total`, suma `Profit/Loss` pozycji zamkniętych równa się wierszowi `Profit/loss`, suma `Value` pozycji otwartych równa się metryce `Open position value`. Rozbieżność to ostrzeżenie o możliwym błędzie parsowania,
-   - wykrywa **lukę w danych**: jeśli `date_from` pliku jest późniejszy niż `date_to` ostatniego zatwierdzonego importu konta, brakuje operacji z przedziału pomiędzy. Saldo gotówki liczymy z sumy wszystkich operacji, więc luka zafałszowałaby wartość portfela. W podglądzie jest czerwone ostrzeżenie,
-   - liczy SHA-256 pliku. Jeśli plik był już zatwierdzony, w podglądzie pojawi się ostrzeżenie (nie blokada),
-   - sprawdza jednym zapytaniem, które klucze deduplikacji są już w bazie,
-   - zapisuje `imports` ze statusem `pending` i tylko **nowymi** rekordami w `staged`,
-   - przekierowuje na `/import/[id]`.
-3. `/import/[id]` pokazuje podgląd (opis UI w sekcji 8).
-4. `confirmImport(id)` w jednej transakcji:
-   - wstawia rekordy z `staged` przez `INSERT … ON CONFLICT DO NOTHING`, co chroni przed wyścigiem i podwójnym kliknięciem,
-   - zapisuje zrzut pozycji otwartych,
-   - ustawia `status = confirmed`, czyści `staged` i unieważnia cache `portfolio`,
-   - przekierowuje na pulpit i pokazuje toast „Dodano N rekordów”.
-5. `rejectImport(id)` ustawia `status = rejected`, czyści `staged` i przekierowuje na `/import`.
+1. `/import`: the user selects or drags an `.xlsx` file.
+2. The `uploadImport(formData)` action:
+   - parses the file and recognizes the account (creates an `accounts` record if there is none),
+   - runs **correctness checks** on the total rows from the file and shows them in the preview: the sum of cash operations equals the `Total` row, the sum of closed positions' `Profit/Loss` equals the `Profit/loss` row, the sum of open positions' `Value` equals the `Open position value` metric. A discrepancy is a warning about a possible parsing error,
+   - detects a **data gap**: if the file's `date_from` is later than the `date_to` of the account's last approved import, operations from the interval in between are missing. We compute the cash balance from the sum of all operations, so a gap would falsify the portfolio value. The preview shows a red warning,
+   - computes the file's SHA-256. If the file was already approved, a warning appears in the preview (not a block),
+   - checks with one query which deduplication keys are already in the database,
+   - saves `imports` with status `pending` and only the **new** records in `staged`,
+   - redirects to `/import/[id]`.
+3. `/import/[id]` shows the preview (the UI is described in section 8).
+4. `confirmImport(id)` in a single transaction:
+   - inserts the records from `staged` via `INSERT … ON CONFLICT DO NOTHING`, which protects against a race and a double click,
+   - saves the open positions snapshot,
+   - sets `status = confirmed`, clears `staged` and invalidates the `portfolio` cache,
+   - redirects to the dashboard and shows a toast “Dodano N rekordów” (N records added).
+5. `rejectImport(id)` sets `status = rejected`, clears `staged` and redirects to `/import`.
 
-Gwarancja z wymagań: istniejące rekordy nigdy nie są aktualizowane ani usuwane. Tabele operacji są tylko uzupełniane (append-only), a unikalne indeksy wymuszają to na poziomie bazy.
+Guarantee from the requirements: existing records are never updated or deleted. The operation tables are only appended to (append-only), and unique indexes enforce this at the database level.
 
-**Zalecenie dla użytkownika:** eksportuj plik zawsze od daty końcowej poprzedniego eksportu (lub wcześniej). Nakładanie się zakresów jest bezpieczne, a luka nie.
+**Recommendation for the user:** always export the file starting from the end date of the previous export (or earlier). Overlapping ranges are safe, a gap is not.
 
-## 7. Logika domenowa
+## 7. Domain logic
 
-### KPI portfela (dla wybranego konta lub sumy kont)
+### Portfolio KPIs (for the selected account or the sum of accounts)
 
-| KPI               | Wzór                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Wpłacono łącznie  | Σ `amount` operacji `deposit` i `withdrawal` ze wszystkich kont. **Przelewy między kontami własnymi się znoszą.** |
-| Gotówka           | Σ `amount` wszystkich operacji gotówkowych konta                                                                  |
-| Wartość portfela  | Gotówka + `open_value` z najnowszego zrzutu konta (czyli Σ `value` jego pozycji otwartych)                        |
-| Zysk/strata (PLN) | Wartość portfela − Wpłacono łącznie                                                                               |
-| Zysk/strata (%)   | Zysk/strata ÷ Wpłacono łącznie × 100                                                                              |
-| Stan na           | `exported_at` najnowszego zrzutu (dla sumy kont najstarsza z tych dat, żeby nie zawyżać aktualności)              |
+| KPI               | Formula                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Total deposited   | Σ `amount` of `deposit` and `withdrawal` operations across all accounts. **Transfers between own accounts cancel out.**  |
+| Cash              | Σ `amount` of all the account's cash operations                                                                          |
+| Portfolio value   | Cash + `open_value` from the account's latest snapshot (i.e. Σ `value` of its open positions)                            |
+| Profit/loss (PLN) | Portfolio value − Total deposited                                                                                        |
+| Profit/loss (%)   | Profit/loss ÷ Total deposited × 100                                                                                      |
+| As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated) |
 
-Dlaczego „wpłacono” to suma po wszystkich kontach: wpłata zewnętrzna `+X` na koncie głównym i przelew `−X` z niego na IKE znoszą się, a `+X` na IKE zostaje. Wynik jest więc taki sam niezależnie od tego, czy plik konta głównego został wgrany, i nigdy nie liczy tych samych pieniędzy dwa razy. Przy filtrze na jedno konto widać wpłaty netto na to konto.
+Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice. With a single-account filter you see the net deposits to that account.
 
-**Sprawdzone na próbce:** dla IKE i IKZE zysk wyliczony jako `wartość − wpłaty` zgadza się co do grosza z sumą składników: zrealizowany wynik pozycji zamkniętych + niezrealizowany wynik pozycji otwartych (`Open position profit`) + dywidendy + odsetki + opłaty. Ta zależność jest dodatkowym testem poprawności przy implementacji.
+**Checked on the sample:** for IKE and IKZE the profit computed as `value − deposits` matches to the cent the sum of components: realized result of closed positions + unrealized result of open positions (`Open position profit`) + dividends + interest + fees. This relation is an extra correctness test during implementation.
 
-**Podatki:** w próbce ich nie ma (IKE/IKZE). Jeśli operacje typu `tax` się pojawią, nie pokazujemy ich w UI i nie wliczamy do wyniku cykli. Z wyniku portfela odejmujemy ich sumę (czyli dodajemy z powrotem), a wartość portfela pozostaje faktycznym stanem konta.
+**Taxes:** there are none in the sample (IKE/IKZE). If `tax` operations appear, we do not show them in the UI and do not include them in the cycles' result. We subtract their sum from the portfolio result (i.e. add them back), and the portfolio value remains the account's actual state.
 
-### Cykle inwestycji (`lib/portfolio/cycles.ts`)
+### Investment cycles (`lib/portfolio/cycles.ts`)
 
-Każda pozycja to przedział `[opened_at, closed_at]`, gdzie `closed_at = ∞` dla pozycji otwartej. Źródła: wiersze `closed_positions` oraz `open_positions` z najnowszego zrzutu konta.
+Each position is an interval `[opened_at, closed_at]`, where `closed_at = ∞` for an open position. Sources: `closed_positions` rows and `open_positions` from the account's latest snapshot.
 
-Algorytm dla każdej pary (konto, ticker):
+The algorithm for each (account, ticker) pair:
 
-1. Sortujemy przedziały po `opened_at`.
-2. Scalamy nakładające się przedziały. Jeśli kolejna pozycja otwiera się po zamknięciu wszystkich wcześniejszych, zaczyna się nowy cykl.
-3. Cykl jest **otwarty**, jeśli zawiera choć jedną pozycję otwartą. W przeciwnym razie jest zamknięty, a datą zamknięcia jest `max(closed_at)`.
-4. Dywidendy i opłaty (`kind = dividend` lub `fee`, ten sam ticker) przypisujemy do cyklu, w którego przedziale wypadają. Jeśli wypadają po zamknięciu cyklu, trafiają do ostatniego cyklu przed nimi, a jeśli przed pierwszym cyklem, do pierwszego.
+1. We sort the intervals by `opened_at`.
+2. We merge overlapping intervals. If the next position opens after all earlier ones have closed, a new cycle begins.
+3. A cycle is **open** if it contains at least one open position. Otherwise it is closed, and the close date is `max(closed_at)`.
+4. Dividends and fees (`kind = dividend` or `fee`, same ticker) are assigned to the cycle whose interval they fall in. If they fall after a cycle closes, they go to the last cycle before them, and if before the first cycle, to the first.
 
-Ten sam instrument na IKE i na IKZE to dwa osobne wiersze (cykle są per konto). Przy widoku „Wszystkie konta” wiersz ma badge z nazwą konta.
+The same instrument on IKE and on IKZE is two separate rows (cycles are per account). In the “All accounts” view the row has a badge with the account name.
 
-Na próbce algorytm daje 10 cykli (IKE, 9 instrumentów) i 32 cykle (IKZE, 29 instrumentów), po 2 otwarte na konto.
+On the sample the algorithm gives 10 cycles (IKE, 9 instruments) and 32 cycles (IKZE, 29 instruments), 2 open per account.
 
-### Metryki cyklu
+### Cycle metrics
 
-| Pole                  | Wzór                                                                                                              |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Liczba transakcji     | liczba wierszy (zamknięć i pozycji otwartych) w cyklu                                                             |
-| Zainwestowano         | Σ `purchase_value` (zamknięte) + Σ (`value` − `net_profit`) (otwarte)                                             |
-| Wartość               | Σ `sale_value` (zamknięte) + Σ `value` (otwarte)                                                                  |
-| Dywidendy             | Σ dywidend przypisanych do cyklu                                                                                  |
-| Opłaty                | Σ `commission` i opłat typu `fee` przypisanych do cyklu                                                           |
-| **Zysk/strata (PLN)** | Wartość − Zainwestowano + Dywidendy + Opłaty (opłaty są ujemne)                                                   |
-| **Zysk/strata (%)**   | Zysk/strata ÷ Zainwestowano × 100. Gdy `Zainwestowano = 0` (np. samo `spinoff`), pokazujemy „—” zamiast procentu. |
+| Field                  | Formula                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Number of transactions | the number of rows (closings and open positions) in the cycle                                                   |
+| Invested               | Σ `purchase_value` (closed) + Σ (`value` − `net_profit`) (open)                                                 |
+| Value                  | Σ `sale_value` (closed) + Σ `value` (open)                                                                      |
+| Dividends              | Σ dividends assigned to the cycle                                                                               |
+| Fees                   | Σ `commission` and `fee` operations assigned to the cycle                                                       |
+| **Profit/loss (PLN)**  | Value − Invested + Dividends + Fees (fees are negative)                                                         |
+| **Profit/loss (%)**    | Profit/loss ÷ Invested × 100. When `Invested = 0` (e.g. a `spinoff` only), we show “—” instead of a percentage. |
 
-Suma wyników cykli różni się od wyniku portfela o odsetki od wolnych środków (`interest`) i opłaty, których nie da się przypisać do instrumentu. W UI wyjaśnia to tooltip z konkretną kwotą różnicy.
+The sum of the cycles' results differs from the portfolio result by interest on free funds (`interest`) and fees that cannot be assigned to an instrument. In the UI a tooltip with the exact difference explains this.
 
-### Sortowanie, filtrowanie, wyszukiwanie, paginacja (`lib/portfolio/query.ts`)
+### Sorting, filtering, searching, pagination (`lib/portfolio/query.ts`)
 
-- **Sortowanie:** najpierw cykle otwarte, posortowane malejąco po dacie ostatniej transakcji. Potem cykle zamknięte, malejąco po dacie zamknięcia (najdawniej zamknięte są na końcu).
-- **Filtr statusu:** `all` (domyślnie), `open`, `closed`.
-- **Wyszukiwanie:** po tickerze i nazwie instrumentu, bez rozróżniania wielkości liter i polskich znaków. Input działa na żywo z debounce 750 ms, a każda zmiana frazy lub filtra wraca do strony 1.
-- **Paginacja:** `size ∈ {15, 30, 50, 100}`, domyślnie 15. Nieprawidłowa wartość w URL przechodzi na domyślną.
-- Cały stan tabeli trzymamy w URL (`nuqs`), więc odświeżenie strony go nie gubi, a link można udostępnić.
+- **Sorting:** open cycles first, sorted descending by the date of the last transaction. Then closed cycles, descending by close date (the longest-closed are last). A column header can also sort by any column (ascending, descending, back to the default), with the sort in the `sort` and `dir` URL parameters.
+- **Status filter:** `all` (default), `open`, `closed`.
+- **Search:** by ticker and instrument name, ignoring letter case and Polish characters. The input works live with a 750 ms debounce, and every change of the phrase or filter returns to page 1.
+- **Pagination:** `size ∈ {15, 30, 50, 100}`, 15 by default. An invalid value in the URL falls back to the default.
+- All table state is kept in the URL (`nuqs`), so refreshing the page does not lose it and the link can be shared. The status filter, page size and sorting are also remembered in `localStorage` and restored when the URL carries none of them.
 
-## 8. UI i UX
+## 8. UI and UX
 
-Zasady: jeden główny ekran (pulpit), import jako osobny krok, kwoty w formacie `pl-PL` (`12 345,67 zł`), zysk na zielono, strata na czerwono (zawsze ze znakiem `+`/`−`, bo sam kolor nie wystarcza), tryb jasny i ciemny, układ responsywny (na mobile tabela przewija się w poziomie, a KPI układają się w siatkę 2×2).
+Principles: one main screen (the dashboard), import as a separate step, amounts in `pl-PL` format (`12 345,67 zł`), profit in green and loss in red (always with a `+`/`−` sign, because color alone is not enough), light and dark mode, responsive layout (on mobile the table scrolls horizontally and the KPIs form a 2×2 grid). The UI text is in Polish, so the wireframes below show the Polish labels.
 
 ### Layout
 
@@ -333,7 +333,7 @@ Zasady: jeden główny ekran (pulpit), import jako osobny krok, kwoty w formacie
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-### Pulpit `/`
+### Dashboard `/`
 
 ```
 Stan na 08.12.2026 (data ostatniego eksportu)
@@ -357,14 +357,16 @@ Inwestycje
 Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 ```
 
-- Cały wiersz jest klikalny (z `cursor-pointer`, `hover` i obsługą klawiatury: Enter/Spacja) i otwiera modal.
-- Kolumna „Tr.” to badge `×14` z tooltipem „Zsumowano 14 transakcji”.
-- Jeśli symbol ma więcej niż jeden cykl, przy nazwie pojawia się mały dopisek „cykl 2”.
-- Podczas zmiany filtra, wyszukiwania lub strony tabela pokazuje stan ładowania (`useTransition` + przyciemnienie).
-- **Pusty stan** (brak importów): karta z ilustracją-ikoną, tekstem „Nie masz jeszcze danych” i przyciskiem „Wgraj plik z XTB”.
-- **Brak wyników wyszukiwania:** „Brak inwestycji pasujących do «…»” i przycisk „Wyczyść filtry”.
+- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: Enter/Space) and opens a modal.
+- The “Tr.” column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
+- If a symbol has more than one cycle, a small note “cykl 2” (cycle 2) appears next to the name.
+- Each instrument has a round icon: the company logo from Brandfetch (hotlinked, with a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) or, when there is none, a fallback icon by kind (stock / ETF / other).
+- Every column header sorts the table, and a “Resetuj sortowanie” (reset sorting) button restores the default order.
+- While the filter, search or page changes, the table shows a loading state (`useTransition` + dimming).
+- **Empty state** (no imports): a card with an icon illustration, the text “Nie masz jeszcze danych” (you have no data yet) and a “Wgraj plik z XTB” (upload an XTB file) button.
+- **No search results:** “Brak inwestycji pasujących do «…»” (no investments matching) and a “Wyczyść filtry” (clear filters) button.
 
-### Modal szczegółów inwestycji
+### Investment details modal
 
 ```
 ┌ VWCE.DE · Otwarta ────────────────────────────────────────── ✕ ┐
@@ -384,7 +386,7 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Modal to shadcn `Dialog`, który na mobile otwiera się jako pełny ekran. Dane do modala pochodzą z już policzonych cykli, więc nie wymagają dodatkowego zapytania. Transakcje są posortowane chronologicznie po dacie kupna.
+The modal is a shadcn `Dialog`, which opens full screen on mobile. The data for the modal comes from the already computed cycles, so it needs no extra query. Transactions are sorted chronologically by purchase date.
 
 ### Import `/import`
 
@@ -398,11 +400,11 @@ Import danych z XTB
                                           [ Przeanalizuj plik ]
 ```
 
-- Walidacja po stronie klienta (rozszerzenie i rozmiar do 10 MB) i serwera.
-- Podczas parsowania przycisk jest w stanie ładowania (`useActionState` / `pending`).
-- Błąd parsowania (np. to nie jest plik XTB) pokazuje czytelny `Alert` w miejscu, bez przeładowania strony.
+- Client-side validation (extension and size up to 10 MB) and server-side.
+- While parsing, the button is in a loading state (`useActionState` / `pending`).
+- A parsing error (e.g. it is not an XTB file) shows a readable `Alert` in place, without reloading the page.
 
-### Podgląd importu `/import/[id]`
+### Import preview `/import/[id]`
 
 ```
 Podgląd importu · konto 12345678 (IKE) · eksport z 08.12.2026
@@ -410,178 +412,184 @@ Podgląd importu · konto 12345678 (IKE) · eksport z 08.12.2026
 │ Nowe operacje   │ │ Nowe zamknięte  │ │ Pominięte       │
 │ gotówkowe: 12   │ │ pozycje: 3      │ │ (już w bazie): 241│
 └────────────────┘ └────────────────┘ └────────────────┘
-⚠ Ostrzeżenia (2) ▸ (rozwijane: nieznane typy operacji, błędne wiersze)
+⚠ Ostrzeżenia (2) ▸ (expandable: unknown operation types, invalid rows)
 
 [ Operacje gotówkowe (12) | Pozycje zamknięte (3) | Pozycje otwarte (8) ]
-┌ tabela nowych rekordów aktywnej zakładki ──────────────────────────┐
+┌ table of new records for the active tab ───────────────────────────┐
 └────────────────────────────────────────────────────────────────────┘
 
-────────────────────────────────────────────── (sticky na dole) ──────
+────────────────────────────────────────────── (sticky at the bottom) ──
                                   [ Odrzuć ]  [ Zatwierdź import (15) ]
 ```
 
-- Pod kartami podsumowania jest rząd **kontroli poprawności** (✓/✗): suma operacji = wiersz `Total`, suma wyników zamkniętych = wiersz `Profit/loss`, suma wartości otwartych = `Open position value`. Gdy brakuje danych z przedziału między eksportami, pojawia się czerwone ostrzeżenie o luce.
-- „Pozycje otwarte” to snapshot stanu. Opis pod zakładką: „Zastąpi aktualny stan otwartych pozycji (wycena na dzień eksportu)”.
-- Jeśli nie ma żadnych nowych rekordów, pojawia się komunikat „Wszystkie operacje z tego pliku są już w bazie”, a przycisk zmienia się na „Zaktualizuj tylko wycenę”. Taki import nadal ma sens, bo odświeża ceny otwartych pozycji.
-- Jeśli plik jest starszy niż najnowszy zatwierdzony import konta, widać informację, że wycena nie zostanie zmieniona.
-- „Odrzuć” wymaga potwierdzenia w `AlertDialog`. „Zatwierdź” blokuje się po kliknięciu.
-- Import, który był już zatwierdzony lub odrzucony, jest tylko do odczytu i nie ma przycisków.
+- Below the summary cards is a row of **correctness checks** (✓/✗): sum of operations = the `Total` row, sum of closed results = the `Profit/loss` row, sum of open values = `Open position value`. When data from the interval between exports is missing, a red gap warning appears.
+- “Open positions” is a state snapshot. The description under the tab: “Zastąpi aktualny stan otwartych pozycji (wycena na dzień eksportu)” (replaces the current state of open positions, valued at the export date).
+- If there are no new records, the message “Wszystkie operacje z tego pliku są już w bazie” (all operations from this file are already in the database) appears, and the button changes to “Zaktualizuj tylko wycenę” (update the valuation only). Such an import still makes sense, because it refreshes the open positions' prices.
+- If the file is older than the account's latest approved import, a note shows that the valuation will not be changed.
+- “Odrzuć” (reject) requires confirmation in an `AlertDialog`. “Zatwierdź” (approve) is disabled after the click.
+- An import that was already approved or rejected is read-only and has no buttons.
 
-## 9. Etapy implementacji
+## 9. Implementation stages
 
-**Etap 0. Przygotowanie**
+**Stage 0. Preparation**
 
-- Node 24 (`.nvmrc` istnieje), `corepack enable` (pnpm), sprawdzenie, czy Docker działa.
-- Przykładowy plik XLSX w `sample-data/`.
+- Node 24 (`.nvmrc` exists), `corepack enable` (pnpm), checking that Docker works.
+- A sample XLSX file in `sample-data/`.
 
-**Etap 1. Szkielet i narzędzia**
+**Stage 1. Skeleton and tooling**
 
-- Szkielet Next.js 16 (utworzony przez `create-next-app`, potem dostosowany: kod przeniesiony do `src/`, alias `@/*` wskazuje na `src/*`, usunięty ESLint).
-- Konfiguracja pnpm według sekcji 2.1: `packageManager`, `engines`, `preinstall` (`scripts/require-pnpm.mjs`), `.npmrc`, `pnpm-workspace.yaml`. Usunięcie ewentualnego `package-lock.json`.
-- Dodanie oxlint (`.oxlintrc.json`, z pluginami react, typescript, nextjs, import i jsx-a11y; pliki `src/components/ui` są wyłączone z lintu i formatowania) oraz oxfmt (`.oxfmtrc.json`).
-- Skrypty: `dev`, `build`, `start`, `lint`, `lint:fix`, `format`, `format:check`, `typecheck`. Skrypty `db:up`, `db:down`, `db:generate`, `db:migrate`, `db:studio` dochodzą w etapie 2, razem z `docker-compose.yml` i Drizzle.
-- `pnpm dlx shadcn@latest init` i `pnpm dlx shadcn@latest add …` (komponenty), layout z headerem, `ThemeProvider`, `Toaster`.
-- `.gitignore` (z `sample-data/` i `.env*`), `.env.example`, `README.md` (uruchomienie).
-- Sprawdzenie kompatybilności TS 7 z `next build`.
+- The Next.js 16 skeleton (created by `create-next-app`, then adapted: code moved to `src/`, the `@/*` alias points to `src/*`, ESLint removed).
+- pnpm configuration per section 2.1: `packageManager`, `engines`, `preinstall` (`scripts/require-pnpm.mjs`), `.npmrc`, `pnpm-workspace.yaml`. Removing any `package-lock.json`.
+- Adding oxlint (`.oxlintrc.json`, with the react, typescript, nextjs, import and jsx-a11y plugins; the `src/components/ui` files are excluded from linting and formatting) and oxfmt (`.oxfmtrc.json`).
+- Scripts: `dev`, `build`, `start`, `lint`, `lint:fix`, `format`, `format:check`, `typecheck`. The `db:up`, `db:down`, `db:generate`, `db:migrate`, `db:studio` scripts arrive in stage 2, together with `docker-compose.yml` and Drizzle.
+- `pnpm dlx shadcn@latest init` and `pnpm dlx shadcn@latest add …` (components), a layout with a header, `ThemeProvider`, `Toaster`.
+- `.gitignore` (with `sample-data/` and `.env*`), `.env.example`, `README.md` (how to run).
+- Checking TS 7 compatibility with `next build`.
 
-**Status etapu 1: zrobiony.** `pnpm lint`, `pnpm format:check`, `pnpm typecheck` i `pnpm build` przechodzą na Node 24 z TypeScriptem 7.0.2 (zgodność potwierdzona, więc nie trzeba przypinać starszej wersji). Zainstalowano komponenty shadcn (styl `base-nova`, oparty o Base UI): button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.
+**Stage 1 status: done.** `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm build` pass on Node 24 with TypeScript 7.0.2 (compatibility confirmed, so there is no need to pin an older version). The shadcn components were installed (the `base-nova` style, based on Base UI): button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.
 
-**Etap 2. Baza danych**
+**Stage 2. Database**
 
-- `docker-compose.yml`: tylko `postgres:19-alpine`, wolumen nazwany (zamontowany w `/var/lib/postgresql`, bo od wersji 18 obraz trzyma dane w podkatalogu wersji), healthcheck `pg_isready`, port **5433** na `127.0.0.1` (5432 zajmuje lokalny Postgres.app), dane logowania z `.env`.
-- Schemat Drizzle (sekcja 5, dopasowany do analizy plików), `drizzle.config.ts`, pierwsza migracja, klient DB jako singleton (bezpieczny dla HMR).
-- `lib/env.ts` z walidacją `DATABASE_URL` (zod).
+- `docker-compose.yml`: only `postgres:19-alpine`, a named volume (mounted at `/var/lib/postgresql`, because since version 18 the image keeps data in a version subdirectory), a `pg_isready` healthcheck, port **5433** on `127.0.0.1` (5432 is taken by the local Postgres.app), credentials from `.env`.
+- The Drizzle schema (section 5, adjusted to the file analysis), `drizzle.config.ts`, the first migration, the DB client as a singleton (safe for HMR).
+- `lib/env.ts` with `DATABASE_URL` validation (zod).
 
-**Status etapu 2: zrobiony.** `pnpm db:up` uruchamia `postgres:19-alpine` (healthy), a `pnpm db:migrate` tworzy 5 tabel z migracji `drizzle/0000_*.sql`. Sprawdzono w samej bazie, że unikalne indeksy odrzucają duplikaty, `ON CONFLICT DO NOTHING` zachowuje pierwotny wiersz, a zły enum jest odrzucany. Klient Drizzle działa w Next.js, a brak `DATABASE_URL` daje czytelny błąd. Pakiet `postgres` ma wersję 4.3.0.
+**Stage 2 status: done.** `pnpm db:up` starts `postgres:19-alpine` (healthy), and `pnpm db:migrate` creates 5 tables from the `drizzle/0000_*.sql` migration. We verified in the database itself that unique indexes reject duplicates, `ON CONFLICT DO NOTHING` keeps the original row, and a bad enum is rejected. The Drizzle client works in Next.js, and a missing `DATABASE_URL` gives a readable error. The `postgres` package is version 4.3.0.
 
-**Etap 3. Parser XTB**
+**Stage 3. XTB parser**
 
-- Analiza przykładowych plików: **zrobiona**, wyniki w sekcji 4.
-- `parser.ts`, `normalize.ts` (zod i mapowanie typów), `dedup.ts` według zasad z sekcji 4.3.
-- Weryfikacja: `pnpm xtb:verify` (`scripts/verify-xtb.mts`) parsuje pliki z `sample-data/` i sprawdza kontrole sum z pliku, unikalność i stabilność kluczy deduplikacji, symulację ponownego importu oraz zależność z sekcji 7 (wartość − wpłaty = suma składników, osobno dla każdego konta i dla sumy).
+- Analysis of the sample files: **done**, results in section 4.
+- `parser.ts`, `normalize.ts` (zod and type mapping), `dedup.ts` according to the rules in section 4.3.
+- Verification: `pnpm xtb:verify` (`scripts/verify-xtb.mts`) parses the files from `sample-data/` and checks the file's sum checks, the uniqueness and stability of the deduplication keys, a simulation of importing again, and the relation from section 7 (value − deposits = sum of components, separately for each account and for the total).
 
-**Status etapu 3: zrobiony.** Moduł `src/lib/xtb`: `parser.ts` (odczyt arkuszy po nazwach kolumn), `normalize.ts` (walidacja zod, mapowanie typów operacji), `dedup.ts` (klucze i podział na nowe/znane), `checks.ts` (kontrole sum), `parse.ts` (`parseXtbFile`), `types.ts`, `numbers.ts`. `pnpm xtb:verify` przechodzi na wszystkich trzech plikach, a pliki uszkodzone, bez arkuszy, z mieszanymi kontami lub błędnymi wierszami dają czytelne komunikaty polskie (błędny wiersz jest pomijany z ostrzeżeniem, a kontrola sum wykrywa jego brak).
+**Stage 3 status: done.** The `src/lib/xtb` module: `parser.ts` (reading sheets by column names), `normalize.ts` (zod validation, operation type mapping), `dedup.ts` (keys and the split into new/known), `checks.ts` (sum checks), `parse.ts` (`parseXtbFile`), `types.ts`, `numbers.ts`. `pnpm xtb:verify` passes on all three files, and files that are corrupted, lack sheets, mix accounts or have bad rows give readable Polish messages (a bad row is skipped with a warning, and the sum check detects its absence).
 
-Uwagi do etapu 4: `parseXtbFile` zwraca daty jako `Date`, więc przy zapisie do `imports.staged` (jsonb) trzeba je zserializować i po odczycie sparsować ponownie. `exceljs` działa po stronie serwera i może wymagać wpisu w `serverExternalPackages` w `next.config.ts`. Kontrole luki w danych i duplikatu pliku (SHA-256) wymagają bazy, więc powstaną w akcji `uploadImport`.
+Notes for stage 4: `parseXtbFile` returns dates as `Date`, so when saving to `imports.staged` (jsonb) they must be serialized and parsed again after reading. `exceljs` runs on the server side and may need an entry in `serverExternalPackages` in `next.config.ts`. The data gap and file duplicate (SHA-256) checks need the database, so they will live in the `uploadImport` action.
 
-**Etap 4. Przepływ importu**
+**Stage 4. Import flow**
 
-- Akcje `uploadImport`, `confirmImport`, `rejectImport` (zwracają typowany wynik, a błędy pokazują się jako `Alert` lub toast).
-- Strony `/import` i `/import/[id]` z dropzone, podsumowaniem, zakładkami, ostrzeżeniami i stickiem z akcjami.
-- Sprawdzenie ręczne: import pliku, ponowny import tego samego pliku (0 nowych), import nowszego pliku (tylko różnica), odrzucenie.
+- The `uploadImport`, `confirmImport`, `rejectImport` actions (return a typed result, and errors show up as an `Alert` or a toast).
+- The `/import` and `/import/[id]` pages with a dropzone, summary, tabs, warnings and a sticky action bar.
+- Manual check: importing a file, importing the same file again (0 new), importing a newer file (only the difference), rejection.
 
-**Status etapu 4: zrobiony.** Przepływ działa od pliku do zatwierdzonych danych:
+**Stage 4 status: done.** The flow works from the file to approved data:
 
-- **Akcje** (`src/actions/import.ts`): `uploadImport`, `confirmImport`, `rejectImport`. Logika jest w `src/lib/import/service.ts`, a odczyt i zapis `staged` (z odtwarzaniem dat) w `staged.ts`.
-- **Strony:** `/import` (pole wyboru pliku z przeciąganiem, walidacją po stronie klienta i serwera oraz kartą „Dane w bazie”, która pokazuje, do kiedy sięgają dane każdego konta) i `/import/[id]` (podgląd: ostrzeżenia, karty podsumowania, kontrole sum, zakładki z nowymi rekordami, pasek akcji).
-- **Zatwierdzenie** jest jedną transakcją z blokadą wiersza importu (`FOR UPDATE`) i `ON CONFLICT DO NOTHING`. Po sukcesie następuje przekierowanie na `/?imported=N`, gdzie `ImportedToast` pokazuje toast i czyści parametr z adresu.
+- **Actions** (`src/actions/import.ts`): `uploadImport`, `confirmImport`, `rejectImport`. The logic is in `src/lib/import/service.ts`, and reading and writing `staged` (with date restoration) in `staged.ts`.
+- **Pages:** `/import` (a file field with drag and drop, client and server validation, and a “Dane w bazie” card showing how far each account's data reaches) and `/import/[id]` (the preview: warnings, summary cards, sum checks, tabs with new records, the action bar).
+- **Approval** is a single transaction with a lock on the import row (`FOR UPDATE`) and `ON CONFLICT DO NOTHING`. On success it redirects to `/?imported=N`, where `ImportedToast` shows a toast and clears the parameter from the URL.
 
-Odstępstwa i ustalenia:
+Deviations and findings:
 
-- Konto (`accounts`) powstaje już przy wgraniu pliku, więc odrzucony import zostawia konto bez danych. Pulpit (etap 6) pokazuje tylko konta z zatwierdzonym importem.
-- Przycisk zatwierdzenia ma trzy warianty: „Zatwierdź import (N)”, „Zaktualizuj tylko wycenę” (brak nowych rekordów) oraz wyłączony „Brak zmian do zatwierdzenia” (brak nowych rekordów i plik starszy niż ostatni import konta).
-- Luka w danych jest wykrywana względem końca zakresu ostatniego zatwierdzonego importu konta. Dziury między wcześniejszymi importami nie są wykrywane (patrz `IDEAS.md`).
-- Strony błędów (`notFound()`) mają treść po polsku, ale **status HTTP 200**, bo `notFound()` wywołuje się w strumieniu za `Suspense`, po wysłaniu powłoki strony. W lokalnej aplikacji nie ma to znaczenia.
-- Aplikacja nie ma logowania, więc Server Actions są dostępne dla każdego, kto dotrze do serwera. Uruchamiamy ją lokalnie i nie wystawiamy do internetu.
+- The account (`accounts`) is created already when the file is uploaded, so a rejected import leaves an account without data. The dashboard (stage 6) shows only accounts with an approved import.
+- The approve button has three variants: “Zatwierdź import (N)”, “Zaktualizuj tylko wycenę” (no new records) and a disabled “Brak zmian do zatwierdzenia” (no new records and the file is older than the account's last import).
+- A data gap is detected relative to the end of the range of the account's last approved import. Holes between earlier imports are not detected (see `IDEAS.md`).
+- Error pages (`notFound()`) have Polish text but **HTTP status 200**, because `notFound()` is called in the stream behind `Suspense`, after the page shell has been sent. In a local app this does not matter.
+- The app has no login, so Server Actions are available to anyone who reaches the server. We run it locally and do not expose it to the internet.
 
-Weryfikacja:
+Verification:
 
-- `pnpm import:verify` (`scripts/verify-import.mts`) sprawdza przepływ na prawdziwej bazie: podgląd nic nie zapisuje, zatwierdzenie, ponowny import tego samego pliku (0 nowych), nowszy plik (tylko różnica, a zmieniona kwota istniejącej operacji nie nadpisuje oryginału), odrzucenie, wyścig dwóch zatwierdzeń oraz wykrywanie luki. Skrypt działa wyłącznie na bazie o nazwie kończącej się na `_test`.
-- Scenariusz w prawdziwej przeglądarce (Chrome, Playwright uruchomiony poza repozytorium) przeszedł w całości: wybór pliku, błędy klienta i serwera, podgląd i zakładki, zatwierdzenie z toastem, widok tylko do odczytu, duplikat pliku, odrzucenie, nieprawidłowe adresy i brak błędów w konsoli.
+- `pnpm import:verify` (`scripts/verify-import.mts`) checks the flow on a real database: the preview saves nothing, approval, importing the same file again (0 new), a newer file (only the difference, and a changed amount of an existing operation does not overwrite the original), rejection, a race of two approvals, and gap detection. The script runs only on a database whose name ends with `_test`.
+- A scenario in a real browser (Chrome, Playwright run outside the repository) passed in full: file selection, client and server errors, the preview and tabs, approval with a toast, the read-only view, a duplicate file, rejection, invalid URLs and no console errors.
 
-**Etap 5. Logika portfela**
+**Stage 5. Portfolio logic**
 
-- `cycles.ts`, `metrics.ts`, `query.ts`, `format.ts` i cache z `cacheTag("portfolio")`.
+- `cycles.ts`, `metrics.ts`, `query.ts`, `format.ts` and the cache with `cacheTag("portfolio")`.
 
-**Status etapu 5: zrobiony.** Logika leży w `src/lib/portfolio/` i jest podzielona na czyste warstwy bez zależności od bazy, ładowanie danych oraz cienką warstwę cache:
+**Stage 5 status: done.** The logic lives in `src/lib/portfolio/` and is split into pure layers with no database dependency, data loading, and a thin cache layer:
 
-- `types.ts` (dane wejściowe i wyniki), `cycles.ts` (grupowanie pozycji w cykle), `metrics.ts` (zysk cyklu, KPI), `build.ts` (`buildPortfolio`: konta, KPI per konto i łącznie, cykle), `query.ts` (parametry adresu, wyszukiwanie, filtr, sortowanie, paginacja).
-- `data.ts` (`server-only`) czyta bazę: ostatni zatwierdzony import każdego konta, sumy operacji gotówkowych wg rodzaju, dywidendy i opłaty, zamknięte pozycje oraz pozycje otwarte wyłącznie z najnowszego zrzutu.
-- `get-portfolio.ts`: `getPortfolio()` z `"use cache"`, `cacheTag("portfolio")` i `cacheLife("max")`. Unieważnia go `updateTag("portfolio")` po zatwierdzeniu importu.
+- `types.ts` (inputs and results), `cycles.ts` (grouping positions into cycles), `metrics.ts` (cycle profit, KPIs), `build.ts` (`buildPortfolio`: accounts, KPIs per account and in total, cycles), `query.ts` (URL parameters, search, filter, sorting, pagination).
+- `data.ts` (`server-only`) reads the database: each account's last approved import, cash operation sums by kind, dividends and fees, closed positions, and open positions only from the latest snapshot.
+- `get-portfolio.ts`: `getPortfolio()` with `"use cache"`, `cacheTag("portfolio")` and `cacheLife("max")`. It is invalidated by `updateTag("portfolio")` after an import is approved.
 
-Odstępstwa i ustalenia:
+Deviations and findings:
 
-- Pozycje należą do jednego cyklu, gdy ich przedziały czasu się nakładają lub stykają (pozycja otwarta trwa „w nieskończoność”). Wypłaty i opłaty trafiają do ostatniego cyklu instrumentu, który zaczął się nie później niż w chwili zdarzenia, a wcześniejsze do pierwszego cyklu. Zdarzenia bez tickera lub z nieznanym tickerem są „nieprzypisane”.
-- Koszty pozycji (prowizje, opłaty regulacyjne) to `profit_loss − (sprzedaż − zakup)`, więc wynik transakcji = wartość − zakup + koszty.
-- Zysk portfela = wartość − wpłaty (podatki dodawane z powrotem, żeby nie były widoczne w wyniku). Różnica względem sumy cykli (`unallocated`) to odsetki od gotówki i ewentualna reszta. Na danych przykładowych reszta wynosi 0, więc cały wynik wyjaśniają cykle i odsetki. Pulpit pokaże to w tooltipie.
-- Procent jest `null` (w UI „—”), gdy podstawa wynosi 0 (np. pozycja z wydzielenia spółki bez kosztu zakupu albo brak wpłat).
-- Wynik z cache musi być serializowalny: kwoty są tekstem, a daty `Date` (sprawdzone, że przeżywają cache).
-- `getPortfolio()` trzeba wołać dopiero po odczytaniu danych runtime (np. `await searchParams`), inaczej zapytanie do bazy wykonałoby się podczas `next build`.
+- Positions belong to one cycle when their time intervals overlap or touch (an open position lasts “to infinity”). Payouts and fees go to the instrument's last cycle that started no later than the event, and earlier ones to the first cycle. Events without a ticker or with an unknown ticker are “unassigned”.
+- Position costs (commissions, regulatory fees) are `profit_loss − (sale − purchase)`, so a transaction's result = value − purchase + costs.
+- Portfolio profit = value − deposits (taxes added back, so they are not visible in the result). The difference versus the sum of cycles (`unallocated`) is interest on cash and a possible remainder. On the sample data the remainder is 0, so cycles and interest fully explain the result. The dashboard shows this in a tooltip.
+- The percentage is `null` (shown as “—” in the UI) when the base is 0 (e.g. a position from a company spin-off with no purchase cost, or no deposits).
+- The cached result must be serializable: amounts are text, and dates are `Date` (verified to survive the cache).
+- `getPortfolio()` must be called only after reading runtime data (e.g. `await searchParams`), otherwise the database query would run during `next build`.
 
-Weryfikacja:
+Verification:
 
-- `pnpm portfolio:verify` (`scripts/verify-portfolio.mts`): część 1 na danych syntetycznych (cykle, przypisywanie wypłat, metryki, KPI, zapytania), część 2 na plikach z `sample-data/` przez bazę testową: liczba cykli i transakcji, tożsamości zysku, zgodność gotówki i wpłat z plikami, kolejność, paginacja, wyszukiwanie oraz zachowanie przy nowszym i starszym zrzucie pozycji otwartych. Działa wyłącznie na bazie `_test`.
-- Cache sprawdzony na serwerze produkcyjnym w Chrome: wynik jest stały do zatwierdzenia importu przez interfejs, a po nim odświeża się (`updateTag`).
+- `pnpm portfolio:verify` (`scripts/verify-portfolio.mts`): part 1 on synthetic data (cycles, assigning payouts, metrics, KPIs, queries), part 2 on the files from `sample-data/` through a test database: the number of cycles and transactions, profit identities, agreement of cash and deposits with the files, order, pagination, search, and behavior with a newer and an older open positions snapshot. Runs only on a `_test` database.
+- The cache was checked on a production server in Chrome: the result is constant until an import is approved through the interface, and afterwards it refreshes (`updateTag`).
 
-**Etap 6. Pulpit**
+**Stage 6. Dashboard**
 
-- KPI, przełącznik konta, toolbar (wyszukiwanie z debounce 750 ms i filtr statusu), tabela, paginacja z wyborem rozmiaru strony, modal szczegółów, stany puste i ładowania.
+- KPIs, account switcher, toolbar (search with a 750 ms debounce and the status filter), table, pagination with a page-size selector, details modal, empty and loading states.
 
-**Status etapu 6: zrobiony.** Pulpit (`src/app/page.tsx` i `src/components/dashboard/`):
+**Stage 6 status: done.** The dashboard (`src/app/page.tsx` and `src/components/dashboard/`):
 
-- Strona to cienka powłoka: nagłówek i `Suspense` ze szkieletem, a w środku komponent serwerowy, który najpierw czyta `searchParams`, potem woła `getPortfolio()` i `queryInvestments()`. Do klienta trafiają tylko wiersze bieżącej strony (z transakcjami, więc modal nie robi dodatkowych zapytań).
-- Stan tabeli (`account`, `status`, `q`, `page`, `size`) jest w adresie URL przez `nuqs` (`shallow: false`, więc każda zmiana renderuje stronę na serwerze, a `useTransition` przyciemnia tabelę). `NuqsAdapter` jest w `layout.tsx`. Parametry czysto domyślne nie trafiają do URL.
-- Wyszukiwanie: pole reaguje od razu, a adres i zapytanie aktualizują się 750 ms po ostatnim znaku (`limitUrlUpdates: debounce(750)`, `history: "replace"`). Zmiana frazy, statusu, konta lub rozmiaru strony wraca na stronę 1.
-- Komponenty: `kpi-cards` (4 karty z tooltipami, w tym rozbicie wyniku na inwestycje i odsetki), `account-switcher`, `investments-toolbar` (wyszukiwanie i filtr statusu z licznikami), `investments-table`, `table-pagination` (15/30/50/100, numery stron z wielokropkiem), `cycle-dialog` (modal), `dashboard-skeleton`. Dodane też `Percent` i formatowanie `formatMonth`, `formatSignedPercent`.
+- The page is a thin shell: a header and `Suspense` with a skeleton, and inside a server component that first reads `searchParams`, then calls `getPortfolio()` and `queryInvestments()`. Only the current page's rows (with their transactions, so the modal makes no extra queries) reach the client.
+- The table state (`account`, `status`, `q`, `page`, `size`, and later `sort` and `dir`) lives in the URL via `nuqs` (`shallow: false`, so every change renders the page on the server, and `useTransition` dims the table). `NuqsAdapter` is in `layout.tsx`. Purely default parameters do not reach the URL.
+- Search: the field reacts immediately, while the URL and the query update 750 ms after the last keystroke (`limitUrlUpdates: debounce(750)`, `history: "replace"`). Changing the phrase, status, account or page size returns to page 1.
+- Components: `kpi-cards` (4 cards with tooltips, including the breakdown of the result into investments and interest), `account-switcher`, `investments-toolbar` (search and the status filter with counts), `investments-table`, `table-pagination` (15/30/50/100, page numbers with an ellipsis), `cycle-dialog` (modal), `dashboard-skeleton`. Also added `Percent` and the `formatMonth` and `formatSignedPercent` formatting.
 
-Odstępstwa i ustalenia:
+Deviations and findings:
 
-- Modal pokazuje przy każdej transakcji cenę kupna i sprzedaży za jednostkę (dla pozycji otwartej bieżącą cenę) w walucie instrumentu. Plik XTB **nie podaje waluty**, więc `src/lib/portfolio/currency.ts` wnioskuje ją z końcówki symbolu (`.US` USD, `.PL` PLN, `.DE` i inne giełdy strefy euro EUR itd.), a dla Londynu (`.UK`) z przelicznika PLN na jednostkę ceny (`koszt zakupu / (wolumen × cena)`: poniżej 0,2 to GBX, od 4,5 GBP, w przeciwnym razie USD). Jest to heurystyka, więc modal zaznacza, że waluta jest wywnioskowana. Gdy giełdy nie da się rozpoznać, cena jest bez waluty. Kolumn „Open/Close Conversion Rate” z pliku nie zapisujemy, bo wymagałoby to zmiany schematu i uzupełniania już zaimportowanych rekordów.
-- Przełącznik konta jest na pulpicie, a nie w nagłówku aplikacji, bo potrzebuje listy kont z bazy, a nagłówek jest statyczny. Konto główne (przelotowe, bez własnych inwestycji) nie jest na liście, ale zawsze liczy się do widoku „Wszystkie konta”.
-- Nieznane konto z adresu działa jak „Wszystkie konta”, a nieprawidłowe parametry wracają do wartości domyślnych.
-- Cały wiersz jest klikalny myszą, a dla klawiatury (Tab, Enter, Spacja) służy przycisk w pierwszej kolumnie. Dzięki temu nie trzeba nadawać roli elementowi `<tr>`.
-- Kwoty zawsze mają separator tysięcy (`useGrouping: "always"`), bo `pl-PL` domyślnie pomija go przy liczbach czterocyfrowych, przez co kolumny wyglądały niespójnie.
-- Next.js zachowuje w DOM ukryte poprzednie strony (np. podgląd importu po przejściu na pulpit), więc w testach przeglądarkowych selektory trzeba zawężać do widocznej strony.
+- For each transaction the modal shows the buy and sell price per unit (for an open position the current price) in the instrument's currency. The XTB file **does not give the currency**, so `src/lib/portfolio/currency.ts` infers it from the symbol's suffix (`.US` USD, `.PL` PLN, `.DE` and other euro-area exchanges EUR, etc.), and for London (`.UK`) from the PLN-per-price-unit rate (`purchase cost / (volume × price)`: below 0.2 it is GBX, from 4.5 GBP, otherwise USD). It is a heuristic, so the modal notes that the currency is inferred. When the exchange cannot be recognized, the price has no currency. We do not store the “Open/Close Conversion Rate” columns from the file, because it would require a schema change and backfilling already imported records.
+- The account switcher is on the dashboard, not in the app header, because it needs the list of accounts from the database, while the header is static. The main account (pass-through, no investments of its own) is not on the list, but it always counts toward the “All accounts” view.
+- An unknown account from the URL works like “All accounts”, and invalid parameters fall back to defaults.
+- The whole row is clickable with the mouse, and for the keyboard (Tab, Enter, Space) there is a button in the first column. This way the `<tr>` element does not need a role.
+- Amounts always have a thousands separator (`useGrouping: "always"`), because `pl-PL` skips it for four-digit numbers by default, which made columns look inconsistent.
+- Next.js keeps previous pages hidden in the DOM (e.g. the import preview after navigating to the dashboard), so in browser tests selectors must be narrowed to the visible page.
 
-Weryfikacja (Chrome, produkcyjny build, baza testowa z plikami przykładowymi): KPI zgodne z `portfolio:verify`, filtr statusu, wyszukiwanie z debounce (URL zmienia się po ≥ 750 ms, nie wcześniej), brak wyników i „Wyczyść filtry”, paginacja i zmiana rozmiaru, modal (mysz, Enter na przycisku, Escape), przełącznik konta, odświeżenie zachowujące stan, nieprawidłowe parametry, widok mobilny bez poziomego przewijania strony, tryb ciemny, pusty stan oraz pełny przepływ „wgraj plik → zatwierdź → pulpit z toastem” bez błędów w konsoli.
+Verification (Chrome, production build, a test database with the sample files): KPIs consistent with `portfolio:verify`, the status filter, search with a debounce (the URL changes after ≥ 750 ms, not earlier), no results and “Wyczyść filtry”, pagination and page-size change, the modal (mouse, Enter on the button, Escape), the account switcher, a refresh that preserves state, invalid parameters, a mobile view without horizontal page scrolling, dark mode, the empty state, and the full flow “upload a file → approve → dashboard with a toast” with no console errors.
 
-**Etap 7. Dopracowanie**
+**Stage 7. Polish**
 
-- Dostępność (focus, aria-labels, obsługa klawiatury w tabeli), widok mobilny, tooltipy wyjaśniające wzory, `error.tsx` i `not-found.tsx`.
-- `pnpm lint`, `pnpm format:check`, `pnpm typecheck` i `pnpm build` bez błędów.
-- Uzupełnienie README.
+- Accessibility (focus, aria-labels, keyboard support in the table), the mobile view, tooltips explaining formulas, `error.tsx` and `not-found.tsx`.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm build` without errors.
+- Completing the README.
 
-**Status etapu 7: zrobiony.**
+**Stage 7 status: done.**
 
-- **Strony błędów:** `src/app/error.tsx` (granica błędów z przyciskiem „Spróbuj ponownie” i podpowiedzią o `pnpm db:up`), `src/app/global-error.tsx` (gdy zawiedzie układ strony) i `src/app/not-found.tsx`. W tej wersji Next.js propsem błędu jest `retry` (a nie `reset`) i `error` ma typ `unknown`.
-- **Dostępność:** link „Przejdź do treści”, podpis tabeli dla czytników ekranu, tooltipy wzorów dostępne z klawiatury (`InfoHint` to przycisk z `aria-label`, otwiera się na fokus) przy KPI i w nagłówkach „Zainwestowano” i „Zysk / strata”, `aria-pressed` na filtrze statusu, przewijany podgląd importu z fokusem, polska etykieta przycisku zamykania modala, `prefers-reduced-motion` w `globals.css`. Kolory zysku i straty mają kontrast co najmniej 4,5:1 (zieleń przyciemniona do `emerald-700`).
-- **Widok mobilny:** karty KPI w siatce 2×2, tabela przewijana w poziomie wewnątrz ramki, modal na pełnym ekranie, zakładki podglądu importu jedna pod drugą (wcześniej wypychały stronę w poziomie).
-- Usunięty nieużywany komponent `ui/pagination` (paginacja jest własna, z polskimi etykietami).
+- **Error pages:** `src/app/error.tsx` (an error boundary with a “Spróbuj ponownie” (try again) button and a hint about `pnpm db:up`), `src/app/global-error.tsx` (when the layout fails) and `src/app/not-found.tsx`. In this Next.js version the error prop is `retry` (not `reset`) and `error` has type `unknown`.
+- **Accessibility:** a “Przejdź do treści” (skip to content) link, a table caption for screen readers, formula tooltips available from the keyboard (`InfoHint` is a button with an `aria-label`, opened on focus) next to the KPIs and in the “Zainwestowano” and “Zysk / strata” headers, `aria-pressed` on the status filter, a scrollable import preview with focus, a Polish label for the modal close button, `prefers-reduced-motion` in `globals.css`. Profit and loss colors have a contrast of at least 4.5:1 (green darkened to `emerald-700`).
+- **Mobile view:** KPI cards in a 2×2 grid, the table scrolling horizontally inside its frame, a full-screen modal, the import preview tabs one under another (previously they pushed the page horizontally).
+- Removed the unused `ui/pagination` component (pagination is custom, with Polish labels).
 
-Weryfikacja (Chrome, build produkcyjny, baza testowa): audyt `axe-core` (WCAG 2.0/2.1 A i AA oraz dobre praktyki) bez naruszeń na pulpicie, w modalu, w stanie „brak wyników”, na stronach importu i podglądu oraz w 404, w trybie jasnym i ciemnym oraz na telefonie. Test samą klawiaturą: link pomijający nawigację, tooltip na fokus, Spacja i Enter otwierają modal, fokus zostaje w modalu i wraca na wiersz po zamknięciu, filtr z klawiatury. Granica błędów przy niedostępnej bazie (serwer ze złym `DATABASE_URL`) pokazuje komunikat i zachowuje nagłówek aplikacji.
+Verification (Chrome, production build, test database): an `axe-core` audit (WCAG 2.0/2.1 A and AA and best practices) with no violations on the dashboard, in the modal, in the “no results” state, on the import and preview pages and on the 404, in light and dark mode and on a phone. A keyboard-only test: a link that skips navigation, a tooltip on focus, Space and Enter open the modal, focus stays in the modal and returns to the row after closing, the filter from the keyboard. The error boundary with an unavailable database (a server with a bad `DATABASE_URL`) shows a message and keeps the app header.
 
-## 10. Kryteria akceptacji
+**Stage 8. Table and app extras**
 
-- [x] Projekt instaluje się i uruchamia wyłącznie przez pnpm: `npm install` jest blokowane, a w repozytorium jest tylko `pnpm-lock.yaml`.
-- [x] `docker compose up -d` uruchamia wyłącznie Postgresa, a `pnpm db:migrate` tworzy schemat.
-- [x] Wgranie pliku XTB pokazuje podgląd. Nic nie trafia do tabel operacji przed zatwierdzeniem.
-- [x] Ponowne wgranie tego samego pliku pokazuje 0 nowych operacji. Nowszy plik pokazuje tylko brakujące rekordy, a istniejące rekordy pozostają niezmienione.
-- [x] Odrzucenie importu nie zmienia danych.
-- [x] Pulpit pokazuje: wpłacono łącznie, wartość portfela, zysk/stratę w PLN i %, datę „stan na”.
-- [x] Tabela pokazuje cykle inwestycji z liczbą zsumowanych transakcji, statusem, zyskiem/stratą w PLN i %.
-- [x] Kliknięcie wiersza otwiera modal z pojedynczymi transakcjami (i dywidendami).
-- [x] Filtr: wszystkie / otwarte / zamknięte.
-- [x] Kolejność: otwarte na górze, potem zamknięte od najnowszej daty zamknięcia.
-- [x] Paginacja 15 / 30 / 50 / 100, domyślnie 15.
-- [x] Wyszukiwanie na żywo z debounce 750 ms.
-- [x] Podatki nie są nigdzie pokazywane ani wliczane do wyniku cykli.
-- [x] `lint`, `format:check`, `typecheck` i `build` przechodzą.
+- Sorting by any column (`sort` and `dir` in the URL, applied on the server before pagination, empty values last), a “Resetuj sortowanie” button, and remembering the status filter, page size and sorting in `localStorage`.
+- PWA: `src/app/manifest.ts`, an SVG favicon, `apple-icon`, and PNG icons generated at build time (`/pwa-icons/<name>`, including a maskable one). No service worker, so no offline mode.
+- Instrument icons in the table and the modal: logos from the Brandfetch Logo API (hotlinked; a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) looked up by domain from the manual `LOGO_DOMAINS` map or by symbol for `.US` tickers, with a fallback icon by `category` (stock / ETF / other).
 
-**Weryfikacja kryteriów (09.12.2026): wszystkie 14 spełnione.** Sprawdzone od zera na świeżej bazie testowej, w Chrome na buildzie produkcyjnym, na plikach z `sample-data/`:
+## 10. Acceptance criteria
 
-- Punkty 1-2: guard preinstall odrzuca `npm` i `yarn` (kod 1) i przepuszcza `pnpm`, jest jeden lockfile (`pnpm-lock.yaml`), `docker compose` ma jedną usługę (Postgres), a `pnpm db:migrate` na pustej bazie tworzy 5 tabel.
-- Punkty 3-5: po wgraniu pliku tabele operacji mają 0 wierszy aż do zatwierdzenia, a odrzucenie ich nie zmienia. Ten sam plik daje 0 nowych rekordów. Plik IKZE bez 10 najnowszych operacji, a potem pełny: podgląd pokazał dokładnie 10 brakujących, przybyło 10 (327 → 337), wcześniejsze wiersze bez zmian i bez duplikatów. Nadpisywanie zmienionej kwoty istniejącej operacji sprawdza `pnpm import:verify`.
-- Punkty 6-12: pulpit, tabela, modal (12 transakcji i 6 dywidend dla jednego z instrumentów), filtr statusu, kolejność (4 otwarte, potem 38 zamkniętych malejąco po dacie zamknięcia), paginacja i wyszukiwanie z debounce (URL zmienia się po 910 ms od pierwszego znaku, a nie wcześniej).
-- Punkt 13: w UI nie ma słowa „podatek”. Prawdziwa operacja `tax` (−50 zł) wstawiona do bazy obniżyła gotówkę i wartość portfela o 50 zł, ale nie zmieniła zysku, wyniku cykli ani zysku łącznego.
-- Punkt 14: `lint`, `format:check`, `typecheck` i `build` kończą się kodem 0 bez ostrzeżeń. Przechodzą też `xtb:verify`, `import:verify` i `portfolio:verify`.
+- [x] The project installs and runs only through pnpm: `npm install` is blocked, and the repository has only `pnpm-lock.yaml`.
+- [x] `docker compose up -d` starts only Postgres, and `pnpm db:migrate` creates the schema.
+- [x] Uploading an XTB file shows a preview. Nothing reaches the operation tables before approval.
+- [x] Uploading the same file again shows 0 new operations. A newer file shows only the missing records, and existing records stay unchanged.
+- [x] Rejecting an import changes no data.
+- [x] The dashboard shows: total deposited, portfolio value, profit/loss in PLN and %, the “as of” date.
+- [x] The table shows investment cycles with the number of summed transactions, status, profit/loss in PLN and %.
+- [x] Clicking a row opens a modal with the individual transactions (and dividends).
+- [x] Filter: all / open / closed.
+- [x] Order: open on top, then closed from the latest close date.
+- [x] Pagination 15 / 30 / 50 / 100, 15 by default.
+- [x] Live search with a 750 ms debounce.
+- [x] Taxes are not shown anywhere or included in the cycles' result.
+- [x] `lint`, `format:check`, `typecheck` and `build` pass.
 
-Zmiana po weryfikacji: rozmiar strony 15 dodany i ustawiony jako domyślny (nowe wartości: 15 / 30 / 50 / 100, czyli 25 zastąpione przez 30), co sprawdzono ponownie w przeglądarce i w `portfolio:verify`. Ograniczenia: próbka ma tylko 42 cykle, więc rozmiary strony 50 i 100 dają na niej ten sam widok (obcięcie sprawdza `portfolio:verify` na 60 cyklach syntetycznych). Kolejność zamkniętych w przeglądarce sprawdzona z dokładnością do miesiąca, a do dnia w `portfolio:verify`. Jako „starszy eksport” posłużył plik z usuniętymi wierszami, a nie prawdziwy starszy eksport z XTB.
+**Criteria verification (09.12.2026): all 14 met.** Checked from scratch on a fresh test database, in Chrome on a production build, on the files from `sample-data/`:
 
-## 11. Ryzyka i otwarte kwestie
+- Points 1-2: the preinstall guard rejects `npm` and `yarn` (code 1) and lets `pnpm` through, there is one lockfile (`pnpm-lock.yaml`), `docker compose` has one service (Postgres), and `pnpm db:migrate` on an empty database creates 5 tables.
+- Points 3-5: after uploading a file the operation tables have 0 rows until approval, and rejection does not change them. The same file gives 0 new records. The IKZE file without its 10 newest operations, then the full one: the preview showed exactly the 10 missing, 10 were added (327 → 337), earlier rows unchanged and without duplicates. Overwriting a changed amount of an existing operation is checked by `pnpm import:verify`.
+- Points 6-12: the dashboard, table, modal (12 transactions and 6 dividends for one instrument), the status filter, order (4 open, then 38 closed descending by close date), pagination and search with a debounce (the URL changes 910 ms after the first character, not earlier).
+- Point 13: the UI has no word “podatek” (tax). A real `tax` operation (−50 zł) inserted into the database lowered cash and portfolio value by 50 zł, but did not change the profit, the cycles' result or the total profit.
+- Point 14: `lint`, `format:check`, `typecheck` and `build` finish with code 0 with no warnings. `xtb:verify`, `import:verify` and `portfolio:verify` pass too.
 
-Stan na 09.12.2026. Sześć wcześniej wymienionych ryzyk (format XLSX, luka w danych, nieznane typy operacji, pliki z różnych zakresów dat, TS 7 z Next 16 i podatek u źródła od dywidend) zostało sprawdzonych testami i usuniętych z listy. Dwa pozostałe są otwarte, bo zapisane wcześniej postępowanie okazało się nieprawdziwe.
+Change after verification: page size 15 was added and set as the default (the new values: 15 / 30 / 50 / 100, i.e. 25 replaced by 30), which was checked again in the browser and in `portfolio:verify`. Limitations: the sample has only 42 cycles, so page sizes 50 and 100 give the same view on it (truncation is checked by `portfolio:verify` on 60 synthetic cycles). The order of closed ones in the browser was checked to the month, and to the day in `portfolio:verify`. A file with rows removed served as the “older export”, not a real older export from XTB.
 
-| Ryzyko                                        | Stan i propozycja                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brak logowania, a Server Actions są publiczne | **Otwarte.** Baza słucha tylko na `127.0.0.1`, ale serwer aplikacji (`next dev` i `next start`) słucha na wszystkich interfejsach (`*:3100`), a żądanie po adresie LAN zwróciło HTTP 200. Każde urządzenie w tej samej sieci widzi dane i może wgrywać, zatwierdzać i odrzucać importy. Propozycja: uruchamiać serwer z `-H 127.0.0.1` w skryptach `dev` i `start`.                                                                                           |
-| Lokalny domyślny Node 18                      | **Otwarte.** `engine-strict=true` nie przerywa `pnpm install` (pnpm 12 pokazuje tylko ostrzeżenie „Unsupported engine”), a więc zapis „zgłosi błąd wersji” był nieprawdziwy. `pnpm build` i `pnpm dev` pod Node 18 kończą się jednak czytelnym błędem Next.js (wymaga Node 20.9 lub nowszego). Propozycja: sprawdzać wersję Node także w skrypcie `preinstall` (`scripts/require-pnpm.mjs`). Do tego czasu przed pracą `nvm use` (`.nvmrc` wskazuje Node 24). |
+## 11. Risks and open issues
+
+As of 09.12.2026. Six previously listed risks (the XLSX format, the data gap, unknown operation types, files from different date ranges, TS 7 with Next 16 and withholding tax on dividends) were checked by tests and removed from the list. Two remain open, because the previously recorded handling turned out to be untrue.
+
+| Risk                                    | Status and proposal                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No login, and Server Actions are public | **Open.** The database listens only on `127.0.0.1`, but the app server (`next dev` and `next start`) listens on all interfaces (`*:3100`), and a request by LAN address returned HTTP 200. Any device on the same network sees the data and can upload, approve and reject imports. Proposal: run the server with `-H 127.0.0.1` in the `dev` and `start` scripts.                                                                                              |
+| Local default Node 18                   | **Open.** `engine-strict=true` does not abort `pnpm install` (pnpm 12 only shows an “Unsupported engine” warning), so the note “will report a version error” was untrue. `pnpm build` and `pnpm dev` under Node 18 do end with a readable Next.js error (it requires Node 20.9 or newer). Proposal: also check the Node version in the `preinstall` script (`scripts/require-pnpm.mjs`). Until then, run `nvm use` before working (`.nvmrc` points to Node 24). |

@@ -4,11 +4,11 @@ import { loadPortfolioInput } from "./data";
 import type { Portfolio } from "./types";
 
 /**
- * Portfel (cykle inwestycji i KPI) z cache. Dane zmieniają się wyłącznie po zatwierdzeniu importu, które
- * woła `updateTag("portfolio")`, więc wpis może żyć długo ("max") i jest unieważniany na żądanie.
+ * Portfolio (investment cycles and KPIs) from the cache. Data changes only when an import is approved, which
+ * calls `updateTag("portfolio")`, so an entry can live long ("max") and is invalidated on demand.
  *
- * UWAGA: wołaj to dopiero PO odczytaniu danych runtime (np. `await searchParams`). Wywołanie przed nimi sprawiłoby,
- * że wynik trafi do statycznej powłoki strony i zapytanie do bazy wykonałoby się już podczas `next build`.
+ * WARNING: call this only AFTER reading runtime data (e.g. `await searchParams`). Calling it before would
+ * put the result in the page's static shell and run the database query during `next build`.
  */
 export async function getPortfolio(): Promise<Portfolio> {
   "use cache";

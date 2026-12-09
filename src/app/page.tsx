@@ -38,8 +38,8 @@ export default function DashboardPage({ searchParams }: PageProps<"/">) {
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
-  // Odczyt searchParams jest tu celowo przed getPortfolio(): dzięki temu zapytanie do bazy nie trafia do
-  // statycznej powłoki i nie wykonuje się podczas `next build`.
+  // Reading searchParams is deliberately before getPortfolio(): this keeps the database query out of
+  // the static shell, so it does not run during `next build`.
   const params = await searchParams;
   const raw: RawQuery = {
     account: first(params.account),
@@ -55,13 +55,13 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
   if (portfolio.accounts.length === 0) return <EmptyState />;
 
   const query = parseInvestmentsQuery(raw);
-  // Nieznane id konta z adresu traktujemy jak „wszystkie konta”.
+  // An unknown account id from the URL is treated as “all accounts”.
   const accountId = portfolio.accounts.some((a) => a.id === query.accountId)
     ? query.accountId
     : null;
   const page = queryInvestments(portfolio.cycles, { ...query, accountId });
   const kpis = accountId === null ? portfolio.kpis.all : portfolio.kpis.byAccount[accountId];
-  // Konto główne (przelotowe) nie ma własnych inwestycji, więc nie dokładamy go do przełącznika.
+  // The main (pass-through) account has no investments of its own, so we do not add it to the switcher.
   const switcherAccounts = portfolio.accounts.filter((a) =>
     portfolio.cycles.some((c) => c.accountId === a.id),
   );

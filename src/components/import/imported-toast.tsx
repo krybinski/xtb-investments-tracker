@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { pluralPl } from "@/lib/format";
 
-/** Pokazuje toast po zatwierdzeniu importu (`/?imported=N`), a potem czyści parametr z adresu. */
+/** Shows a toast after the import is approved (`/?imported=N`), then clears the parameter from the URL. */
 export function ImportedToast() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -15,7 +15,7 @@ export function ImportedToast() {
     if (imported === null) return;
     const n = Number(imported);
     if (Number.isInteger(n) && n >= 0) {
-      // Stałe id chroni przed podwójnym toastem (np. strict mode w trybie deweloperskim).
+      // A fixed id prevents a double toast (e.g. strict mode in development).
       toast.success(
         n === 0
           ? "Zaktualizowano wycenę pozycji otwartych"

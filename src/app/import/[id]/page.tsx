@@ -20,7 +20,7 @@ function PreviewSkeleton() {
 }
 
 export default function ImportPreviewPage({ params }: PageProps<"/import/[id]">) {
-  // `params` i zapytania do bazy są danymi runtime, więc muszą być za granicą Suspense (Cache Components).
+  // `params` and database queries are runtime data, so they must be behind the Suspense boundary (Cache Components).
   return (
     <Suspense fallback={<PreviewSkeleton />}>
       <ImportPreview params={params} />

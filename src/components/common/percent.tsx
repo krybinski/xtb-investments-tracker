@@ -2,7 +2,7 @@ import { formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type PercentProps = {
-  /** Procent (23.19 oznacza 23,19%). `null` oznacza brak podstawy do obliczenia, czyli „—”. */
+  /** Percent (23.19 means 23.19%). `null` means there is no base to compute from, shown as “—”. */
   value: number | null;
   className?: string;
 };

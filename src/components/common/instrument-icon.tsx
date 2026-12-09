@@ -10,8 +10,8 @@ import {
 } from "@/lib/portfolio/instrument";
 import { cn } from "@/lib/utils";
 
-// Publiczny identyfikator klienta Brandfetch (darmowy, z developers.brandfetch.com). Bez niego pokazujemy
-// tylko ikony zastępcze.
+// Public Brandfetch client ID (free, from developers.brandfetch.com). Without it we show
+// only the fallback icons.
 const CLIENT_ID = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID;
 
 const KINDS: Record<InstrumentKind, { label: string; Icon: typeof BuildingIcon; tone: string }> = {
@@ -35,12 +35,12 @@ type InstrumentIconProps = {
 };
 
 /**
- * Okrągła ikona instrumentu: logo spółki z Brandfetch, a gdy go nie ma (brak klucza, giełda poza USA, brak logo
- * w serwisie), ikona zastępcza według rodzaju: akcja, ETF albo inny instrument.
+ * Round instrument icon: the company logo from Brandfetch or, when there is none (no key, an exchange outside
+ * the US, no logo in the service), a fallback icon by kind: stock, ETF or other instrument.
  *
- * Logo musi być podlinkowane bezpośrednio z CDN (regulamin Brandfetch zabrania cache'owania i proxy), więc
- * zwykły <img>, a nie next/image. `fallback/404` zwraca błąd zamiast własnej grafiki, żeby `onError` mógł
- * podstawić naszą ikonę.
+ * The logo must be hotlinked straight from the CDN (Brandfetch's terms forbid caching and proxying), hence
+ * a plain <img> rather than next/image. `fallback/404` returns an error instead of its own graphic, so that
+ * `onError` can swap in our icon.
  */
 export function InstrumentIcon({ ticker, category, className }: InstrumentIconProps) {
   const source = CLIENT_ID ? logoSource(ticker) : null;
@@ -51,7 +51,7 @@ export function InstrumentIcon({ ticker, category, className }: InstrumentIconPr
       aria-label={label(category)}
     >
       {source ? (
-        // `key` zeruje stan błędu przy zmianie instrumentu.
+        // `key` resets the error state when the instrument changes.
         <Logo key={`${source.type}:${source.value}`} source={source} category={category} />
       ) : (
         <Placeholder category={category} />
@@ -66,7 +66,7 @@ function Logo({ source, category }: { source: LogoSource; category: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <Placeholder category={category} />;
   return (
-    // oxlint-disable-next-line nextjs/no-img-element -- hotlink do CDN Brandfetch, next/image zabroniony regulaminem
+    // oxlint-disable-next-line nextjs/no-img-element -- hotlink to the Brandfetch CDN, next/image is forbidden by its terms
     <img
       src={`https://cdn.brandfetch.io/${source.type}/${encodeURIComponent(source.value)}/w/64/h/64/fallback/404?c=${CLIENT_ID}`}
       alt=""

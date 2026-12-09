@@ -11,7 +11,7 @@ const productRank = (product: string) => {
 
 const cyclesProfit = (scope: readonly InvestmentCycle[]) => sum(scope.map((c) => c.metrics.profit));
 
-/** Składa portfel z danych wejściowych: cykle inwestycji i KPI dla każdego konta oraz dla sumy kont. */
+/** Builds the portfolio from the input data: investment cycles and KPIs for each account and for the sum of accounts. */
 export function buildPortfolio(input: PortfolioInput): Portfolio {
   const accounts = input.accounts
     .toSorted((a, b) => productRank(a.product) - productRank(b.product) || a.id - b.id)

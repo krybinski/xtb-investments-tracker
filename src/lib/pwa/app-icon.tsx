@@ -1,15 +1,15 @@
 import { ImageResponse } from "next/og";
 
-// Ikona aplikacji: zielona linia wzrostu na czarnym tle. Jedno źródło dla PNG z manifestu i apple-icon;
-// favicon w `src/app/icon.svg` to uproszczona wersja (grubsza linia, bez kropki) czytelna przy 16 px.
+// App icon: a green growth line on a black background. One source for the manifest PNGs and apple-icon;
+// the favicon in `src/app/icon.svg` is a simplified version (thicker line, no dot) legible at 16 px.
 
 export const ICON_BACKGROUND = "#0a0a0a";
 const ACCENT = "#22c55e";
 
 /**
- * - `rounded`: zaokrąglone rogi, do miejsc, które same nie przycinają ikony.
- * - `full`: tło na cały kwadrat; iOS i Android same nakładają maskę.
- * - `maskable`: jak `full`, ale motyw zmniejszony do strefy bezpiecznej (koło o średnicy 80%).
+ * - `rounded`: rounded corners, for places that do not crop the icon themselves.
+ * - `full`: background over the whole square; iOS and Android apply their own mask.
+ * - `maskable`: like `full`, but the motif is shrunk to the safe zone (a circle of 80% diameter).
  */
 export type IconVariant = "rounded" | "full" | "maskable";
 
@@ -25,7 +25,7 @@ export function appIconSvg(variant: IconVariant): string {
 </svg>`;
 }
 
-/** Ikony PNG z manifestu, serwowane pod `/pwa-icons/<nazwa>`. */
+/** PNG icons from the manifest, served under `/pwa-icons/<name>`. */
 export const PWA_ICONS = {
   "icon-192.png": { size: 192, variant: "rounded" },
   "icon-512.png": { size: 512, variant: "rounded" },
@@ -34,11 +34,11 @@ export const PWA_ICONS = {
 
 export type PwaIconName = keyof typeof PWA_ICONS;
 
-/** Ikona jako PNG w zadanym rozmiarze. */
+/** The icon as a PNG at the given size. */
 export function renderAppIcon(size: number, variant: IconVariant): ImageResponse {
   const src = `data:image/svg+xml;base64,${Buffer.from(appIconSvg(variant)).toString("base64")}`;
   return new ImageResponse(
-    // oxlint-disable-next-line nextjs/no-img-element -- ImageResponse renderuje zwykły <img>, a nie next/image.
+    // oxlint-disable-next-line nextjs/no-img-element -- ImageResponse renders a plain <img>, not next/image.
     <img src={src} width={size} height={size} alt="" />,
     { width: size, height: size },
   );

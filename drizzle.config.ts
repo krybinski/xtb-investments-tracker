@@ -1,10 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 
-// drizzle-kit nie czyta .env samodzielnie (Node 24 ma wbudowane process.loadEnvFile).
+// drizzle-kit does not read .env on its own (Node 24 has process.loadEnvFile built in).
 try {
   process.loadEnvFile(".env");
 } catch {
-  // brak .env: zmienne mogą pochodzić ze środowiska
+  // no .env: variables may come from the environment
 }
 
 export default defineConfig({

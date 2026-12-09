@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Szkielet pulpitu na czas pobierania danych z bazy (obejmuje KPI i tabelę). */
+/** Dashboard skeleton while data is loaded from the database (covers the KPIs and the table). */
 export function DashboardSkeleton() {
   return (
     <output className="block space-y-6" aria-label="Wczytywanie danych">

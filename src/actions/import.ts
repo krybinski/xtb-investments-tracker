@@ -19,8 +19,8 @@ const importIdSchema = z.uuid();
 export type UploadState = { error: string | null };
 
 /**
- * Wczytuje plik, zapisuje import ze statusem `pending` i przekierowuje do podglądu.
- * Nic nie trafia do tabel operacji, dopóki użytkownik nie zatwierdzi importu.
+ * Reads the file, saves the import with status `pending` and redirects to the preview.
+ * Nothing reaches the operations tables until the user approves the import.
  */
 export async function uploadImport(
   _previous: UploadState,
@@ -48,11 +48,11 @@ export async function uploadImport(
     return { error: "Nie udało się przetworzyć pliku. Spróbuj ponownie." };
   }
 
-  // redirect() rzuca wyjątek, więc musi być poza try/catch.
+  // redirect() throws, so it must be outside try/catch.
   redirect(`/import/${importId}`);
 }
 
-/** Zatwierdza import i wraca na pulpit. Zwraca błąd tylko wtedy, gdy się nie udało. */
+/** Approves the import and returns to the dashboard. Returns an error only if it failed. */
 export async function confirmImport(importId: string): Promise<ActionResult> {
   if (!importIdSchema.safeParse(importId).success)
     return { error: "Nieprawidłowy identyfikator importu." };
@@ -71,7 +71,7 @@ export async function confirmImport(importId: string): Promise<ActionResult> {
   redirect(`/?imported=${imported}`);
 }
 
-/** Odrzuca import bez zmiany jakichkolwiek danych. */
+/** Rejects the import without changing any data. */
 export async function rejectImport(importId: string): Promise<ActionResult> {
   if (!importIdSchema.safeParse(importId).success)
     return { error: "Nieprawidłowy identyfikator importu." };

@@ -24,7 +24,7 @@ type Props = {
   confirmDisabled?: boolean;
 };
 
-/** Pasek akcji na dole podglądu importu. Po sukcesie akcja serwera sama przekierowuje. */
+/** Action bar at the bottom of the import preview. On success the server action redirects by itself. */
 export function ImportActions({ importId, confirmLabel, confirmDisabled = false }: Props) {
   const [pending, startTransition] = useTransition();
 

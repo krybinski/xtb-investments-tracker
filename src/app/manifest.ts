@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: ICON_BACKGROUND,
     theme_color: ICON_BACKGROUND,
-    // Osobne ikony "any" i "maskable" (nie jedna z dwoma przeznaczeniami): ikona maskowalna użyta jako "any"
-    // miałaby zbędny margines. Chromium wymaga PNG 192 i 512 px, a SVG to skalowalny dodatek.
+    // Separate "any" and "maskable" icons (not one icon with two purposes): a maskable icon used as "any"
+    // would have needless padding. Chromium requires PNGs at 192 and 512 px; the SVG is a scalable extra.
     icons: [
       ...Object.entries(PWA_ICONS).map(([name, { size, variant }]) => ({
         src: `/pwa-icons/${name}`,

@@ -13,7 +13,7 @@ import { formatInteger } from "@/lib/format";
 import { PAGE_SIZES, type InvestmentsPage } from "@/lib/portfolio/query";
 import { useInvestmentsParams } from "./use-investments-params";
 
-/** Numery stron do pokazania: pierwsza, ostatnia i sąsiedzi bieżącej, a luki jako `null` (wielokropek). */
+/** Page numbers to show: first, last and neighbors of the current one, with gaps as `null` (ellipsis). */
 export function visiblePages(page: number, pageCount: number): (number | null)[] {
   const wanted = new Set([1, pageCount, page - 1, page, page + 1]);
   const pages = [...wanted].filter((n) => n >= 1 && n <= pageCount).toSorted((a, b) => a - b);

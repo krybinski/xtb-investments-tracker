@@ -18,7 +18,7 @@ import {
 
 export const SEARCH_DEBOUNCE_MS = 750;
 
-// Te same klucze czyta serwer w `parseInvestmentsQuery`, więc nazwy muszą się zgadzać.
+// The server reads the same keys in `parseInvestmentsQuery`, so the names must match.
 const parsers = {
   account: parseAsInteger,
   status: parseAsStringLiteral(STATUS_FILTERS).withDefault("all"),
@@ -30,8 +30,8 @@ const parsers = {
 };
 
 /**
- * Stan tabeli inwestycji w adresie URL. `shallow: false` sprawia, że każda zmiana renderuje stronę
- * ponownie na serwerze, a `isPending` pozwala przyciemnić tabelę, dopóki nie przyjdą nowe dane.
+ * Investments table state in the URL. `shallow: false` makes every change re-render the page
+ * on the server, and `isPending` lets us dim the table until the new data arrives.
  */
 export function useInvestmentsParams() {
   const [isPending, startTransition] = useTransition();

@@ -13,7 +13,7 @@ const ALL = "all";
 
 type AccountSwitcherProps = {
   accounts: { id: number; product: string }[];
-  /** Konto aktywne po stronie serwera (po walidacji), żeby nieznane id z adresu nie psuło widoku. */
+  /** Account active on the server side (after validation), so an unknown id from the URL does not break the view. */
   activeId: number | null;
 };
 

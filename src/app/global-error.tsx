@@ -1,6 +1,6 @@
 "use client";
 
-/** Ostatnia deska ratunku, gdy zawiedzie sam układ strony. Renderuje własny dokument, więc bez stylów aplikacji. */
+/** Last resort when the root layout itself fails. Renders its own document, so without the app's styles. */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="pl">

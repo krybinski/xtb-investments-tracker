@@ -7,9 +7,9 @@ import type { CashOperationKind } from "@/lib/xtb/types";
 import type { PortfolioInput, PositionInput } from "./types";
 
 /**
- * Wczytuje z bazy wszystko, czego potrzebuje `buildPortfolio`. Uwzględnia tylko zatwierdzone importy.
- * Pozycje otwarte pochodzą wyłącznie z NAJNOWSZEGO zrzutu każdego konta (wg `exported_at`), więc starsze zrzuty
- * nie dublują pozycji, a wgranie starszego pliku nie cofa stanu.
+ * Loads from the database everything `buildPortfolio` needs. Only approved imports count.
+ * Open positions come solely from the LATEST snapshot of each account (by `exported_at`), so older snapshots
+ * do not duplicate positions, and uploading an older file does not roll the state back.
  */
 export async function loadPortfolioInput(): Promise<PortfolioInput> {
   const latest = await db
@@ -83,7 +83,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       closePrice: r.closePrice,
       purchaseValue: r.purchaseValue,
       value: r.saleValue,
-      // Koszty (np. prowizje) wynikają z różnicy między wynikiem netto a (sprzedaż − zakup).
+      // Costs (e.g. commissions) follow from the difference between the net result and (sale − purchase).
       costs: new Decimal(r.profitLoss)
         .minus(new Decimal(r.saleValue).minus(r.purchaseValue))
         .toFixed(2),

@@ -7,7 +7,7 @@ import type { Kpis } from "@/lib/portfolio/types";
 
 type KpiCardsProps = {
   kpis: Kpis;
-  /** Przy jednym koncie „wpłacono” to wpłaty netto na to konto (z uwzględnieniem przelewów z konta głównego). */
+  /** For a single account “deposited” is the net deposits to that account (including transfers from the main account). */
   singleAccount: boolean;
 };
 

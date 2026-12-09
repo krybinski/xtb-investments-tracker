@@ -1,9 +1,9 @@
 import { Decimal } from "decimal.js";
 import type { PositionInput } from "./types";
 
-// Plik XTB nie podaje waluty instrumentu (kolumny „Currency” nie ma przy pozycjach), a ceny są w tej walucie,
-// podczas gdy kwoty (zakup, wartość, wynik) są już w PLN. Walutę wnioskujemy więc z końcówki symbolu giełdy,
-// a dla Londynu (`.UK`), gdzie notowania bywają w USD, GBP i pensach, z przelicznika PLN na jednostkę ceny.
+// The XTB file does not give the instrument's currency (positions have no “Currency” column), and prices are in that currency,
+// while amounts (purchase, value, result) are already in PLN. So we infer the currency from the exchange suffix of the symbol,
+// and for London (`.UK`), where quotes can be in USD, GBP and pence, from the PLN-per-price-unit rate.
 
 const CURRENCY_BY_SUFFIX: Record<string, string> = {
   PL: "PLN",
@@ -26,7 +26,7 @@ const CURRENCY_BY_SUFFIX: Record<string, string> = {
   HU: "HUF",
 };
 
-/** Ile PLN kosztuje jednostka ceny: koszt zakupu / (wolumen × cena otwarcia). `null`, gdy nie da się policzyć. */
+/** How many PLN one price unit costs: purchase cost / (volume × open price). `null` when it cannot be computed. */
 export function impliedRate(
   position: Pick<PositionInput, "purchaseValue" | "volume" | "openPrice">,
 ) {
@@ -42,13 +42,13 @@ export function inferCurrency(ticker: string, rate: number | null): string | nul
   const suffix = ticker.slice(dot + 1).toUpperCase();
   if (suffix === "UK") {
     if (rate === null) return null;
-    if (rate < 0.2) return "GBX"; // pensy: 1 GBX = 0,01 GBP, czyli około 0,05 PLN
+    if (rate < 0.2) return "GBX"; // pence: 1 GBX = 0.01 GBP, about 0.05 PLN
     return rate >= 4.5 ? "GBP" : "USD";
   }
   return CURRENCY_BY_SUFFIX[suffix] ?? null;
 }
 
-/** Waluta instrumentu na podstawie pierwszej pozycji, dla której da się policzyć przelicznik. */
+/** Instrument currency based on the first position for which the rate can be computed. */
 export function inferInstrumentCurrency(
   ticker: string,
   positions: readonly Pick<PositionInput, "purchaseValue" | "volume" | "openPrice">[],

@@ -2,13 +2,13 @@ import type { ClosedPositionDraft } from "./normalize";
 import type { NewClosedPosition } from "./types";
 
 /**
- * Klucz deduplikacji pozycji zamkniętej.
+ * Deduplication key of a closed position.
  *
- * `Position ID` nie wystarcza, bo pozycja zamknięta częściami ma kilka wierszy z tym samym ID.
- * Para (Position ID, czas zamknięcia, wolumen) też kolidowała na prawdziwych danych: raz wiersz był
- * identyczny w każdej kolumnie, a raz dwa wiersze różniły się tylko wartością sprzedaży o grosz.
- * Dlatego dokładamy obie wartości, a identyczne wiersze numerujemy (`#0`, `#1`, …).
- * Wiersze identyczne są wymienne, więc liczy się tylko ich liczba.
+ * `Position ID` is not enough, because a position closed in parts has several rows with the same ID.
+ * The (Position ID, close time, volume) triple also collided on real data: once a row was
+ * identical in every column, and once two rows differed only by the sale value by a cent.
+ * So we add both values, and number identical rows (`#0`, `#1`, …).
+ * Identical rows are interchangeable, so only their count matters.
  */
 export function closedBaseKey(row: ClosedPositionDraft): string {
   return [
@@ -30,14 +30,14 @@ export function assignClosedDedupKeys(rows: readonly ClosedPositionDraft[]): New
   });
 }
 
-/** Operacje gotówkowe mają stabilne, unikalne ID nadane przez XTB. */
+/** Cash operations have stable, unique IDs assigned by XTB. */
 export function cashDedupKey(operation: { xtbId: string }): string {
   return operation.xtbId;
 }
 
 /**
- * Dzieli rekordy z pliku na nowe i już znane (klucze istniejące w bazie).
- * Istniejących rekordów nigdy nie modyfikujemy: znane są tylko pomijane.
+ * Splits records from the file into new and already known (keys existing in the database).
+ * We never modify existing records: known ones are only skipped.
  */
 export function partitionByKnownKeys<T>(
   rows: readonly T[],

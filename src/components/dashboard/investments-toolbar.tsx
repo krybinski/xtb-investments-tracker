@@ -31,7 +31,7 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
           autoComplete="off"
           className="px-8 [&::-webkit-search-cancel-button]:hidden"
           value={params.q}
-          // Pole reaguje od razu, a adres (i zapytanie na serwerze) aktualizuje się 750 ms po ostatnim znaku.
+          // The field reacts immediately, while the URL (and the server query) updates 750 ms after the last keystroke.
           onChange={(event) =>
             setParams(
               { q: event.target.value || null, page: null },
@@ -58,7 +58,7 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
         aria-label="Status inwestycji"
         value={[params.status]}
         onValueChange={(value) => {
-          // Ponowne kliknięcie aktywnego przycisku zwraca pustą listę, a filtr ma zawsze jakąś wartość.
+          // Clicking the active button again returns an empty list, and the filter must always have a value.
           const next = STATUS_FILTERS.find((s) => s === value[0]);
           if (next) setParams({ status: next, page: null });
         }}

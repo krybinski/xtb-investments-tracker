@@ -26,16 +26,16 @@ import { StatusBadge } from "./status-badge";
 
 type InvestmentsTableProps = {
   rows: InvestmentCycle[];
-  /** Przy widoku wszystkich kont wiersz dostaje badge z nazwą konta. */
+  /** In the all-accounts view each row gets a badge with the account name. */
   showAccount: boolean;
   isPending: boolean;
-  /** `null` oznacza kolejność domyślną. */
+  /** `null` means the default order. */
   sort: SortKey | null;
   sortDir: SortDirection;
   onSort: (sort: SortKey | null, dir: SortDirection) => void;
 };
 
-/** Kolejne kliknięcia w nagłówek: rosnąco, malejąco, powrót do kolejności domyślnej. */
+/** Successive clicks on a header: ascending, descending, back to the default order. */
 function nextSort(
   key: SortKey,
   sort: SortKey | null,
@@ -53,7 +53,7 @@ export function InvestmentsTable({
   sortDir,
   onSort,
 }: InvestmentsTableProps) {
-  // Trzymamy cały cykl (a nie samo id), żeby treść modala nie znikała w trakcie animacji zamykania.
+  // We keep the whole cycle (not just the id) so the modal content does not vanish during the closing animation.
   const [selected, setSelected] = useState<InvestmentCycle | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -182,7 +182,7 @@ function CycleRow({
   const count = metrics.transactionCount;
 
   return (
-    // Klawiaturą otwiera się przycisk w pierwszej kolumnie, a kliknięcie w dowolne miejsce wiersza to wygoda dla myszy.
+    // The button in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
     <TableRow className="cursor-pointer" onClick={() => onOpen(cycle)}>
       <TableCell className="max-w-64">
         <button

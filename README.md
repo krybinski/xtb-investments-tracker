@@ -1,6 +1,6 @@
 # XTB Investments Tracker
 
-A local app for viewing your own XTB investments (IKE and IKZE accounts, PLN) based on XLSX files exported from xStation. Details and schedule: [PLAN.md](PLAN.md) (in Polish), ideas for later: [IDEAS.md](IDEAS.md) (in Polish). The app UI is in Polish.
+A local app for viewing your own XTB investments (IKE and IKZE accounts, PLN) based on XLSX files exported from xStation. Details and schedule: [PLAN.md](PLAN.md), ideas for later: [IDEAS.md](IDEAS.md). The app UI is in Polish.
 
 ## How it works
 

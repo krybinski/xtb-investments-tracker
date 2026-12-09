@@ -1,6 +1,6 @@
 import { PWA_ICONS, renderAppIcon, type PwaIconName } from "@/lib/pwa/app-icon";
 
-// Ikony PNG z manifestu (`src/app/manifest.ts`), generowane przy buildzie.
+// PNG icons from the manifest (`src/app/manifest.ts`), generated at build time.
 const isIconName = (name: string): name is PwaIconName => Object.hasOwn(PWA_ICONS, name);
 
 export function generateStaticParams() {

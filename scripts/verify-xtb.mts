@@ -1,6 +1,6 @@
-// Weryfikacja parsera XTB na prawdziwych plikach z sample-data/ (lub podanych jako argumenty).
-// Uruchomienie: pnpm xtb:verify [plik.xlsx ...]
-// Kończy się kodem 1, jeśli jakakolwiek kontrola nie przejdzie. Nic nie zapisuje do bazy.
+// Verifies the XTB parser on real files from sample-data/ (or files passed as arguments).
+// Run: pnpm xtb:verify [file.xlsx ...]
+// Exits with code 1 if any check fails. Writes nothing to the database.
 import { Decimal } from "decimal.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -15,7 +15,7 @@ if (files.length === 0) {
   }
 }
 if (files.length === 0) {
-  console.error("Brak plików .xlsx w sample-data/ i brak argumentów.");
+  console.error("No .xlsx files in sample-data/ and no arguments.");
   process.exit(1);
 }
 
@@ -38,20 +38,19 @@ for (const file of files) {
   parsed.push(result);
 
   console.log(
-    `  konto ${result.product} (${result.accountNo}), zakres ${result.dateFrom.toISOString().slice(0, 10)} → ${result.dateTo.toISOString().slice(0, 10)}, wycena ${result.exportedAt.toISOString().slice(0, 16)}Z`,
+    `  account ${result.product} (${result.accountNo}), range ${result.dateFrom.toISOString().slice(0, 10)} → ${result.dateTo.toISOString().slice(0, 10)}, valuation ${result.exportedAt.toISOString().slice(0, 16)}Z`,
   );
   const kinds = new Map<string, number>();
   for (const op of result.cashOperations) kinds.set(op.kind, (kinds.get(op.kind) ?? 0) + 1);
   console.log(
-    `  operacje: ${result.cashOperations.length} (${[...kinds].map(([k, n]) => `${k} ${n}`).join(", ")})`,
+    `  operations: ${result.cashOperations.length} (${[...kinds].map(([k, n]) => `${k} ${n}`).join(", ")})`,
   );
   console.log(
-    `  pozycje zamknięte: ${result.closedPositions.length}, otwarte: ${result.openPositions.length}`,
+    `  closed positions: ${result.closedPositions.length}, open: ${result.openPositions.length}`,
   );
 
   for (const check of result.checks) {
-    if (check.expected === null)
-      console.log(`  – pominięto: ${check.label} (brak wartości w pliku)`);
+    if (check.expected === null) console.log(`  – skipped: ${check.label} (no value in the file)`);
     else assert(check.ok, `${check.label} (${check.actual} vs ${check.expected})`);
   }
   for (const warning of result.warnings) {
@@ -61,42 +60,40 @@ for (const file of files) {
   }
   assert(
     result.warnings.every((w) => !w.message.startsWith("Pominięto wiersz")),
-    "żaden wiersz nie został pominięty jako błędny",
+    "no row was skipped as invalid",
   );
 
-  // Deduplikacja: klucze muszą być unikalne i stabilne, a ponowne parsowanie daje te same klucze.
+  // Deduplication: keys must be unique and stable, and parsing again yields the same keys.
   const closedKeys = result.closedPositions.map((r) => r.dedupKey);
-  assert(new Set(closedKeys).size === closedKeys.length, "klucze pozycji zamkniętych są unikalne");
+  assert(new Set(closedKeys).size === closedKeys.length, "closed position keys are unique");
   const cashKeys = result.cashOperations.map((r) => r.xtbId);
-  assert(new Set(cashKeys).size === cashKeys.length, "ID operacji gotówkowych są unikalne");
+  assert(new Set(cashKeys).size === cashKeys.length, "cash operation IDs are unique");
   const again = await parseXtbFile(buffer, basename(file));
   assert(
     JSON.stringify(again.closedPositions.map((r) => r.dedupKey)) === JSON.stringify(closedKeys),
-    "ponowne parsowanie daje identyczne klucze",
+    "parsing again gives identical keys",
   );
   const identical = closedKeys.filter((k) => !k.endsWith("|#0")).length;
-  console.log(
-    `  i  wiersze zamknięć identyczne z innym wierszem (numer wystąpienia > 0): ${identical}`,
-  );
+  console.log(`  i  closing rows identical to another row (occurrence number > 0): ${identical}`);
 
-  // Symulacja kolejnego importu: wszystko znane => 0 nowych; połowa znana => reszta nowa.
+  // Simulating the next import: everything known => 0 new; half known => the rest new.
   const all = new Set(closedKeys);
   assert(
     partitionByKnownKeys(result.closedPositions, (r) => r.dedupKey, all).fresh.length === 0,
-    "ponowny import tego samego pliku: 0 nowych pozycji zamkniętych",
+    "importing the same file again: 0 new closed positions",
   );
   const half = new Set(closedKeys.slice(0, Math.floor(closedKeys.length / 2)));
   const split = partitionByKnownKeys(result.closedPositions, (r) => r.dedupKey, half);
   assert(
     split.known.length === half.size && split.fresh.length === closedKeys.length - half.size,
-    "częściowo znane klucze: dzielimy dokładnie na znane i nowe",
+    "partially known keys: split exactly into known and new",
   );
 }
 
-// Zależność z PLAN.md (sekcja 7): wartość − wpłaty = suma składników wyniku. Zachodzi, gdy pliki obejmują
-// całą historię konta, bo saldo gotówki to suma wszystkich operacji. Sprawdzamy każde konto i sumę kont.
+// Relation from PLAN.md (section 7): value − deposits = sum of the profit components. It holds when the files cover
+// the account's whole history, because the cash balance is the sum of all operations. We check each account and the total.
 console.log(
-  "\n=== Zależność: wartość − wpłaty = zrealizowany + niezrealizowany + dywidendy + odsetki + opłaty",
+  "\n=== Relation: value − deposits = realized + unrealized + dividends + interest + fees",
 );
 let allContributions = new Decimal(0);
 let allProfit = new Decimal(0);
@@ -113,23 +110,23 @@ for (const p of parsed) {
   const components = realized.plus(p.openProfit).plus(other);
 
   console.log(
-    `  ${p.product}: wpłaty ${money(contributions)}, gotówka ${money(cash)}, wartość ${money(value)}, zysk ${money(profit)}`,
+    `  ${p.product}: deposits ${money(contributions)}, cash ${money(cash)}, value ${money(value)}, profit ${money(profit)}`,
   );
   assert(
     profit.minus(components).abs().lte("0.01"),
-    `${p.product}: zysk ${money(profit)} = składniki ${money(components)}`,
+    `${p.product}: profit ${money(profit)} = components ${money(components)}`,
   );
   allContributions = allContributions.plus(contributions);
   allProfit = allProfit.plus(profit);
   allComponents = allComponents.plus(components);
 }
 console.log(
-  `  RAZEM: wpłaty (netto, bez przelewów wewnętrznych) ${money(allContributions)}, zysk ${money(allProfit)}`,
+  `  TOTAL: deposits (net, without internal transfers) ${money(allContributions)}, profit ${money(allProfit)}`,
 );
-assert(allProfit.minus(allComponents).abs().lte("0.01"), "suma kont: zysk = składniki");
+assert(allProfit.minus(allComponents).abs().lte("0.01"), "sum of accounts: profit = components");
 
-// Przelewy między własnymi kontami muszą się znosić: wpłaty zewnętrzne ("Deposit") na koncie głównym
-// równają się sumie dodatnich przelewów na IKE i IKZE (tylko gdy wgrano wszystkie trzy pliki).
+// Transfers between own accounts must cancel out: external deposits ("Deposit") on the main account
+// equal the sum of positive transfers to IKE and IKZE (only when all three files are uploaded).
 const main = parsed.find((p) => p.product === "My Trades");
 if (main) {
   const external = sum(
@@ -142,13 +139,13 @@ if (main) {
   );
   assert(
     external.eq(transfersIn),
-    `wpłaty zewnętrzne na koncie głównym (${money(external)}) = przelewy na pozostałe konta (${money(transfersIn)})`,
+    `external deposits on the main account (${money(external)}) = transfers to the other accounts (${money(transfersIn)})`,
   );
   assert(
     allContributions.eq(external),
-    "wpłacono łącznie = wpłaty zewnętrzne (przelewy wewnętrzne się znoszą)",
+    "total deposited = external deposits (internal transfers cancel out)",
   );
 }
 
-console.log(failures === 0 ? "\nWszystkie kontrole przeszły." : `\nNieudane kontrole: ${failures}`);
+console.log(failures === 0 ? "\nAll checks passed." : `\nFailed checks: ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

@@ -1,7 +1,7 @@
 import type { InvestmentCycle } from "./types";
 
-// Filtrowanie, sortowanie, wyszukiwanie i paginacja listy inwestycji (PLAN.md, sekcja 7).
-// Wszystko działa na już policzonych cyklach, więc jest czyste i nie dotyka bazy.
+// Filtering, sorting, searching and paginating the investments list (PLAN.md, section 7).
+// Everything works on already computed cycles, so it is pure and does not touch the database.
 
 export const PAGE_SIZES = [15, 30, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -27,18 +27,18 @@ export const SORT_DIRECTIONS = ["asc", "desc"] as const;
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 
 export type InvestmentsQuery = {
-  /** `null` oznacza wszystkie konta. */
+  /** `null` means all accounts. */
   accountId: number | null;
   status: StatusFilter;
   search: string;
   page: number;
   pageSize: PageSize;
-  /** `null` oznacza kolejność domyślną (patrz `compareCycles`). */
+  /** `null` means the default order (see `compareCycles`). */
   sort: SortKey | null;
   sortDir: SortDirection;
 };
 
-/** Surowe parametry z adresu (zwykle tekst). Nieprawidłowe wartości zastępujemy domyślnymi. */
+/** Raw parameters from the URL (usually text). Invalid values are replaced with defaults. */
 export type RawQuery = {
   account?: string | null;
   status?: string | null;
@@ -66,14 +66,14 @@ export function parseInvestmentsQuery(raw: RawQuery): InvestmentsQuery {
   };
 }
 
-/** Małe litery bez znaków diakrytycznych (ł nie rozkłada się w NFD, więc mapujemy je ręcznie). */
+/** Lowercase without diacritics (ł does not decompose in NFD, so we map it by hand). */
 export function normalizeSearch(value: string): string {
   return value.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /**
- * Kolejność: najpierw cykle otwarte (od ostatniej transakcji), potem zamknięte od najnowszej daty zamknięcia,
- * czyli najdawniej zamknięte są na końcu. Remisy rozstrzyga ticker i identyfikator, żeby kolejność była stabilna.
+ * Order: open cycles first (by last transaction), then closed ones by newest close date,
+ * i.e. the longest-closed are last. Ties are broken by ticker and id so the order is stable.
  */
 export function compareCycles(a: InvestmentCycle, b: InvestmentCycle): number {
   if (a.status !== b.status) return a.status === "open" ? -1 : 1;
@@ -84,7 +84,7 @@ export function compareCycles(a: InvestmentCycle, b: InvestmentCycle): number {
   return byDate || a.ticker.localeCompare(b.ticker) || a.id.localeCompare(b.id);
 }
 
-/** Wartość do porównania w danej kolumnie; `null` (brak danych) zawsze ląduje na końcu. */
+/** Value to compare in a given column; `null` (no data) always lands last. */
 function sortValue(c: InvestmentCycle, key: SortKey): number | string | null {
   const m = c.metrics;
   switch (key) {
@@ -109,7 +109,7 @@ function sortValue(c: InvestmentCycle, key: SortKey): number | string | null {
   }
 }
 
-/** Sortowanie po kolumnie; remisy i wartości puste rozstrzyga kolejność domyślna. */
+/** Sort by a column; ties and empty values are resolved by the default order. */
 export function compareBy(
   key: SortKey,
   dir: SortDirection,
@@ -129,13 +129,13 @@ export function compareBy(
 
 export type InvestmentsPage = {
   rows: InvestmentCycle[];
-  /** Liczba wierszy po wszystkich filtrach (przed paginacją). */
+  /** Number of rows after all filters (before pagination). */
   total: number;
-  /** Numer strony po korekcie (np. za duży numer z adresu przechodzi na ostatnią stronę). */
+  /** Page number after correction (e.g. a too-large number from the URL goes to the last page). */
   page: number;
   pageCount: number;
   pageSize: PageSize;
-  /** Liczby wierszy według statusu przy aktywnym koncie i wyszukiwaniu (bez filtra statusu). */
+  /** Row counts by status for the active account and search (without the status filter). */
   counts: Record<StatusFilter, number>;
 };
 

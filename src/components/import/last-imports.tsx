@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getLastImports } from "@/lib/import/service";
 
-/** Do kiedy sięgają dane w bazie, żeby kolejny eksport zacząć nie później niż tam, gdzie skończył się poprzedni. */
+/** How far the data in the database reaches, so the next export starts no later than where the previous one ended. */
 export async function LastImports() {
   const last = await getLastImports();
   if (last.length === 0) return null;

@@ -1,8 +1,8 @@
-// Formatowanie liczb i dat do wyświetlania (pl-PL). Dane w bazie są w UTC, a UI pokazuje czas warszawski.
+// Formatting numbers and dates for display (pl-PL). Data in the database is in UTC, and the UI shows Warsaw time.
 
 const TIME_ZONE = "Europe/Warsaw";
 
-// `pl-PL` domyślnie pomija separator tysięcy przy liczbach czterocyfrowych (1234,50), co psuje wyrównanie kolumn.
+// `pl-PL` skips the thousands separator for four-digit numbers by default (1234,50), which breaks column alignment.
 const pln = new Intl.NumberFormat("pl-PL", {
   style: "currency",
   currency: "PLN",
@@ -45,12 +45,12 @@ const dateTime = new Intl.DateTimeFormat("pl-PL", {
   minute: "2-digit",
 });
 
-/** Kwoty z bazy to tekst (`numeric`), a do wyświetlania wystarcza liczba. */
+/** Amounts from the database are text (`numeric`), and a number is enough for display. */
 const toNumber = (value: string | number) => (typeof value === "number" ? value : Number(value));
 
 export const formatPln = (value: string | number) => pln.format(toNumber(value));
 export const formatSignedPln = (value: string | number) => plnSigned.format(toNumber(value));
-/** Cena jednostkowa w walucie instrumentu: co najmniej 2 miejsca po przecinku, a do 6, gdy cena ich wymaga. */
+/** Unit price in the instrument's currency: at least 2 decimal places, up to 6 when the price needs them. */
 const price = new Intl.NumberFormat("pl-PL", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 6,
@@ -61,13 +61,13 @@ export const formatPrice = (value: string | number, currency: string | null) =>
 export const formatQuantity = (value: string | number) => quantity.format(toNumber(value));
 export const formatInteger = (value: number) => integer.format(value);
 export const formatDate = (value: Date) => date.format(value);
-/** Miesiąc i rok (`03.2023`), do zwięzłej kolumny „Okres”. */
+/** Month and year (`03.2023`), for the compact “Okres” column. */
 export const formatMonth = (value: Date) => month.format(value);
-/** Procent ze znakiem (`+23,19%`). Wartość jest w procentach (23.19), a nie ułamkiem. */
+/** Percent with a sign (`+23,19%`). The value is in percent (23.19), not a fraction. */
 export const formatSignedPercent = (value: number) => percentSigned.format(value / 100);
 export const formatDateTime = (value: Date) => dateTime.format(value);
 
-/** Polska odmiana rzeczownika przy liczebniku: 1 rekord, 2-4 rekordy, 5+ rekordów (12-14 to „rekordów”). */
+/** Polish noun inflection after a numeral: 1 rekord, 2-4 rekordy, 5+ rekordów (12-14 take “rekordów”). */
 export function pluralPl(n: number, one: string, few: string, many: string): string {
   const abs = Math.abs(n);
   if (abs === 1) return one;

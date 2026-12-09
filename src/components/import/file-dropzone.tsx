@@ -46,14 +46,14 @@ export function FileDropzone() {
 
   return (
     <form
-      // React czyści niekontrolowane pola po wykonaniu akcji, więc plik dodajemy z własnego stanu.
+      // React clears uncontrolled fields after the action runs, so we add the file from our own state.
       action={(formData) => {
         if (file) formData.set("file", file);
         formAction(formData);
       }}
       className="space-y-4"
     >
-      {/* Obsługa przeciągania jest na elemencie prezentacyjnym. Dostępną alternatywą jest sam input w środku. */}
+      {/* Drag handling sits on a presentational element. The accessible alternative is the input inside. */}
       <div
         role="presentation"
         onDragOver={(event) => {

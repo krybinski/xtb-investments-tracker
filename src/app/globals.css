@@ -129,7 +129,7 @@
   }
 }
 
-/* Użytkownicy z włączonym ograniczeniem animacji nie dostają animowanych przejść. */
+/* Users who prefer reduced motion do not get animated transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -4,12 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
-    // Pliki XLSX z XTB trafiają do Server Action w FormData. Domyślny limit to 1 MB.
+    // XLSX files from XTB reach the Server Action in FormData. The default limit is 1 MB.
     serverActions: { bodySizeLimit: "10mb" },
   },
   cacheComponents: true,
   partialPrefetching: true,
-  // exceljs ma zależności Node'owe, więc nie bundlujemy go.
+  // exceljs has Node-only dependencies, so we do not bundle it.
   serverExternalPackages: ["exceljs"],
   turbopack: {
     rules: {

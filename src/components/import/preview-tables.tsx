@@ -10,16 +10,16 @@ import {
 import { formatDateTime, formatInteger, formatQuantity } from "@/lib/format";
 import type { StagedImport } from "@/lib/import/staged";
 
-// Podgląd pokazuje wszystkie nowe rekordy, ale przy bardzo dużych plikach ogranicza liczbę wierszy w DOM.
+// The preview shows all new records, but for very large files it limits the number of rows in the DOM.
 const MAX_ROWS = 300;
 
 function TableFrame({ total, children }: { total: number; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      {/* Przewijany obszar musi dać się przewijać klawiaturą, więc jest fokusowalny i ma nazwę. */}
+      {/* The scrollable area must be scrollable by keyboard, so it is focusable and has a name. */}
       <section
         aria-label="Nowe rekordy"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG: przewijany obszar musi mieć fokus
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG: a scrollable area must be focusable
         tabIndex={0}
         className="max-h-[28rem] overflow-y-auto rounded-lg border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >

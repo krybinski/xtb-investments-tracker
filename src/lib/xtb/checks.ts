@@ -2,7 +2,7 @@ import { Decimal } from "decimal.js";
 import { sum } from "./numbers";
 import type { IntegrityCheck } from "./types";
 
-// Tolerancja na grosze: wiersze sum w pliku są liczone przez XTB na floatach.
+// Tolerance for pennies: the total rows in the file are computed by XTB with floats.
 const TOLERANCE = new Decimal("0.01");
 
 function check(
@@ -16,7 +16,7 @@ function check(
     label,
     expected,
     actual,
-    // Brak wartości w pliku oznacza kontrolę pominiętą, a nie błąd.
+    // A missing value in the file means the check is skipped, not an error.
     ok: expected === null || new Decimal(actual).minus(expected).abs().lte(TOLERANCE),
   };
 }
@@ -33,8 +33,8 @@ type CheckInput = {
 };
 
 /**
- * Porównuje sumy policzone z wierszy z wartościami, które XTB podaje w pliku.
- * Rozbieżność oznacza pominięty lub źle odczytany wiersz.
+ * Compares sums computed from the rows with the values XTB gives in the file.
+ * A discrepancy means a skipped or misread row.
  */
 export function buildIntegrityChecks(input: CheckInput): IntegrityCheck[] {
   return [

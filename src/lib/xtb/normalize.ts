@@ -14,13 +14,13 @@ export type ClosedPositionDraft = Omit<NewClosedPosition, "dedupKey">;
 type Normalized<T> = {
   rows: T[];
   warnings: ParseWarning[];
-  /** Wartości kolumny Product z wierszy danych (do rozpoznania konta). */
+  /** Values of the Product column from the data rows (to recognize the account). */
   products: string[];
 };
 
 /**
- * Mapowanie surowego typu operacji gotówkowej na `kind`.
- * Kolejność ma znaczenie: "Dividend tax" ma być podatkiem, a nie dywidendą.
+ * Maps the raw cash operation type to `kind`.
+ * Order matters: "Dividend tax" must be a tax, not a dividend.
  */
 export function mapCashKind(rawType: string): CashOperationKind {
   const type = rawType.trim().toLowerCase();
@@ -79,7 +79,7 @@ export function normalizeCash(
     const v = record.values;
     const rawType = text(v.type);
 
-    // Wiersz sumy na końcu arkusza: nie jest operacją, ale służy do kontroli poprawności.
+    // The total row at the end of the sheet: not an operation, but used to check correctness.
     if (rawType.toLowerCase() === "total") {
       const amount = parseNumber(v.amount);
       if (amount !== null) total = toMoney(amount);
@@ -156,7 +156,7 @@ export function normalizeClosed(
   for (const record of table.records) {
     const v = record.values;
 
-    // Wiersz sumy na końcu arkusza ("Profit/loss"): tylko do kontroli poprawności.
+    // The total row at the end of the sheet ("Profit/loss"): only for the correctness check.
     if (text(v.instrument).toLowerCase() === "profit/loss") {
       const amount = parseNumber(v["profit/loss"]);
       if (amount !== null) total = toMoney(amount);
@@ -229,9 +229,9 @@ const openSchema = z.object({
 });
 
 /**
- * Arkusz ma dwa rodzaje wierszy: zbiorczy dla instrumentu (kolumna Type pusta) oraz wiersze pozycji
- * (Type = BUY, w kolumnie "Instrument/Position" jest Position ID). Bierzemy tylko wiersze pozycji,
- * a nazwę instrumentu czerpiemy z poprzedzającego wiersza zbiorczego.
+ * The sheet has two kinds of rows: a summary row for the instrument (empty Type column) and position rows
+ * (Type = BUY, the "Instrument/Position" column holds the Position ID). We take only the position rows,
+ * and take the instrument name from the preceding summary row.
  */
 export function normalizeOpen(table: RawTable | null): Normalized<NewOpenPosition> {
   const rows: NewOpenPosition[] = [];

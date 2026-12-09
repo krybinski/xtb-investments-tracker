@@ -1,42 +1,42 @@
-# Pomysły na później
+# Ideas for later
 
-## Testy
+## Tests
 
-- **Testy jednostkowe (Vitest):** parser XTB (na zanonimizowanym pliku-fixture), normalizacja typów operacji, deduplikacja, algorytm cykli (nakładające się pozycje, ponowne otwarcie, częściowe zamknięcia, dywidenda po zamknięciu), metryki i formatowanie kwot.
-- **Testy integracyjne:** Server Actions importu na prawdziwym Postgresie (Testcontainers lub osobna baza w docker compose), w tym idempotencja zatwierdzenia i `ON CONFLICT`.
-- **Testy E2E (Playwright):** upload, podgląd, zatwierdzenie i pulpit; filtr, wyszukiwanie z debounce, paginacja, modal.
-  - Scenariusz importu został już raz przeklikany ręcznie w Chrome (Playwright poza repozytorium): wybór pliku, błędy klienta i serwera, podgląd i zakładki, zatwierdzenie z toastem, widok tylko do odczytu, duplikat pliku, odrzucenie i nieprawidłowe adresy. Można go zamienić w stały test.
-- Skrypty `xtb:verify` i `import:verify` przerobić na testy Vitest, a bazę testową tworzyć automatycznie (Testcontainers).
-- **CI (GitHub Actions):** lint, format:check, typecheck, testy i build.
+- **Unit tests (Vitest):** the XTB parser (on an anonymized fixture file), cash operation type normalization, deduplication, the cycle algorithm (overlapping positions, reopening, partial closings, a dividend after closing), metrics and amount formatting.
+- **Integration tests:** the import Server Actions against a real Postgres (Testcontainers or a separate database in docker compose), including idempotent approval and `ON CONFLICT`.
+- **E2E tests (Playwright):** upload, preview, approval and the dashboard; filter, debounced search, pagination, modal.
+  - The import flow has already been clicked through by hand once in Chrome (Playwright outside the repository): file selection, client and server errors, preview and tabs, approval with a toast, read-only view, duplicate file, rejection and invalid URLs. It can be turned into a permanent test.
+- Convert the `xtb:verify` and `import:verify` scripts into Vitest tests, and create the test database automatically (Testcontainers).
+- **CI (GitHub Actions):** lint, format:check, typecheck, tests and build.
 
-## Dane i wycena
+## Data and valuation
 
-- Ceny na żywo dla otwartch pozycji z zewnętrznego API (np. Stooq), w tym mapowanie tickerów XTB i cache cen.
-- Bieżąca wartość otwartych pozycji (live): cykliczne odświeżanie wyceny, żeby było widać, czy pozycja rośnie, czy spada (zmiana od ostatniego odczytu i od zakupu, kolor zielony/czerwony, strzałka w górę/w dół). Korzysta z tego samego źródła cen i mapowania tickerów co pozycja wyżej.
-- Historia importów (`/imports`) z możliwością podglądu i usuwania porzuconych importów `pending`.
-- Wykrywanie dziur między wcześniejszymi zakresami importów. Dziś ostrzegamy tylko o luce za końcem ostatniego importu.
-- Łączenie podglądu kilku plików (IKE, IKZE i konto główne) w jeden import z jednym zatwierdzeniem.
-- Automatyczne czyszczenie importów `pending` starszych niż N dni.
-- Edycja etykiet kont (IKE / IKZE) i pełnych nazw instrumentów.
+- Live prices for open positions from an external API (e.g. Stooq), including XTB ticker mapping and a price cache.
+- Current value of open positions (live): periodic valuation refresh, so you can see whether a position is rising or falling (change since the last reading and since purchase, green/red color, up/down arrow). Uses the same price source and ticker mapping as the item above.
+- Import history (`/imports`) with the option to preview and delete abandoned `pending` imports.
+- Detecting gaps between earlier import ranges. Today we only warn about a gap after the end of the last import.
+- Merging the preview of several files (IKE, IKZE and the main account) into one import with a single approval.
+- Automatically cleaning up `pending` imports older than N days.
+- Editing account labels (IKE / IKZE) and full instrument names.
 
 ## IKE / IKZE
 
-- Licznik rocznych limitów wpłat IKE i IKZE (wpłacono w danym roku vs limit) z ostrzeżeniem przy zbliżaniu się do limitu.
-- Widok podziału wyniku per konto.
+- A counter of the yearly IKE and IKZE deposit limits (deposited in a given year vs the limit) with a warning when approaching the limit.
+- A per-account breakdown of the result.
 
-## Analityka
+## Analytics
 
-- **Wykres stanu portfela na każdy dzień**, jeśli się da. Linie: wartość portfela, suma wpłat, a opcjonalnie zysk/strata. Możliwe, ale plik XTB nie wystarczy do wiernej wyceny dziennej. Warianty od najprostszego:
-  1. _Punkty z importów._ Każdy zatwierdzony import zapisuje `equity` na dzień eksportu, więc wykres ma tyle punktów, ile było eksportów. Nie wymaga nowych danych, ale nie ma wartości dziennych.
-  2. _Rekonstrukcja z historii operacji, bez cen rynkowych._ Dla każdego dnia liczymy gotówkę (suma operacji gotówkowych do tego dnia) i posiadane pozycje według ceny zakupu (z dat otwarcia i zamknięcia pozycji). Daje dzienną linię „wpłacono vs zainwestowano”, ale bez wahań kursów. Wymaga zaimportowania pełnej historii konta od jego założenia.
-  3. _Pełna wycena dzienna._ Wariant 2 plus historyczne ceny zamknięcia (np. Stooq, darmowe dzienne CSV dla GPW, USA i Niemiec). Wartość dnia to gotówka + Σ(wolumen × kurs zamknięcia). Wymaga:
-     - mapowania tickerów XTB na tickery źródła cen (np. `VWCE.DE`),
-     - tabeli `daily_prices` z cache (pobieramy tylko brakujące dni),
-     - obsługi dni bez notowań (przenosimy ostatni znany kurs),
-     - przeliczania walut, jeśli instrument nie jest w PLN (kursy NBP, tabela A),
-     - kontroli zgodności: wartość wyliczona na dzień eksportu powinna być bliska `equity` z pliku.
-       Rekomendacja: zacząć od wariantu 1 i 2 (nie zależą od zewnętrznego źródła), a 3 dodać razem z cenami na żywo z sekcji „Dane i wycena”, bo oba używają tego samego źródła i mapowania tickerów.
-- Wykresy dla każdego konta osobno (np. wartość, wpłaty i wynik w czasie), z możliwością przełączania między kontami tak jak w przełączniku kont na dashboardzie.
-- Struktura portfela (udział instrumentów i klas aktywów).
-- Ranking najlepszych i najgorszych inwestycji, wynik roczny.
-- Stopa zwrotu ważona czasem i pieniądzem (TWR / XIRR).
+- **A chart of the portfolio state for every day**, if possible. Lines: portfolio value, total deposits and optionally profit/loss. Possible, but the XTB file is not enough for a faithful daily valuation. Variants from the simplest:
+  1. _Points from imports._ Each approved import saves `equity` for the export day, so the chart has as many points as there were exports. Needs no new data, but has no daily values.
+  2. _Reconstruction from the operation history, without market prices._ For each day we compute cash (the sum of cash operations up to that day) and held positions at purchase price (from position open and close dates). Gives a daily “deposited vs invested” line, but without price fluctuations. Requires importing the account's full history from its opening.
+  3. _Full daily valuation._ Variant 2 plus historical closing prices (e.g. Stooq, free daily CSVs for GPW, the US and Germany). The day's value is cash + Σ(volume × closing price). Requires:
+     - mapping XTB tickers to the price source's tickers (e.g. `VWCE.DE`),
+     - a `daily_prices` cache table (we fetch only the missing days),
+     - handling days without quotes (we carry forward the last known price),
+     - currency conversion if the instrument is not in PLN (NBP rates, table A),
+     - a consistency check: the value computed for the export day should be close to `equity` from the file.
+       Recommendation: start with variants 1 and 2 (they do not depend on an external source), and add 3 together with the live prices from the “Data and valuation” section, because both use the same source and ticker mapping.
+- Charts for each account separately (e.g. value, deposits and result over time), with the option to switch between accounts like in the account switcher on the dashboard.
+- Portfolio structure (share of instruments and asset classes).
+- A ranking of the best and worst investments, yearly result.
+- Time-weighted and money-weighted rate of return (TWR / XIRR).

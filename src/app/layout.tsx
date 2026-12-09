@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-// `latin-ext` jest potrzebny do polskich znaków (ą, ć, ę, ł, ń, ó, ś, ź, ż).
+// `latin-ext` is needed for Polish characters (ą, ć, ę, ł, ń, ó, ś, ź, ż).
 const geistSans = Geist({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext"],
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   appleWebApp: { title: "XTB Tracker", statusBarStyle: "default" },
 };
 
-// Kolor paska przeglądarki i okna zainstalowanej aplikacji, zgodny z tłem motywu (--background).
+// Color of the browser bar and the installed app window, matching the theme background (--background).
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               Przejdź do treści
             </a>
-            {/* Nawigacja używa usePathname, więc wymaga Suspense (trasa /import/[id] jest dynamiczna). */}
+            {/* Navigation uses usePathname, so it needs Suspense (the /import/[id] route is dynamic). */}
             <Suspense fallback={<div className="h-14 border-b" />}>
               <AppHeader />
             </Suspense>
