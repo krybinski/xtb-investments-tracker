@@ -31,24 +31,25 @@ The app runs at http://localhost:3000.
 
 ## Scripts
 
-| Script                  | Description                                                           |
-| ----------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`              | development server (Turbopack)                                        |
-| `pnpm build`            | production build                                                      |
-| `pnpm start`            | run the production build                                              |
-| `pnpm lint`             | oxlint                                                                |
-| `pnpm lint:fix`         | oxlint with automatic fixes                                           |
-| `pnpm format`           | oxfmt (writes changes)                                                |
-| `pnpm format:check`     | oxfmt (check only)                                                    |
-| `pnpm typecheck`        | generates route types and runs `tsc --noEmit`                         |
-| `pnpm db:up`            | start the PostgreSQL container (waits for the healthcheck)            |
-| `pnpm db:down`          | stop the container (data stays in the volume)                         |
-| `pnpm db:generate`      | new migration from changes in `src/lib/db/schema.ts`                  |
-| `pnpm db:migrate`       | apply migrations                                                      |
-| `pnpm db:studio`        | Drizzle Studio (database browser)                                     |
-| `pnpm xtb:verify`       | verify the parser on the files in `sample-data/`                      |
-| `pnpm import:verify`    | verify the import flow on a test database (see below)                 |
-| `pnpm portfolio:verify` | verify the portfolio logic (cycles, KPIs, queries) on a test database |
+| Script                  | Description                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `pnpm dev`              | development server (Turbopack)                                                      |
+| `pnpm build`            | production build                                                                    |
+| `pnpm start`            | run the production build                                                            |
+| `pnpm test`             | unit tests (Vitest, `*.test.ts` next to the code); `pnpm test:watch` for watch mode |
+| `pnpm lint`             | oxlint                                                                              |
+| `pnpm lint:fix`         | oxlint with automatic fixes                                                         |
+| `pnpm format`           | oxfmt (writes changes)                                                              |
+| `pnpm format:check`     | oxfmt (check only)                                                                  |
+| `pnpm typecheck`        | generates route types and runs `tsc --noEmit`                                       |
+| `pnpm db:up`            | start the PostgreSQL container (waits for the healthcheck)                          |
+| `pnpm db:down`          | stop the container (data stays in the volume)                                       |
+| `pnpm db:generate`      | new migration from changes in `src/lib/db/schema.ts`                                |
+| `pnpm db:migrate`       | apply migrations                                                                    |
+| `pnpm db:studio`        | Drizzle Studio (database browser)                                                   |
+| `pnpm xtb:verify`       | verify the parser on the files in `sample-data/`                                    |
+| `pnpm import:verify`    | verify the import flow on a test database (see below)                               |
+| `pnpm portfolio:verify` | verify the portfolio logic (cycles, KPIs, queries) on a test database               |
 
 ## Stack
 

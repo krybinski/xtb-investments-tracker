@@ -2,8 +2,6 @@
 
 ## Tests
 
-- **Unit tests (Vitest):** the XTB parser (on an anonymized fixture file), cash operation type normalization, deduplication, the cycle algorithm (overlapping positions, reopening, partial closings, a dividend after closing), metrics and amount formatting.
-- **Integration tests:** the import Server Actions against a real Postgres (Testcontainers or a separate database in docker compose), including idempotent approval and `ON CONFLICT`.
 - **E2E tests (Playwright):** upload, preview, approval and the dashboard; filter, debounced search, pagination, modal.
   - The import flow has already been clicked through by hand once in Chrome (Playwright outside the repository): file selection, client and server errors, preview and tabs, approval with a toast, read-only view, duplicate file, rejection and invalid URLs. It can be turned into a permanent test.
 - Convert the `xtb:verify` and `import:verify` scripts into Vitest tests, and create the test database automatically (Testcontainers).
