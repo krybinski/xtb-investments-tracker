@@ -43,5 +43,4 @@
 
 ## UX
 
-- Instalacja jako PWA.
 - Ikony instrumentów w tabeli i na liście pozycji, tak jak w XTB (np. logo spółki dla akcji, osobna ikona dla ETF-ów, flaga kraju/giełdy). Źródło: statyczne logotypy po tickerze lub domenie spółki, z ikoną zastępczą według typu instrumentu (akcja / ETF / inne), gdy logo brakuje.

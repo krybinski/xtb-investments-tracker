@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -25,6 +25,16 @@ export const metadata: Metadata = {
     template: "%s · XTB Tracker",
   },
   description: "Podgląd inwestycji z kont XTB (IKE i IKZE) na podstawie plików eksportu.",
+  applicationName: "XTB Tracker",
+  appleWebApp: { title: "XTB Tracker", statusBarStyle: "default" },
+};
+
+// Kolor paska przeglądarki i okna zainstalowanej aplikacji, zgodny z tłem motywu (--background).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
