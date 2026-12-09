@@ -334,5 +334,22 @@
       "netProfit": "wynik netto",
       "value": "wartość"
     }
+  },
+  "performance": {
+    "title": "Wyniki",
+    "rankingTitle": "Ranking inwestycji",
+    "best": "Najlepsze",
+    "worst": "Najgorsze",
+    "rankingEmpty": "Brak inwestycji w tej grupie.",
+    "cycle": "cykl {n}",
+    "yearlyTitle": "Wynik roczny",
+    "yearlyHintLabel": "Jak liczony jest wynik roczny",
+    "yearlyHint": "Transakcja liczy się w roku zamknięcia (z prowizjami), dywidenda i opłata w roku zaksięgowania. Pozycje wciąż otwarte są pokazane osobno jako niezrealizowane. Wyniki roczne razem z nimi dają sumę wyników wszystkich inwestycji.",
+    "year": "Rok",
+    "trades": "Transakcje",
+    "dividends": "Dywidendy",
+    "fees": "Opłaty",
+    "total": "Razem",
+    "unrealized": "Pozycje otwarte (niezrealizowane)"
   }
 }

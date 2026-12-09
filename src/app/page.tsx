@@ -4,8 +4,10 @@ import { DashboardEmptyState, DashboardTitle } from "@/components/dashboard/dash
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { InvestmentsSection } from "@/components/dashboard/investments-section";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
+import { PerformanceSection } from "@/components/dashboard/performance-section";
 import { ImportedToast } from "@/components/import/imported-toast";
 import { getPortfolio } from "@/lib/portfolio/get-portfolio";
+import { buildPerformance } from "@/lib/portfolio/performance";
 import { parseInvestmentsQuery, queryInvestments, type RawQuery } from "@/lib/portfolio/query";
 
 // The root layout renders the page only after the language saved in the browser is known, so on the server this
@@ -70,6 +72,13 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
         <AccountSwitcher accounts={switcherAccounts} activeId={accountId} />
       </div>
       <KpiCards kpis={kpis} singleAccount={accountId !== null} />
+      <PerformanceSection
+        performance={buildPerformance(
+          accountId === null
+            ? portfolio.cycles
+            : portfolio.cycles.filter((c) => c.accountId === accountId),
+        )}
+      />
       <InvestmentsSection page={page} showAccount={accountId === null} />
     </>
   );

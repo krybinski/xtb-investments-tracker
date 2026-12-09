@@ -334,5 +334,22 @@
       "netProfit": "net profit",
       "value": "value"
     }
+  },
+  "performance": {
+    "title": "Results",
+    "rankingTitle": "Investment ranking",
+    "best": "Best",
+    "worst": "Worst",
+    "rankingEmpty": "No investments in this group.",
+    "cycle": "cycle {n}",
+    "yearlyTitle": "Yearly result",
+    "yearlyHintLabel": "How the yearly result is calculated",
+    "yearlyHint": "A transaction counts in the year it was closed (commissions included), a dividend or fee in the year it was booked. Positions that are still open are shown separately as unrealized. The yearly results together with them add up to the sum of the results of all investments.",
+    "year": "Year",
+    "trades": "Trades",
+    "dividends": "Dividends",
+    "fees": "Fees",
+    "total": "Total",
+    "unrealized": "Open positions (unrealized)"
   }
 }

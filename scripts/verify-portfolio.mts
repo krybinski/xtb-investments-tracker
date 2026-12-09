@@ -17,6 +17,7 @@ import { buildCycles } from "@/lib/portfolio/cycles";
 import { inferCurrency } from "@/lib/portfolio/currency";
 import { loadPortfolioInput } from "@/lib/portfolio/data";
 import { computeKpis, percent } from "@/lib/portfolio/metrics";
+import { buildPerformance } from "@/lib/portfolio/performance";
 import { computeXirr } from "@/lib/portfolio/xirr";
 import {
   compareCycles,
@@ -338,6 +339,49 @@ check(
   "history shorter than 30 days: null",
 );
 check(computeXirr([{ occurredAt: y0, amount: "1000" }], "0", y1) === null, "total loss: null");
+
+console.log("\n4c) Ranking and yearly result");
+{
+  const perfCycles = buildCycles(
+    [
+      pos(1, 3, { ticker: "A", value: "150.00" }), // +50, closed in 2026
+      pos(5, 8, { ticker: "B", value: "70.00" }), // −30
+      pos(9, 12, { ticker: "C", value: "100.00" }), // 0: in neither list
+      pos(20, null, { ticker: "D", value: "130.00" }), // +30 unrealized
+      pos(1, 3, {
+        ticker: "E",
+        value: "100.00",
+        purchaseValue: "100.00",
+        closedAt: new Date(Date.UTC(2025, 5, 1)),
+        openedAt: new Date(Date.UTC(2025, 0, 1)),
+      }), // 0, closed in 2025
+    ],
+    [event(4, "dividend", "10.00", { ticker: "A" }), event(6, "fee", "-2.00", { ticker: "B" })],
+  ).cycles;
+  const perf = buildPerformance(perfCycles);
+  check(
+    perf.best.map((c) => c.ticker).join() === "A,D",
+    "best: only profitable cycles, highest first",
+  );
+  check(perf.worst.map((c) => c.ticker).join() === "B", "worst: only losing cycles");
+  const y2026 = perf.years.find((y) => y.year === 2026)!;
+  check(
+    y2026.trades === "20.00" &&
+      y2026.dividends === "10.00" &&
+      y2026.fees === "-2.00" &&
+      y2026.total === "28.00",
+    "2026: trades 50 − 30 + 0, dividend 10, fee −2 = 28",
+  );
+  check(perf.years.map((y) => y.year).join() === "2026,2025", "years sorted newest first");
+  check(perf.unrealized === "30.00", "open positions are reported as unrealized");
+  check(
+    eq(
+      sum(perf.years.map((y) => y.total)).plus(perf.unrealized),
+      sum(perfCycles.map((c) => c.metrics.profit)),
+    ),
+    "yearly results plus unrealized equal the sum of cycle profits",
+  );
+}
 
 console.log("\n5) Queries");
 check(
