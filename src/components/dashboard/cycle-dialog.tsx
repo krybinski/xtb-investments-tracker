@@ -1,5 +1,6 @@
 "use client";
 
+import { InstrumentIcon } from "@/components/common/instrument-icon";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,7 @@ function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
     <>
       <DialogHeader className="pr-8">
         <DialogTitle className="flex flex-wrap items-center gap-2 text-base">
+          <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
           {cycle.ticker}
           <StatusBadge status={cycle.status} />
           {cycle.cycleCount > 1 && (

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { InfoHint } from "@/components/common/info-hint";
+import { InstrumentIcon } from "@/components/common/instrument-icon";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -190,23 +191,26 @@ function CycleRow({
             event.stopPropagation();
             onOpen(cycle);
           }}
-          className="flex w-full min-w-0 flex-col rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex w-full min-w-0 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={`Pokaż transakcje: ${cycle.ticker}${cycle.cycleCount > 1 ? `, cykl ${cycle.cycleIndex}` : ""}`}
         >
-          <span className="flex items-center gap-1.5 font-medium">
-            {cycle.ticker}
-            {cycle.cycleCount > 1 && (
-              <span className="text-xs font-normal text-muted-foreground">
-                cykl {cycle.cycleIndex}
-              </span>
-            )}
-            {showAccount && (
-              <Badge variant="outline" className="font-normal">
-                {cycle.accountProduct}
-              </Badge>
-            )}
+          <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
+          <span className="flex min-w-0 flex-col">
+            <span className="flex items-center gap-1.5 font-medium">
+              {cycle.ticker}
+              {cycle.cycleCount > 1 && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  cykl {cycle.cycleIndex}
+                </span>
+              )}
+              {showAccount && (
+                <Badge variant="outline" className="font-normal">
+                  {cycle.accountProduct}
+                </Badge>
+              )}
+            </span>
+            <span className="truncate text-xs text-muted-foreground">{cycle.instrumentName}</span>
           </span>
-          <span className="truncate text-xs text-muted-foreground">{cycle.instrumentName}</span>
         </button>
       </TableCell>
       <TableCell>
