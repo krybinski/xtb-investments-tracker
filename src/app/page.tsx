@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DashboardEmptyState, DashboardTitle } from "@/components/dashboard/dashboard-header";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { HistorySection } from "@/components/dashboard/history-section";
 import { InvestmentsLink } from "@/components/dashboard/investments-link";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
 import { StructureSection } from "@/components/dashboard/structure-section";
@@ -63,6 +64,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
       <KpiCards kpis={kpis} singleAccount={accountId !== null} />
       <PerformanceSection performance={buildPerformance(scopeCycles)} />
       <StructureSection structure={buildStructure(scopeCycles, kpis.cash)} />
+      <HistorySection
+        points={accountId === null ? portfolio.history.all : portfolio.history.byAccount[accountId]}
+      />
       <InvestmentsLink accountId={accountId} />
     </>
   );

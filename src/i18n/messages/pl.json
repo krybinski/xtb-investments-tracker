@@ -354,6 +354,36 @@
     "total": "Razem",
     "unrealized": "Pozycje otwarte (niezrealizowane)"
   },
+  "history": {
+    "title": "Historia portfela",
+    "hintLabel": "Jak liczona jest historia",
+    "hint": "Odtworzona z historii operacji, bez cen rynkowych: wartość = gotówka + otwarte pozycje po cenie zakupu. Między pierwszym a ostatnim dniem wartość zmienia się tylko przez wpłaty, dywidendy, odsetki, opłaty i zrealizowane wyniki; zmiany cen otwartych pozycji widać dopiero w ostatnim dniu, który używa bieżącej wartości. Jest dokładna tylko wtedy, gdy importy obejmują konto od pierwszej wpłaty.",
+    "metricLabel": "Rodzaj wykresu",
+    "metrics": {
+      "value": "Wartość i wpłaty",
+      "profit": "Wynik"
+    },
+    "value": "Wartość portfela",
+    "deposits": "Wpłaty",
+    "profit": "Wynik",
+    "chartLabel": "Wykres portfela w czasie, od {from} do {to}. Strzałkami w lewo i w prawo odczytasz wartości dzień po dniu.",
+    "pickRange": "Wybierz daty",
+    "clearRange": "Wyczyść zakres",
+    "emptyRange": "Brak danych w wybranym zakresie.",
+    "rangeLabel": "Zakres dat",
+    "ranges": {
+      "week": "Ten tydzień",
+      "month": "Ten miesiąc",
+      "1m": "30 dni",
+      "3m": "3 mies.",
+      "ytd": "Ten rok",
+      "1y": "1 rok",
+      "all": "Całość"
+    },
+    "showTable": "Pokaż jako tabelę",
+    "hideTable": "Ukryj tabelę",
+    "date": "Data"
+  },
   "structure": {
     "title": "Struktura portfela",
     "classesTitle": "Klasy aktywów",

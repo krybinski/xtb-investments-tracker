@@ -1,5 +1,6 @@
 import { sum } from "@/lib/xtb/numbers";
 import { buildCycles } from "./cycles";
+import { buildHistory } from "./history";
 import { computeKpis, type AccountFigures } from "./metrics";
 import type { InvestmentCycle, Kpis, Portfolio, PortfolioInput } from "./types";
 
@@ -50,5 +51,5 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
   }
   const all = computeKpis([...figures.values()], cyclesProfit(cycles), input.flows);
 
-  return { accounts, kpis: { all, byAccount }, cycles };
+  return { accounts, history: buildHistory(input), kpis: { all, byAccount }, cycles };
 }

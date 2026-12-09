@@ -43,6 +43,17 @@ function createFormatters(locale: Locale) {
     month: "2-digit",
     year: "numeric",
   });
+  const dayMonth = new Intl.DateTimeFormat(tag, {
+    timeZone: TIME_ZONE,
+    day: "numeric",
+    month: "short",
+  });
+  const monthYear = new Intl.DateTimeFormat(tag, {
+    timeZone: TIME_ZONE,
+    month: "short",
+    year: "2-digit",
+  });
+  const compact = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
   const dateTime = new Intl.DateTimeFormat(tag, {
     timeZone: TIME_ZONE,
     ...day,
@@ -62,6 +73,11 @@ function createFormatters(locale: Locale) {
     formatMonth: (value: Date) => month.format(value),
     /** Percent with a sign (`+23,19%`). The value is in percent (23.19), not a fraction. */
     formatSignedPercent: (value: number) => percentSigned.format(value / 100),
+    /** Short axis label: day and month, or month and year when `withYear` (long ranges). */
+    formatAxisDate: (value: Date, withYear: boolean) =>
+      (withYear ? monthYear : dayMonth).format(value),
+    /** Compact amount for chart axes (`12 tys.`, `1.2K`). */
+    formatCompact: (value: number) => compact.format(value),
     formatDateTime: (value: Date) => dateTime.format(value),
     /** Share without a sign (`23,2%`). The value is in percent (23.2), not a fraction. */
     formatShare: (value: number) => shareFormat.format(value / 100),

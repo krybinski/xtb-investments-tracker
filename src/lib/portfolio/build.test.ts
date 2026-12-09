@@ -14,6 +14,7 @@ const account = (id: number, product: string): AccountInput => ({
 const input = (overrides: Partial<PortfolioInput> = {}): PortfolioInput => ({
   accounts: [],
   sums: [],
+  cashDaily: [],
   events: [],
   flows: [],
   positions: [],

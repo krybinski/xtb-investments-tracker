@@ -354,6 +354,36 @@
     "total": "Total",
     "unrealized": "Open positions (unrealized)"
   },
+  "history": {
+    "title": "Portfolio history",
+    "hintLabel": "How the history is calculated",
+    "hint": "Reconstructed from the operation history, without market prices: value = cash + open positions at their purchase cost. Between the first and the last day the value moves only with deposits, dividends, interest, fees and realized results; price changes of open positions show up only on the last day, which uses the current value. It is accurate only when the imports cover the account from its first deposit.",
+    "metricLabel": "Chart type",
+    "metrics": {
+      "value": "Value and deposits",
+      "profit": "Result"
+    },
+    "value": "Portfolio value",
+    "deposits": "Deposits",
+    "profit": "Result",
+    "chartLabel": "Chart of the portfolio over time, from {from} to {to}. Use the left and right arrow keys to read values day by day.",
+    "pickRange": "Pick dates",
+    "clearRange": "Clear range",
+    "emptyRange": "No data in the selected range.",
+    "rangeLabel": "Date range",
+    "ranges": {
+      "week": "This week",
+      "month": "This month",
+      "1m": "30 days",
+      "3m": "3 months",
+      "ytd": "This year",
+      "1y": "1 year",
+      "all": "All"
+    },
+    "showTable": "Show as table",
+    "hideTable": "Hide table",
+    "date": "Date"
+  },
   "structure": {
     "title": "Portfolio structure",
     "classesTitle": "Asset classes",

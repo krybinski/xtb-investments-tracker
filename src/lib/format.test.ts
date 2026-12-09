@@ -39,6 +39,17 @@ describe("formatters (pl)", () => {
   });
 });
 
+describe("chart axis formatters", () => {
+  it("formats axis dates and compact amounts", () => {
+    const f = getFormatters("en");
+    const date = new Date("2026-03-15T12:00:00Z");
+    expect(f.formatAxisDate(date, false)).toBe("15 Mar");
+    expect(f.formatAxisDate(date, true)).toBe("Mar 26");
+    expect(f.formatCompact(12_500)).toBe("12.5k");
+    expect(f.formatCompact(900)).toBe("900");
+  });
+});
+
 describe("formatters (en)", () => {
   it("follow the interface language", () => {
     const f = getFormatters("en");

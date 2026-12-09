@@ -1,4 +1,5 @@
 import type { CashOperationKind } from "@/lib/xtb/types";
+import type { PortfolioHistory } from "./history";
 import type { ExternalFlow } from "./xirr";
 
 // The calculation result goes into the cache ("use cache"), so it contains only serializable types:
@@ -51,10 +52,25 @@ export type AccountInput = {
 
 export type CashSumInput = { accountId: number; kind: CashOperationKind; total: string };
 
+/** Cash operations of one account on one day (Warsaw time), summed in the database. */
+export type CashDailyInput = {
+  accountId: number;
+  /** `YYYY-MM-DD`. */
+  day: string;
+  /** Deposits and withdrawals. */
+  contributions: string;
+  /** All cash operations. */
+  cash: string;
+  /** Tax operations (negative). */
+  taxes: string;
+};
+
 export type PortfolioInput = {
   accounts: AccountInput[];
   /** Cash operation sums by kind (aggregated in the database). */
   sums: CashSumInput[];
+  /** Per-day cash operation sums (for the history chart). */
+  cashDaily: CashDailyInput[];
   events: CashEventInput[];
   /** Every deposit and withdrawal (for the money-weighted return). */
   flows: (ExternalFlow & { accountId: number })[];
@@ -146,6 +162,7 @@ export type PortfolioAccount = {
 
 export type Portfolio = {
   accounts: PortfolioAccount[];
+  history: PortfolioHistory;
   kpis: { all: Kpis; byAccount: Record<number, Kpis> };
   cycles: InvestmentCycle[];
 };
