@@ -1,0 +1,53 @@
+"use client";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useInvestmentsParams } from "./use-investments-params";
+
+const ALL = "all";
+
+type AccountSwitcherProps = {
+  accounts: { id: number; product: string }[];
+  /** Konto aktywne po stronie serwera (po walidacji), żeby nieznane id z adresu nie psuło widoku. */
+  activeId: number | null;
+};
+
+export function AccountSwitcher({ accounts, activeId }: AccountSwitcherProps) {
+  const { setParams, isPending } = useInvestmentsParams();
+  const items = [
+    { value: ALL, label: "Wszystkie konta" },
+    ...accounts.map((a) => ({ value: String(a.id), label: a.product })),
+  ];
+
+  return (
+    <div className="flex items-center gap-2">
+      <span id="account-label" className="text-sm text-muted-foreground">
+        Konto
+      </span>
+      <Select
+        items={items}
+        value={activeId === null ? ALL : String(activeId)}
+        disabled={isPending}
+        onValueChange={(value) =>
+          setParams({ account: value === null || value === ALL ? null : Number(value), page: null })
+        }
+      >
+        <SelectTrigger aria-labelledby="account-label" className="min-w-40">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}

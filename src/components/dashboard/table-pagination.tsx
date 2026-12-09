@@ -1,0 +1,104 @@
+"use client";
+
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { formatInteger } from "@/lib/format";
+import { PAGE_SIZES, type InvestmentsPage } from "@/lib/portfolio/query";
+import { useInvestmentsParams } from "./use-investments-params";
+
+/** Numery stron do pokazania: pierwsza, ostatnia i sąsiedzi bieżącej, a luki jako `null` (wielokropek). */
+export function visiblePages(page: number, pageCount: number): (number | null)[] {
+  const wanted = new Set([1, pageCount, page - 1, page, page + 1]);
+  const pages = [...wanted].filter((n) => n >= 1 && n <= pageCount).toSorted((a, b) => a - b);
+  const result: (number | null)[] = [];
+  for (const [i, n] of pages.entries()) {
+    if (i > 0 && n - pages[i - 1] > 1) result.push(null);
+    result.push(n);
+  }
+  return result;
+}
+
+export function TablePagination({ page }: { page: InvestmentsPage }) {
+  const { setParams } = useInvestmentsParams();
+  const from = page.total === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
+  const to = Math.min(page.page * page.pageSize, page.total);
+  const goTo = (n: number) => setParams({ page: n === 1 ? null : n });
+  const pageSizes = PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }));
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span id="page-size-label">Wierszy na stronę</span>
+        <Select
+          items={pageSizes}
+          value={String(page.pageSize)}
+          onValueChange={(value) =>
+            setParams({ size: Number(value) as (typeof PAGE_SIZES)[number], page: null })
+          }
+        >
+          <SelectTrigger size="sm" aria-labelledby="page-size-label">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {pageSizes.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span aria-live="polite" className="tabular-nums">
+          {formatInteger(from)}–{formatInteger(to)} z {formatInteger(page.total)}
+        </span>
+      </div>
+
+      {page.pageCount > 1 && (
+        <nav aria-label="Paginacja" className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Poprzednia strona"
+            disabled={page.page <= 1}
+            onClick={() => goTo(page.page - 1)}
+          >
+            <ChevronLeftIcon aria-hidden />
+          </Button>
+          {visiblePages(page.page, page.pageCount).map((n, i) =>
+            n === null ? (
+              <span key={`gap-${i}`} aria-hidden className="px-1 text-muted-foreground">
+                …
+              </span>
+            ) : (
+              <Button
+                key={n}
+                variant={n === page.page ? "outline" : "ghost"}
+                size="icon"
+                aria-label={`Strona ${n}`}
+                aria-current={n === page.page ? "page" : undefined}
+                onClick={() => goTo(n)}
+              >
+                {n}
+              </Button>
+            ),
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Następna strona"
+            disabled={page.page >= page.pageCount}
+            onClick={() => goTo(page.page + 1)}
+          >
+            <ChevronRightIcon aria-hidden />
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+import { formatPln, formatSignedPln } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type MoneyProps = {
+  value: string | number;
+  /** Pokazuje znak +/−. Sam kolor nie wystarcza (dostępność), więc znak jest zawsze razem z kolorem. */
+  signed?: boolean;
+  className?: string;
+};
+
+export function Money({ value, signed = false, className }: MoneyProps) {
+  const n = Number(value);
+  return (
+    <span
+      className={cn(
+        "tabular-nums whitespace-nowrap",
+        signed && n > 0 && "text-emerald-700 dark:text-emerald-400",
+        signed && n < 0 && "text-red-600 dark:text-red-400",
+        className,
+      )}
+    >
+      {signed ? formatSignedPln(value) : formatPln(value)}
+    </span>
+  );
+}

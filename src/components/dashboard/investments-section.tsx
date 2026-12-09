@@ -1,0 +1,53 @@
+"use client";
+
+import { FilterXIcon, SearchXIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import type { InvestmentsPage } from "@/lib/portfolio/query";
+import { InvestmentsTable } from "./investments-table";
+import { InvestmentsToolbar } from "./investments-toolbar";
+import { TablePagination } from "./table-pagination";
+import { useInvestmentsParams } from "./use-investments-params";
+
+type InvestmentsSectionProps = {
+  page: InvestmentsPage;
+  showAccount: boolean;
+};
+
+export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProps) {
+  const { params, setParams, isPending } = useInvestmentsParams();
+  const filtered = params.q !== "" || params.status !== "all";
+
+  return (
+    <section aria-labelledby="investments-heading" className="space-y-3">
+      <h2 id="investments-heading" className="text-lg font-semibold tracking-tight">
+        Inwestycje
+      </h2>
+      <InvestmentsToolbar counts={page.counts} />
+      {page.total === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+            <SearchXIcon className="size-7 text-muted-foreground" aria-hidden />
+            <p className="text-sm text-muted-foreground">
+              {params.q === ""
+                ? "Brak inwestycji w tym widoku."
+                : `Brak inwestycji pasujących do „${params.q}”.`}
+            </p>
+            {filtered && (
+              <Button
+                variant="outline"
+                onClick={() => setParams({ q: null, status: null, page: null })}
+              >
+                <FilterXIcon aria-hidden data-icon="inline-start" />
+                Wyczyść filtry
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <InvestmentsTable rows={page.rows} showAccount={showAccount} isPending={isPending} />
+      )}
+      <TablePagination page={page} />
+    </section>
+  );
+}

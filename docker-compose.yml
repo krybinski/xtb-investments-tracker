@@ -1,0 +1,25 @@
+# Jedyny kontener projektu: PostgreSQL dla lokalnego developmentu.
+# Port 5433 na hoście (a nie 5432), żeby nie kolidować z lokalnym Postgresem.
+services:
+  db:
+    image: postgres:19-alpine
+    container_name: xtb-tracker-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-xtb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xtb}
+      POSTGRES_DB: ${POSTGRES_DB:-xtb_tracker}
+    ports:
+      # Tylko localhost: to dane finansowe, nie wystawiamy ich do sieci.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Od PostgreSQL 18 obraz trzyma dane w podkatalogu wersji, więc montujemy cały /var/lib/postgresql.
+      - xtb-tracker-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  xtb-tracker-pgdata:
