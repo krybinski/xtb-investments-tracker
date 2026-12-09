@@ -1,7 +1,12 @@
-/** Błąd, po którym plik nie nadaje się do importu. Komunikat jest po polsku i trafia do użytkownika. */
+import { type Msg, msg } from "@/lib/message";
+
+/** An error after which the file is unfit for import. It carries a message key the client translates. */
 export class XtbParseError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly msg: Msg;
+
+  constructor(key: string, values?: Record<string, string | number>) {
+    super(key);
     this.name = "XtbParseError";
+    this.msg = msg(key, values);
   }
 }

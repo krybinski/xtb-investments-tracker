@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -13,41 +14,38 @@ const ALL = "all";
 
 type AccountSwitcherProps = {
   accounts: { id: number; product: string }[];
-  /** Konto aktywne po stronie serwera (po walidacji), żeby nieznane id z adresu nie psuło widoku. */
-  activeId: number | null;
 };
 
-export function AccountSwitcher({ accounts, activeId }: AccountSwitcherProps) {
-  const { setParams, isPending } = useInvestmentsParams();
+/** Account selection in the header; it lives in the URL (`?account=`), so every page can read it. */
+export function AccountSwitcher({ accounts }: AccountSwitcherProps) {
+  const t = useTranslations("account");
+  const { params, setParams, isPending } = useInvestmentsParams();
+  // An unknown account id from the URL is treated as “all accounts”.
+  const active = accounts.some((a) => a.id === params.account) ? params.account : null;
   const items = [
-    { value: ALL, label: "Wszystkie konta" },
+    { value: ALL, label: t("all") },
     ...accounts.map((a) => ({ value: String(a.id), label: a.product })),
   ];
 
   return (
-    <div className="flex items-center gap-2">
-      <span id="account-label" className="text-sm text-muted-foreground">
-        Konto
-      </span>
-      <Select
-        items={items}
-        value={activeId === null ? ALL : String(activeId)}
-        disabled={isPending}
-        onValueChange={(value) =>
-          setParams({ account: value === null || value === ALL ? null : Number(value), page: null })
-        }
-      >
-        <SelectTrigger aria-labelledby="account-label" className="min-w-40">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select
+      items={items}
+      value={active === null ? ALL : String(active)}
+      disabled={isPending}
+      onValueChange={(value) =>
+        setParams({ account: value === null || value === ALL ? null : Number(value), page: null })
+      }
+    >
+      <SelectTrigger size="sm" aria-label={t("label")} className="min-w-28">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

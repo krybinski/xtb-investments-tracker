@@ -1,5 +1,6 @@
 import { sum } from "@/lib/xtb/numbers";
 import { buildCycles } from "./cycles";
+import { buildHistory } from "./history";
 import { computeKpis, type AccountFigures } from "./metrics";
 import type { InvestmentCycle, Kpis, Portfolio, PortfolioInput } from "./types";
 
@@ -11,7 +12,7 @@ const productRank = (product: string) => {
 
 const cyclesProfit = (scope: readonly InvestmentCycle[]) => sum(scope.map((c) => c.metrics.profit));
 
-/** Składa portfel z danych wejściowych: cykle inwestycji i KPI dla każdego konta oraz dla sumy kont. */
+/** Builds the portfolio from the input data: investment cycles and KPIs for each account and for the sum of accounts. */
 export function buildPortfolio(input: PortfolioInput): Portfolio {
   const accounts = input.accounts
     .toSorted((a, b) => productRank(a.product) - productRank(b.product) || a.id - b.id)
@@ -45,9 +46,10 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
     byAccount[account.id] = computeKpis(
       [figures.get(account.id)!],
       cyclesProfit(cycles.filter((c) => c.accountId === account.id)),
+      input.flows.filter((f) => f.accountId === account.id),
     );
   }
-  const all = computeKpis([...figures.values()], cyclesProfit(cycles));
+  const all = computeKpis([...figures.values()], cyclesProfit(cycles), input.flows);
 
-  return { accounts, kpis: { all, byAccount }, cycles };
+  return { accounts, history: buildHistory(input), kpis: { all, byAccount }, cycles };
 }

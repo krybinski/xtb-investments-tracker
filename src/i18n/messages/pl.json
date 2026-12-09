@@ -1,0 +1,400 @@
+{
+  "nav": {
+    "label": "Główna nawigacja",
+    "dashboard": "Pulpit",
+    "import": "Import",
+    "skipToContent": "Przejdź do treści",
+    "investments": "Inwestycje"
+  },
+  "header": {
+    "toggleTheme": "Przełącz motyw jasny/ciemny"
+  },
+  "language": {
+    "label": "Język",
+    "names": {
+      "pl": "Polski",
+      "en": "English"
+    }
+  },
+  "errors": {
+    "title": "Coś poszło nie tak",
+    "loadFailed": "Nie udało się wczytać strony. Sprawdź połączenie z bazą danych (<code>DATABASE_URL</code>) i spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "globalMessage": "Aplikacja napotkała nieoczekiwany błąd.",
+    "notFoundTitle": "Nie znaleziono strony",
+    "notFoundText": "Taki adres nie istnieje w tej aplikacji.",
+    "backToDashboard": "Wróć na pulpit",
+    "importNotFoundTitle": "Nie znaleziono importu",
+    "importNotFoundText": "Ten import nie istnieje albo adres jest nieprawidłowy.",
+    "backToImport": "Wróć do importu"
+  },
+  "common": {
+    "noBasis": "Brak podstawy obliczeń",
+    "loading": "Wczytywanie danych",
+    "close": "Zamknij"
+  },
+  "status": {
+    "open": "Otwarta",
+    "closed": "Zamknięta"
+  },
+  "instrument": {
+    "stock": "Akcja",
+    "etf": "ETF",
+    "other": "Inny instrument"
+  },
+  "dashboard": {
+    "title": "Pulpit",
+    "asOf": "Stan na {date} (data ostatniego eksportu)",
+    "emptyTitle": "Nie masz jeszcze danych",
+    "emptyText": "Wgraj plik wyeksportowany z platformy XTB, aby zobaczyć wpłaty, wartość portfela oraz zysk i stratę swoich inwestycji.",
+    "emptyCta": "Wgraj plik z XTB",
+    "allInvestments": "Wszystkie inwestycje"
+  },
+  "account": {
+    "label": "Konto",
+    "all": "Wszystkie konta"
+  },
+  "kpi": {
+    "label": "Podsumowanie portfela",
+    "contributions": "Wpłacono",
+    "contributionsHintLabel": "Jak liczone są wpłaty",
+    "contributionsHintSingle": "Wpłaty netto na to konto, razem z przelewami z konta głównego.",
+    "contributionsHintAll": "Wpłaty z zewnątrz pomniejszone o wypłaty. Przelewy między Twoimi kontami się znoszą.",
+    "value": "Wartość portfela",
+    "valueHintLabel": "Jak liczona jest wartość portfela",
+    "valueHint": "Gotówka ({cash}) plus wartość pozycji otwartych ({open}).",
+    "profit": "Zysk / strata",
+    "profitHintLabel": "Z czego składa się wynik",
+    "profitHint": "Wynik portfela = suma wyników inwestycji + odsetki i inne pozycje.",
+    "profitInvestments": "Inwestycje: {amount}",
+    "profitInterest": "Odsetki od gotówki: {amount}",
+    "profitOther": "Pozostałe: {amount}",
+    "return": "Zwrot",
+    "returnHintLabel": "Jak liczony jest zwrot",
+    "returnHint": "Zysk lub strata podzielone przez sumę wpłat.",
+    "xirr": "XIRR",
+    "perYear": "rocznie",
+    "xirrHintLabel": "Jak liczony jest XIRR",
+    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni."
+  },
+  "toolbar": {
+    "search": "Szukaj instrumentu",
+    "searchPlaceholder": "Szukaj instrumentu…",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "statusLabel": "Status inwestycji",
+    "filters": {
+      "all": "Wszystkie",
+      "open": "Otwarte",
+      "closed": "Zamknięte"
+    }
+  },
+  "pagination": {
+    "label": "Paginacja",
+    "pageSize": "Wierszy na stronę",
+    "range": "{from}–{to} z {total}",
+    "previous": "Poprzednia strona",
+    "next": "Następna strona",
+    "page": "Strona {n}"
+  },
+  "investments": {
+    "title": "Inwestycje",
+    "resetSort": "Resetuj sortowanie",
+    "empty": "Brak inwestycji w tym widoku.",
+    "emptySearch": "Brak inwestycji pasujących do „{query}”.",
+    "clearFilters": "Wyczyść filtry"
+  },
+  "table": {
+    "caption": "Cykle inwestycji. Kliknij wiersz, aby zobaczyć pojedyncze transakcje.",
+    "instrument": "Instrument",
+    "status": "Status",
+    "countShort": "Tr.",
+    "countTitle": "Liczba zsumowanych transakcji",
+    "period": "Okres",
+    "invested": "Zainwestowano",
+    "investedHintLabel": "Jak liczona jest kwota zainwestowana",
+    "investedHint": "Koszt zakupu wszystkich transakcji cyklu, w PLN.",
+    "value": "Wartość",
+    "dividends": "Dywidendy",
+    "profit": "Zysk / strata",
+    "profitHintLabel": "Jak liczony jest zysk lub strata",
+    "profitHint": "Wartość − zainwestowano + dywidendy + prowizje i opłaty.",
+    "showTransactions": "Pokaż transakcje: {ticker}",
+    "showTransactionsCycle": "Pokaż transakcje: {ticker}, cykl {cycle}",
+    "cycle": "cykl {n}",
+    "transactionCount": "Liczba transakcji:",
+    "summed": "Zsumowano {count, plural, one {# transakcję} few {# transakcje} other {# transakcji}}",
+    "now": "teraz"
+  },
+  "cycle": {
+    "cycleOf": "cykl {n} z {total}",
+    "description": "{name} · {from} – {to} · {count, plural, one {# transakcja} few {# transakcje} other {# transakcji}} · konto {account}",
+    "now": "teraz",
+    "invested": "Zainwestowano",
+    "value": "Wartość",
+    "dividends": "Dywidendy",
+    "fees": "Prowizje i opłaty",
+    "profit": "Zysk / strata",
+    "transactions": "Transakcje",
+    "volume": "Wolumen",
+    "buyAndPrice": "Kupno i cena",
+    "sellAndPrice": "Sprzedaż i cena",
+    "purchase": "Zakup",
+    "result": "Wynik",
+    "openPosition": "otwarta",
+    "nowPrice": "teraz {price}",
+    "priceNoteCurrency": "Ceny za jednostkę są w walucie instrumentu ({currency}).",
+    "priceNote": "Ceny za jednostkę są w walucie instrumentu.",
+    "currencyNote": "Plik XTB nie podaje waluty, więc jest wywnioskowana z symbolu i kursu przeliczenia. Zakup, wartość i wynik są w PLN."
+  },
+  "importedToast": {
+    "valuationOnly": "Zaktualizowano wycenę pozycji otwartych",
+    "added": "{count, plural, one {Dodano # rekord} few {Dodano # rekordy} other {Dodano # rekordów}}"
+  },
+  "import": {
+    "title": "Import danych z XTB",
+    "intro": "Po wybraniu pliku zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero po Twoim zatwierdzeniu.",
+    "dropzone": {
+      "changeFile": "{size} · kliknij, aby wybrać inny plik",
+      "prompt": "Przeciągnij plik .xlsx tutaj lub kliknij, aby wybrać",
+      "hint": "Plik wyeksportowany z xStation, jeden plik na konto (maks. 10 MB)",
+      "errorTitle": "Nie można wczytać pliku",
+      "analyzing": "Analizuję plik…",
+      "analyze": "Przeanalizuj plik"
+    },
+    "actions": {
+      "reject": "Odrzuć",
+      "rejectTitle": "Odrzucić ten import?",
+      "rejectDescription": "Żadne dane nie zostaną dodane do bazy. Aby zaimportować ten plik, trzeba będzie wgrać go ponownie.",
+      "cancel": "Anuluj",
+      "rejectConfirm": "Odrzuć import"
+    },
+    "lastImports": {
+      "title": "Dane w bazie",
+      "description": "Kolejny eksport zacznij od daty końcowej poniżej lub wcześniej. Zakresy mogą się nakładać, a rekordy, które już są w bazie, zostaną pominięte. Luka w danych zafałszowałaby saldo gotówki i wartość portfela.",
+      "dataUntil": "dane do {date}",
+      "valuationFrom": "wycena z {date}"
+    },
+    "tables": {
+      "newRecords": "Nowe rekordy",
+      "truncated": "Pokazano pierwsze {shown} z {total} rekordów. Wszystkie zostaną zapisane po zatwierdzeniu.",
+      "emptyCash": "Brak nowych operacji gotówkowych.",
+      "emptyClosed": "Brak nowych pozycji zamkniętych.",
+      "emptyOpen": "Brak otwartych pozycji w tym pliku.",
+      "date": "Data",
+      "type": "Typ",
+      "instrument": "Instrument",
+      "amount": "Kwota",
+      "opened": "Otwarcie",
+      "closed": "Zamknięcie",
+      "volume": "Wolumen",
+      "purchase": "Zakup",
+      "sale": "Sprzedaż",
+      "result": "Wynik",
+      "value": "Wartość"
+    },
+    "preview": {
+      "title": "Podgląd importu",
+      "status": {
+        "pending": "Do zatwierdzenia",
+        "confirmed": "Zatwierdzony",
+        "rejected": "Odrzucony"
+      },
+      "meta": "Konto <strong>{product}</strong> ({accountNo}) · plik {fileName} · wycena z {exportedAt} · zakres {from} – {to}",
+      "decided": {
+        "confirmed": "Import został zatwierdzony",
+        "rejected": "Import został odrzucony",
+        "inserted": "Dodano {cash, number} operacji gotówkowych i {closed, number} pozycji zamkniętych, zapisano zrzut {open, number} pozycji otwartych.",
+        "nothingAdded": "Żadne dane z tego pliku nie zostały dodane do bazy.",
+        "toDashboard": "Przejdź do pulpitu",
+        "uploadAgain": "Wgraj plik ponownie"
+      },
+      "gap": {
+        "title": "Możliwa luka w danych",
+        "description": "Poprzedni zatwierdzony import tego konta sięga do {previous}, a ten plik zaczyna się od {from}. Operacje z przedziału pomiędzy nie zostały zaimportowane, więc saldo gotówki i wartość portfela mogą być błędne. Wyeksportuj plik od {exportFrom} lub wcześniej."
+      },
+      "checksFailed": {
+        "title": "Kontrole poprawności nie przeszły",
+        "description": "Sumy policzone z wierszy różnią się od sum podanych w pliku. Któryś wiersz mógł zostać pominięty lub źle odczytany. Szczegóły są poniżej."
+      },
+      "productMismatch": {
+        "title": "Inny rodzaj konta niż dotychczas",
+        "description": "Numer konta {accountNo} był dotąd zapisany jako „{stored}”, a plik wskazuje „{file}”. Sprawdź, czy to na pewno plik tego konta."
+      },
+      "duplicate": {
+        "title": "Ten plik był już zatwierdzony",
+        "descriptionAt": "Identyczny plik został zaimportowany {date}. Operacje z niego są już w bazie.",
+        "description": "Identyczny plik został już zaimportowany. Operacje z niego są już w bazie."
+      },
+      "older": {
+        "title": "Plik starszy niż ostatni import tego konta",
+        "description": "Wycena pozycji otwartych nie zostanie zmieniona, bo obowiązuje nowsza z {date}. Nowe operacje z tego pliku zostaną dodane."
+      },
+      "nothingNew": {
+        "title": "Brak nowych operacji",
+        "description": "Wszystkie operacje z tego pliku są już w bazie.",
+        "descriptionValuation": "Wszystkie operacje z tego pliku są już w bazie. Zatwierdzenie odświeży tylko wycenę pozycji otwartych."
+      },
+      "broken": {
+        "title": "Dane importu są uszkodzone",
+        "description": "Odrzuć ten import i wgraj plik ponownie."
+      },
+      "stats": {
+        "cashTitle": "Nowe operacje gotówkowe",
+        "closedTitle": "Nowe pozycje zamknięte",
+        "openTitle": "Pozycje otwarte (wycena)",
+        "known": "{total} w pliku, z czego {known, plural, one {# jest} few {# są} other {# jest}} już w bazie",
+        "open": "Wartość {value}, wynik <profit></profit>"
+      },
+      "checks": {
+        "title": "Kontrole poprawności",
+        "description": "Sumy policzone z wierszy porównane z sumami, które XTB podaje w pliku.",
+        "skipped": "Pominięto: brak wartości w pliku.",
+        "ok": "Zgodne ({actual}).",
+        "mismatch": "Niezgodne: policzono {actual}, w pliku {expected}."
+      },
+      "warnings": "Ostrzeżenia ({count})",
+      "warningRow": ", wiersz {row}",
+      "sheets": {
+        "closed": "Closed Positions",
+        "cash": "Cash Operations",
+        "open": "Open Positions",
+        "file": "Plik"
+      },
+      "tabs": {
+        "cash": "Operacje gotówkowe ({count})",
+        "closed": "Pozycje zamknięte ({count})",
+        "open": "Pozycje otwarte ({count})"
+      },
+      "openSnapshotOlder": "To zrzut stanu z chwili eksportu. Nie zmieni wyceny, bo obowiązuje nowszy import.",
+      "openSnapshot": "To zrzut stanu z chwili eksportu. Zastąpi aktualny stan otwartych pozycji (wycena na dzień eksportu).",
+      "confirm": {
+        "nothing": "Brak zmian do zatwierdzenia",
+        "valuationOnly": "Zaktualizuj tylko wycenę",
+        "import": "Zatwierdź import ({count})"
+      },
+      "backToImport": "Wróć do importu"
+    }
+  },
+  "serverMessages": {
+    "chooseFile": "Wybierz plik .xlsx wyeksportowany z XTB.",
+    "onlyXlsx": "Obsługiwane są wyłącznie pliki .xlsx.",
+    "fileEmpty": "Plik jest pusty.",
+    "fileTooLarge": "Plik jest za duży (limit to 10 MB).",
+    "processFailed": "Nie udało się przetworzyć pliku. Spróbuj ponownie.",
+    "invalidImportId": "Nieprawidłowy identyfikator importu.",
+    "confirmFailed": "Nie udało się zatwierdzić importu. Spróbuj ponownie.",
+    "rejectFailed": "Nie udało się odrzucić importu.",
+    "rejectFailedRetry": "Nie udało się odrzucić importu. Spróbuj ponownie.",
+    "importNotFound": "Nie znaleziono importu.",
+    "importAlreadyApproved": "Ten import został już zatwierdzony.",
+    "importWasRejected": "Ten import został odrzucony.",
+    "importCorrupted": "Dane importu są uszkodzone. Wgraj plik ponownie.",
+    "importAlreadyDecided": "Ten import został już rozpatrzony albo nie istnieje.",
+    "tableNotFound": "W arkuszu „{sheet}” nie znaleziono tabeli z oczekiwanymi kolumnami ({columns}…). To nie wygląda na eksport z xStation.",
+    "missingAccountNo": "W arkuszu „{sheet}” brakuje numeru konta („Account number”).",
+    "unreadableFile": "Nie udało się odczytać pliku. Wybierz plik .xlsx wyeksportowany z xStation.",
+    "missingSheets": "Brak arkuszy: {missing}. To nie wygląda na eksport z xStation (oczekiwane arkusze: Closed Positions, Cash Operations, Open Positions).",
+    "accountMismatch": "Arkusze zawierają różne numery kont ({first} i {second}). Plik powinien dotyczyć jednego konta.",
+    "multipleAccounts": "Plik zawiera dane z więcej niż jednego konta ({products}). Wyeksportuj każde konto osobno.",
+    "unknownProduct": "Nie udało się ustalić rodzaju konta (kolumna Product jest pusta).",
+    "missingDateRange": "Nie udało się odczytać zakresu dat eksportu („Date from (UTC)” i „Date to (UTC)”).",
+    "warnings": {
+      "rowSkipped": "Pominięto wiersz ({issues}).",
+      "unknownOperationType": "Nieznany typ operacji „{type}” (wierszy: {count}). Zapisano jako „inne”; kwota wlicza się do salda gotówki.",
+      "shortPositions": "{count} pozycji nie jest typu BUY (pozycje krótkie). Obliczenia zakładają pozycje długie, więc sprawdź te wyniki.",
+      "missingExportedAt": "Brak daty „Data as of report generated”. Użyto końca zakresu eksportu jako daty wyceny.",
+      "missingOpenMetrics": "Brak metryk „Open position value/profit”. Policzono je z wierszy pozycji."
+    },
+    "checks": {
+      "cash-total": "Suma operacji gotówkowych = wiersz „Total”",
+      "closed-total": "Suma wyników pozycji zamkniętych = wiersz „Profit/loss”",
+      "open-value": "Suma wartości pozycji otwartych = „Open position value”",
+      "open-profit": "Suma wyników pozycji otwartych = „Open position profit”"
+    },
+    "issues": {
+      "number": "brak lub nieprawidłowa wartość: {field}",
+      "missing": "brak wartości: {field}",
+      "date": "brak lub nieprawidłowa data: {field}"
+    },
+    "fields": {
+      "rawType": "typ operacji",
+      "occurredAt": "data",
+      "amount": "kwota",
+      "xtbId": "ID operacji",
+      "ticker": "ticker",
+      "positionId": "Position ID",
+      "volume": "wolumen",
+      "openPrice": "cena otwarcia",
+      "closePrice": "cena zamknięcia",
+      "currentPrice": "cena bieżąca",
+      "openedAt": "data otwarcia",
+      "closedAt": "data zamknięcia",
+      "purchaseValue": "wartość zakupu",
+      "saleValue": "wartość sprzedaży",
+      "grossProfit": "zysk brutto",
+      "profitLoss": "wynik",
+      "netProfit": "wynik netto",
+      "value": "wartość"
+    }
+  },
+  "performance": {
+    "title": "Wyniki",
+    "rankingTitle": "Ranking inwestycji",
+    "best": "Najlepsze",
+    "worst": "Najgorsze",
+    "rankingEmpty": "Brak inwestycji w tej grupie.",
+    "cycle": "cykl {n}",
+    "yearlyTitle": "Wynik roczny",
+    "yearlyHintLabel": "Jak liczony jest wynik roczny",
+    "yearlyHint": "Transakcja liczy się w roku zamknięcia (z prowizjami), dywidenda i opłata w roku zaksięgowania. Pozycje wciąż otwarte są pokazane osobno jako niezrealizowane. Wyniki roczne razem z nimi dają sumę wyników wszystkich inwestycji.",
+    "year": "Rok",
+    "trades": "Transakcje",
+    "dividends": "Dywidendy",
+    "fees": "Opłaty",
+    "total": "Razem",
+    "unrealized": "Pozycje otwarte (niezrealizowane)"
+  },
+  "history": {
+    "title": "Historia portfela",
+    "hintLabel": "Jak liczona jest historia",
+    "hint": "Odtworzona z historii operacji, bez cen rynkowych: wartość = gotówka + otwarte pozycje po cenie zakupu. Między pierwszym a ostatnim dniem wartość zmienia się tylko przez wpłaty, dywidendy, odsetki, opłaty i zrealizowane wyniki; zmiany cen otwartych pozycji widać dopiero w ostatnim dniu, który używa bieżącej wartości. Jest dokładna tylko wtedy, gdy importy obejmują konto od pierwszej wpłaty.",
+    "metricLabel": "Rodzaj wykresu",
+    "metrics": {
+      "value": "Wartość i wpłaty",
+      "profit": "Wynik"
+    },
+    "value": "Wartość portfela",
+    "deposits": "Wpłaty",
+    "profit": "Wynik",
+    "chartLabel": "Wykres portfela w czasie, od {from} do {to}. Strzałkami w lewo i w prawo odczytasz wartości dzień po dniu.",
+    "pickRange": "Wybierz daty",
+    "clearRange": "Wyczyść zakres",
+    "emptyRange": "Brak danych w wybranym zakresie.",
+    "rangeLabel": "Zakres dat",
+    "ranges": {
+      "week": "Ten tydzień",
+      "month": "Ten miesiąc",
+      "1m": "30 dni",
+      "3m": "3 mies.",
+      "ytd": "Ten rok",
+      "1y": "1 rok",
+      "all": "Całość"
+    },
+    "showTable": "Pokaż jako tabelę",
+    "hideTable": "Ukryj tabelę",
+    "date": "Data"
+  },
+  "structure": {
+    "title": "Struktura portfela",
+    "classesTitle": "Klasy aktywów",
+    "instrumentsTitle": "Udział instrumentów",
+    "classes": {
+      "stock": "Akcje",
+      "etf": "ETF i ETC",
+      "other": "Inne",
+      "cash": "Gotówka"
+    },
+    "others": "Pozostałe instrumenty ({count})",
+    "note": "Udziały w wartości portfela (pozycje otwarte według bieżącej wyceny i gotówka)."
+  }
+}

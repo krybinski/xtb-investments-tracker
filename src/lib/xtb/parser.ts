@@ -2,18 +2,18 @@ import ExcelJS from "exceljs";
 import { XtbParseError } from "./errors";
 import { parseNumber } from "./numbers";
 
-// Format pliku XTB (xStation, eksport XLSX), ustalony na prawdziwych plikach. Szczegóły w PLAN.md, sekcja 4.
+// The XTB file format (xStation, XLSX export), established on real files. Details in PLAN.md, section 4.
 //
-// Plik dotyczy jednego konta i ma trzy arkusze:
-//   "Closed Positions" i "Cash Operations": wiersze 1-4 to nagłówek (Account number, Date from/to (UTC)),
-//     tabela od wiersza 5, a na końcu wiersz sumy ("Profit/loss" albo Type = "Total").
-//   "Open Positions": nagłówek z "Data as of report generated" i metrykami (Open position value/profit),
-//     tabela pozycji od wiersza 9. Numer konta w tym arkuszu jest błędny (zawsze konto główne), więc go ignorujemy.
-// Czas jest w UTC, kwoty w PLN. Wiersze szukamy po nazwach kolumn, a nie po numerach wierszy.
+// The file covers one account and has three sheets:
+//   "Closed Positions" and "Cash Operations": rows 1-4 are the header (Account number, Date from/to (UTC)),
+//     the table starts at row 5, and at the end there is a total row ("Profit/loss" or Type = "Total").
+//   "Open Positions": a header with "Data as of report generated" and metrics (Open position value/profit),
+//     the positions table starts at row 9. The account number in this sheet is wrong (always the main account), so we ignore it.
+// Time is in UTC, amounts in PLN. We find rows by column names, not by row numbers.
 
 export type RawRecord = {
   rowNumber: number;
-  /** Wartości komórek pod nazwami kolumn zapisanymi małymi literami. */
+  /** Cell values under the lowercase column names. */
   values: Record<string, unknown>;
 };
 
@@ -29,11 +29,11 @@ export type RawWorkbook = {
   exportedAt: Date | null;
   cash: RawTable;
   closed: RawTable;
-  /** `null`, gdy arkusz nie ma tabeli pozycji (traktujemy to jak brak pozycji otwartych). */
+  /** `null` when the sheet has no positions table (treated as no open positions). */
   open: RawTable | null;
   openValue: number | null;
   openProfit: number | null;
-  /** Wartość kolumny Product z tabelki metryk arkusza Open Positions. */
+  /** Value of the Product column from the metrics block of the Open Positions sheet. */
   openProduct: string | null;
 };
 
@@ -77,7 +77,7 @@ const OPEN_COLUMNS = [
   "net profit",
 ];
 
-/** Upraszcza wartość komórki ExcelJS (formuły, rich text, hiperłącza) do liczby, tekstu lub daty. */
+/** Simplifies an ExcelJS cell value (formulas, rich text, hyperlinks) to a number, text or date. */
 export function cellValue(value: ExcelJS.CellValue | undefined): unknown {
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value;
@@ -85,7 +85,7 @@ export function cellValue(value: ExcelJS.CellValue | undefined): unknown {
   if ("result" in value) return cellValue(value.result as ExcelJS.CellValue);
   if ("richText" in value) return value.richText.map((part) => part.text).join("");
   if ("text" in value) return value.text;
-  return null; // błędy komórek (#N/A itp.)
+  return null; // cell errors (#N/A etc.)
 }
 
 export function cellText(value: unknown): string {
@@ -95,7 +95,7 @@ export function cellText(value: unknown): string {
   return "";
 }
 
-/** Data z komórki: obiekt Date albo tekst ISO (bez strefy traktowany jako UTC). */
+/** Date from a cell: a Date object or ISO text (without a zone treated as UTC). */
 export function toDate(value: unknown): Date | null {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value !== "string") return null;
@@ -111,7 +111,7 @@ function findSheet(workbook: ExcelJS.Workbook, name: string): ExcelJS.Worksheet 
   return workbook.worksheets.find((sheet) => sheet.name.trim().toLowerCase() === name);
 }
 
-/** Pary "etykieta w kolumnie A, wartość w kolumnie B" z początku arkusza. */
+/** "Label in column A, value in column B" pairs from the top of the sheet. */
 function readHeaderBlock(sheet: ExcelJS.Worksheet, maxRows = 10): Map<string, unknown> {
   const block = new Map<string, unknown>();
   const last = Math.min(sheet.rowCount, maxRows);
@@ -123,7 +123,7 @@ function readHeaderBlock(sheet: ExcelJS.Worksheet, maxRows = 10): Map<string, un
   return block;
 }
 
-/** Znajduje wiersz nagłówka tabeli po nazwach kolumn i czyta wszystkie wiersze pod nim. */
+/** Finds the table header row by column names and reads all rows below it. */
 function readTable(
   sheet: ExcelJS.Worksheet,
   requiredColumns: string[],
@@ -158,9 +158,10 @@ function readTable(
 function requireTable(sheet: ExcelJS.Worksheet, columns: string[]): RawTable {
   const table = readTable(sheet, columns);
   if (!table) {
-    throw new XtbParseError(
-      `W arkuszu „${sheet.name}” nie znaleziono tabeli z oczekiwanymi kolumnami (${columns.slice(0, 4).join(", ")}…). To nie wygląda na eksport z xStation.`,
-    );
+    throw new XtbParseError("tableNotFound", {
+      sheet: sheet.name,
+      columns: columns.slice(0, 4).join(", "),
+    });
   }
   return table;
 }
@@ -169,12 +170,12 @@ function readAccountNo(sheet: ExcelJS.Worksheet): string {
   const value = readHeaderBlock(sheet).get("account number");
   const text = cellText(value);
   if (!text) {
-    throw new XtbParseError(`W arkuszu „${sheet.name}” brakuje numeru konta („Account number”).`);
+    throw new XtbParseError("missingAccountNo", { sheet: sheet.name });
   }
   return text;
 }
 
-/** Metryki "Open position value/profit" leżą nad tabelą pozycji: A = Product, B = nazwa metryki, C = kwota. */
+/** The "Open position value/profit" metrics sit above the positions table: A = Product, B = metric name, C = amount. */
 function readOpenMetrics(sheet: ExcelJS.Worksheet, beforeRow: number) {
   const metrics = {
     value: null as number | null,
@@ -194,7 +195,7 @@ function readOpenMetrics(sheet: ExcelJS.Worksheet, beforeRow: number) {
   return metrics;
 }
 
-/** Wczytuje plik XLSX i zwraca surowe tabele. Nie interpretuje jeszcze wartości wierszy. */
+/** Loads the XLSX file and returns the raw tables. Does not interpret row values yet. */
 export async function readXtbWorkbook(
   data: Buffer | ArrayBuffer | Uint8Array,
 ): Promise<RawWorkbook> {
@@ -204,9 +205,7 @@ export async function readXtbWorkbook(
       Buffer.from(data as ArrayBuffer) as unknown as Parameters<typeof workbook.xlsx.load>[0],
     );
   } catch {
-    throw new XtbParseError(
-      "Nie udało się odczytać pliku. Wybierz plik .xlsx wyeksportowany z xStation.",
-    );
+    throw new XtbParseError("unreadableFile");
   }
 
   const closedSheet = findSheet(workbook, SHEET_NAMES.closed);
@@ -218,17 +217,13 @@ export async function readXtbWorkbook(
     !openSheet && "Open Positions",
   ].filter(Boolean);
   if (!closedSheet || !cashSheet || !openSheet) {
-    throw new XtbParseError(
-      `Brak arkuszy: ${missing.join(", ")}. To nie wygląda na eksport z xStation (oczekiwane arkusze: Closed Positions, Cash Operations, Open Positions).`,
-    );
+    throw new XtbParseError("missingSheets", { missing: missing.join(", ") });
   }
 
   const cashAccount = readAccountNo(cashSheet);
   const closedAccount = readAccountNo(closedSheet);
   if (cashAccount !== closedAccount) {
-    throw new XtbParseError(
-      `Arkusze zawierają różne numery kont (${closedAccount} i ${cashAccount}). Plik powinien dotyczyć jednego konta.`,
-    );
+    throw new XtbParseError("accountMismatch", { first: closedAccount, second: cashAccount });
   }
 
   const cashHeader = readHeaderBlock(cashSheet);

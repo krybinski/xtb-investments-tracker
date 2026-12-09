@@ -1,9 +1,8 @@
-// Weryfikacja przepływu importu (upload → podgląd → zatwierdzenie/odrzucenie) na prawdziwej bazie.
-// UWAGA: skrypt zapisuje dane, więc działa wyłącznie na bazie, której nazwa kończy się na "_test".
+// Verifies the import flow (upload → preview → approve/reject) against a real database.
+// WARNING: the script writes data, so it only runs on a database whose name ends with "_test".
 //
-//   docker exec xtb-tracker-db psql -U xtb -d postgres -c "create database xtb_tracker_test"
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm db:migrate
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm import:verify
+//   DATABASE_URL=<test database URL> pnpm db:migrate
+//   DATABASE_URL=<test database URL> pnpm import:verify
 import ExcelJS from "exceljs";
 import { sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -28,7 +27,7 @@ const dbName = (() => {
   }
 })();
 if (!dbName.endsWith("_test")) {
-  console.error("Odmowa: DATABASE_URL musi wskazywać bazę testową (nazwa kończy się na _test).");
+  console.error("Refused: DATABASE_URL must point to a test database (its name ends with _test).");
   process.exit(1);
 }
 
@@ -64,91 +63,91 @@ const upload = async (buffer: Buffer, name = "test.xlsx") =>
     createHash("sha256").update(buffer).digest("hex"),
   );
 
-console.log("Czyszczenie bazy testowej");
+console.log("Cleaning the test database");
 await db.execute(
   sql`truncate table open_positions, closed_positions, cash_operations, imports, accounts restart identity cascade`,
 );
 
-console.log("\n1) Pierwszy import: podgląd nic nie zapisuje");
+console.log("\n1) First import: the preview saves nothing");
 const id1 = await upload(original);
 const first = (await getImportWithAccount(id1))!;
 check(first.import.status === "pending", "status = pending");
-check(first.account.product === "IKE", "konto utworzone z pliku (IKE)");
+check(first.account.product === "IKE", "account created from the file (IKE)");
 check(
   first.import.summary.counts.cashNew === 106 && first.import.summary.counts.cashKnown === 0,
-  "106 nowych operacji, 0 znanych",
+  "106 new operations, 0 known",
 );
 check(
   first.import.summary.counts.closedNew === 32 && first.import.summary.counts.openPositions === 16,
-  "32 nowe zamknięcia, 16 pozycji otwartych",
+  "32 new closings, 16 open positions",
 );
 check(
   (await count(cashOperations)) === 0 && (await count(closedPositions)) === 0,
-  "tabele operacji i zamknięć nadal puste",
+  "operations and closings tables are still empty",
 );
 const type = (
   await db.execute<{ t: string }>(
     sql`select jsonb_typeof(staged) as t from imports where id = ${id1}`,
   )
 )[0].t;
-check(type === "object", `staged jest obiektem jsonb (nie zakodowanym tekstem): ${type}`);
+check(type === "object", `staged is a jsonb object (not encoded text): ${type}`);
 check(
   parseStaged(first.import.staged).cashOperations[0].occurredAt instanceof Date,
-  "staged: daty odtwarzane jako Date",
+  "staged: dates restored as Date",
 );
 check(
   first.import.summary.checks.every((c) => c.ok),
-  "kontrole sum zapisane w podsumowaniu i poprawne",
+  "sum checks saved in the summary and correct",
 );
 
-console.log("\n2) Zatwierdzenie");
+console.log("\n2) Approval");
 const c1 = await confirmPendingImport(id1);
 check(
   c1.ok && c1.inserted.cash === 106 && c1.inserted.closed === 32 && c1.inserted.open === 16,
-  "dodano 106 / 32 / 16",
+  "added 106 / 32 / 16",
 );
 check(
   (await count(cashOperations)) === 106 &&
     (await count(closedPositions)) === 32 &&
     (await count(openPositions)) === 16,
-  "liczby w tabelach zgadzają się",
+  "table counts match",
 );
 const after1 = (await getImportWithAccount(id1))!;
 check(
   after1.import.status === "confirmed" &&
     after1.import.staged === null &&
     after1.import.decidedAt !== null,
-  "status confirmed, staged wyczyszczony",
+  "status confirmed, staged cleared",
 );
 const baseline = await fingerprint();
 
-console.log("\n3) Ponowne wgranie tego samego pliku");
+console.log("\n3) Uploading the same file again");
 const id2 = await upload(original);
 const second = (await getImportWithAccount(id2))!;
 check(
   second.import.summary.counts.cashNew === 0 && second.import.summary.counts.closedNew === 0,
-  "0 nowych operacji i zamknięć",
+  "0 new operations and closings",
 );
 check(
   second.import.summary.counts.cashKnown === 106 && second.import.summary.counts.closedKnown === 32,
-  "106 i 32 rozpoznane jako znane",
+  "106 and 32 recognized as known",
 );
-check(second.import.summary.duplicateOf?.importId === id1, "wykryto duplikat pliku (SHA-256)");
+check(second.import.summary.duplicateOf?.importId === id1, "file duplicate detected (SHA-256)");
 const c2 = await confirmPendingImport(id2);
 check(
   c2.ok && c2.inserted.cash === 0 && c2.inserted.closed === 0 && c2.inserted.open === 16,
-  "zatwierdzenie dodaje tylko zrzut pozycji otwartych",
+  "approval adds only the open positions snapshot",
 );
 check(
   (await count(openPositions)) === 32 && (await count(cashOperations)) === 106,
-  "2 zrzuty otwartych (32), operacje bez zmian (106)",
+  "2 open snapshots (32), operations unchanged (106)",
 );
-check((await fingerprint()) === baseline, "istniejące rekordy nietknięte (odcisk bez zmian)");
+check((await fingerprint()) === baseline, "existing records untouched (fingerprint unchanged)");
 
-console.log("\n4) Nowszy plik: tylko nowe rekordy, istniejące nienaruszone");
+console.log("\n4) Newer file: only new records, existing ones intact");
 const newer = await mutate((wb) => {
   const cash = wb.getWorksheet("Cash Operations")!;
-  cash.getCell("F6").value = 12345.67; // istniejąca operacja z innym amount: ma zostać pominięta
+  cash.getCell("F6").value = 12345.67; // existing operation with a different amount: must be skipped
   cash.addRow([
     "IKE deposit",
     "",
@@ -163,7 +162,7 @@ const newer = await mutate((wb) => {
   ]);
   const closed = wb.getWorksheet("Closed Positions")!;
   const values = (closed.getRow(6).values as unknown[]).slice(1);
-  values[23] = 9000000001; // nowy Position ID
+  values[23] = 9000000001; // new Position ID
   values[8] = new Date("2026-12-09T10:00:00Z");
   closed.addRow(values);
 });
@@ -171,30 +170,30 @@ const id3 = await upload(newer);
 const third = (await getImportWithAccount(id3))!;
 check(
   third.import.summary.counts.cashNew === 1 && third.import.summary.counts.closedNew === 1,
-  "tylko 1 nowa operacja i 1 nowe zamknięcie",
+  "only 1 new operation and 1 new closing",
 );
 check(
   third.import.summary.counts.cashKnown === 106,
-  "pozostałe 106 operacji rozpoznanych jako znane (mimo zmienionej kwoty jednej z nich)",
+  "remaining 106 operations recognized as known (despite one of them having a changed amount)",
 );
 check(
   parseStaged(third.import.staged).cashOperations.length === 1,
-  "staged zawiera wyłącznie nowe rekordy",
+  "staged contains only new records",
 );
 const c3 = await confirmPendingImport(id3);
-check(c3.ok && c3.inserted.cash === 1 && c3.inserted.closed === 1, "dodano 1 / 1");
+check(c3.ok && c3.inserted.cash === 1 && c3.inserted.closed === 1, "added 1 / 1");
 check(
   (await count(cashOperations)) === 107 && (await count(closedPositions)) === 33,
-  "łącznie 107 operacji i 33 zamknięcia",
+  "107 operations and 33 closings in total",
 );
 const changed = (
   await db.execute<{ amount: string }>(
     sql`select amount from cash_operations where amount = 12345.67`,
   )
 ).length;
-check(changed === 0, "operacja ze zmienionym amount NIE nadpisała istniejącej");
+check(changed === 0, "an operation with a changed amount did NOT overwrite the existing one");
 
-console.log("\n5) Odrzucenie");
+console.log("\n5) Rejection");
 const before = await fingerprint();
 const openBefore = await count(openPositions);
 const id4 = await upload(newer);
@@ -202,16 +201,16 @@ const rejected = await rejectPendingImport(id4);
 const r4 = (await getImportWithAccount(id4))!;
 check(
   rejected.ok && r4.import.status === "rejected" && r4.import.staged === null,
-  "status rejected, staged wyczyszczony",
+  "status rejected, staged cleared",
 );
 check(
   (await fingerprint()) === before && (await count(openPositions)) === openBefore,
-  "odrzucenie nie zmienia żadnych danych (operacje, zamknięcia ani zrzuty otwartych)",
+  "rejection changes no data (operations, closings or open snapshots)",
 );
-check(!(await rejectPendingImport(id4)).ok, "ponowne odrzucenie zwraca błąd");
-check(!(await confirmPendingImport(id4)).ok, "zatwierdzenie odrzuconego importu zwraca błąd");
+check(!(await rejectPendingImport(id4)).ok, "rejecting again returns an error");
+check(!(await confirmPendingImport(id4)).ok, "approving a rejected import returns an error");
 
-console.log("\n6) Wyścig: dwa równoczesne zatwierdzenia");
+console.log("\n6) Race: two simultaneous approvals");
 const newest = await mutate((wb) => {
   wb.getWorksheet("Cash Operations")!.addRow([
     "IKE deposit",
@@ -221,17 +220,17 @@ const newest = await mutate((wb) => {
     new Date("2026-12-09T11:00:00Z"),
     50,
     "9999999992",
-    "wyścig",
+    "race",
     "IKE",
     "",
   ]);
 });
 const id5 = await upload(newest);
 const [a, b] = await Promise.all([confirmPendingImport(id5), confirmPendingImport(id5)]);
-check([a, b].filter((r) => r.ok).length === 1, "dokładnie jedno zatwierdzenie przechodzi");
-check((await count(cashOperations)) === 108, "operacja dodana raz (108)");
+check([a, b].filter((r) => r.ok).length === 1, "exactly one approval goes through");
+check((await count(cashOperations)) === 108, "operation added once (108)");
 
-console.log("\n7) Luka w danych");
+console.log("\n7) Data gap");
 const gapFile = await mutate((wb) => {
   wb.getWorksheet("Cash Operations")!.getCell("B3").value = new Date("2027-02-01T00:00:00Z");
   wb.getWorksheet("Cash Operations")!.getCell("B4").value = new Date("2027-03-01T00:00:00Z");
@@ -239,15 +238,18 @@ const gapFile = await mutate((wb) => {
 const gap = (await getImportWithAccount(await upload(gapFile)))!;
 check(
   gap.import.summary.gap !== null,
-  "wykryto lukę między końcem poprzedniego zakresu a początkiem pliku",
+  "gap detected between the end of the previous range and the start of the file",
 );
-check(third.import.summary.gap === null, "zachodzące zakresy nie dają ostrzeżenia o luce");
+check(third.import.summary.gap === null, "overlapping ranges give no gap warning");
 
-console.log("\n8) Ostatnie importy i unikalność kont");
+console.log("\n8) Latest imports and account uniqueness");
 const last = await getLastImports();
-check(last.length === 1 && last[0].product === "IKE", "jedno konto w „ostatnich importach”");
-check((await db.select().from(accounts)).length === 1, "ten sam numer konta nie tworzy duplikatów");
-check((await db.select().from(imports)).length === 6, "zapisano 6 importów łącznie");
+check(last.length === 1 && last[0].product === "IKE", "one account in the “latest imports”");
+check(
+  (await db.select().from(accounts)).length === 1,
+  "the same account number creates no duplicates",
+);
+check((await db.select().from(imports)).length === 6, "6 imports saved in total");
 
-console.log(failures === 0 ? "\nWszystkie kontrole przeszły." : `\nNieudane kontrole: ${failures}`);
+console.log(failures === 0 ? "\nAll checks passed." : `\nFailed checks: ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

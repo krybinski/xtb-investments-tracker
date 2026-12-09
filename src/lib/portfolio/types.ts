@@ -1,11 +1,13 @@
 import type { CashOperationKind } from "@/lib/xtb/types";
+import type { PortfolioHistory } from "./history";
+import type { ExternalFlow } from "./xirr";
 
-// Wynik obliczeń trafia do cache ("use cache"), więc zawiera tylko typy serializowalne:
-// kwoty jako tekst (2 miejsca po przecinku), procenty jako liczby, daty jako Date.
+// The calculation result goes into the cache ("use cache"), so it contains only serializable types:
+// amounts as text (2 decimal places), percentages as numbers, dates as Date.
 
-// ---- Dane wejściowe (czysta logika nie dotyka bazy) -------------------------------------------
+// ---- Input data (pure logic does not touch the database) ---------------------------------------
 
-/** Jedna pozycja: zamknięcie (wiersz z `closed_positions`) albo pozycja otwarta z najnowszego zrzutu. */
+/** One position: a closing (a row from `closed_positions`) or an open position from the latest snapshot. */
 export type PositionInput = {
   accountId: number;
   accountProduct: string;
@@ -14,22 +16,22 @@ export type PositionInput = {
   instrumentName: string;
   category: string;
   openedAt: Date;
-  /** `null` dla pozycji otwartej. */
+  /** `null` for an open position. */
   closedAt: Date | null;
   volume: string;
-  /** Cena otwarcia za jednostkę w walucie instrumentu (nie w PLN). */
+  /** Open price per unit in the instrument's currency (not PLN). */
   openPrice: string;
-  /** Cena zamknięcia (zamknięte) albo bieżąca cena (otwarte), też w walucie instrumentu. */
+  /** Close price (closed) or current price (open), also in the instrument's currency. */
   closePrice: string;
-  /** Koszt zakupu: `purchase_value` (zamknięte) albo `value − net_profit` (otwarte). */
+  /** Purchase cost: `purchase_value` (closed) or `value − net_profit` (open). */
   purchaseValue: string;
-  /** Wartość sprzedaży (zamknięte) albo aktualna wartość (otwarte). */
+  /** Sale value (closed) or current value (open). */
   value: string;
-  /** Koszty wliczone w wynik, np. prowizje: `profit_loss − (sale_value − purchase_value)`. Dla otwartych 0. */
+  /** Costs included in the result, e.g. commissions: `profit_loss − (sale_value − purchase_value)`. 0 for open ones. */
   costs: string;
 };
 
-/** Dywidenda lub opłata z operacji gotówkowych, przypisywana do cyklu po tickerze. */
+/** A dividend or fee from cash operations, assigned to a cycle by ticker. */
 export type CashEventInput = {
   accountId: number;
   ticker: string | null;
@@ -42,23 +44,40 @@ export type AccountInput = {
   id: number;
   product: string;
   accountNo: string;
-  /** Chwila wyceny z najnowszego zatwierdzonego importu konta. */
+  /** Valuation moment from the account's latest approved import. */
   exportedAt: Date;
-  /** `open_value` z tego importu (wartość pozycji otwartych). */
+  /** `open_value` from that import (the value of open positions). */
   openValue: string;
 };
 
 export type CashSumInput = { accountId: number; kind: CashOperationKind; total: string };
 
+/** Cash operations of one account on one day (Warsaw time), summed in the database. */
+export type CashDailyInput = {
+  accountId: number;
+  /** `YYYY-MM-DD`. */
+  day: string;
+  /** Deposits and withdrawals. */
+  contributions: string;
+  /** All cash operations. */
+  cash: string;
+  /** Tax operations (negative). */
+  taxes: string;
+};
+
 export type PortfolioInput = {
   accounts: AccountInput[];
-  /** Sumy operacji gotówkowych według rodzaju (agregacja w bazie). */
+  /** Cash operation sums by kind (aggregated in the database). */
   sums: CashSumInput[];
+  /** Per-day cash operation sums (for the history chart). */
+  cashDaily: CashDailyInput[];
   events: CashEventInput[];
+  /** Every deposit and withdrawal (for the money-weighted return). */
+  flows: (ExternalFlow & { accountId: number })[];
   positions: PositionInput[];
 };
 
-// ---- Wynik ------------------------------------------------------------------------------------
+// ---- Result ------------------------------------------------------------------------------------
 
 export type CashEvent = { occurredAt: Date; amount: string };
 
@@ -67,15 +86,15 @@ export type CycleTransaction = {
   openedAt: Date;
   closedAt: Date | null;
   volume: string;
-  /** Cena kupna za jednostkę w walucie instrumentu. */
+  /** Buy price per unit in the instrument's currency. */
   openPrice: string;
-  /** Cena sprzedaży za jednostkę, a dla pozycji otwartej (`closedAt === null`) bieżąca cena. */
+  /** Sell price per unit, and for an open position (`closedAt === null`) the current price. */
   closePrice: string;
   purchaseValue: string;
   value: string;
   costs: string;
   profit: string;
-  /** `null`, gdy koszt zakupu wynosi 0. */
+  /** `null` when the purchase cost is 0. */
   profitPercent: number | null;
 };
 
@@ -84,31 +103,31 @@ export type CycleMetrics = {
   invested: string;
   value: string;
   dividends: string;
-  /** Prowizje wliczone w wynik pozycji oraz opłaty z operacji gotówkowych (ujemne). */
+  /** Commissions included in the position result and fees from cash operations (negative). */
   fees: string;
   profit: string;
-  /** `null`, gdy nic nie zainwestowano (np. samo spinoff). */
+  /** `null` when nothing was invested (e.g. a spinoff only). */
   profitPercent: number | null;
 };
 
 export type InvestmentCycle = {
-  /** `konto:ticker:numer cyklu`, stabilny między odświeżeniami. */
+  /** `account:ticker:cycle number`, stable across refreshes. */
   id: string;
   accountId: number;
   accountProduct: string;
   ticker: string;
   instrumentName: string;
   category: string;
-  /** Waluta cen instrumentu (np. USD). Plik XTB jej nie podaje, więc jest wywnioskowana; `null`, gdy nie wiadomo. */
+  /** Currency of the instrument's prices (e.g. USD). The XTB file does not give it, so it is inferred; `null` when unknown. */
   currency: string | null;
-  /** Numer cyklu tego instrumentu na koncie (od 1) i liczba wszystkich takich cykli. */
+  /** This instrument's cycle number on the account (from 1) and the total number of such cycles. */
   cycleIndex: number;
   cycleCount: number;
   status: "open" | "closed";
   openedAt: Date;
-  /** `null` dla cyklu otwartego. */
+  /** `null` for an open cycle. */
   closedAt: Date | null;
-  /** Data ostatniej transakcji (otwarcia lub zamknięcia) w cyklu. */
+  /** Date of the cycle's last transaction (open or close). */
   lastActivityAt: Date;
   transactions: CycleTransaction[];
   dividends: CashEvent[];
@@ -122,13 +141,15 @@ export type Kpis = {
   openValue: string;
   value: string;
   profit: string;
-  /** `null`, gdy nic nie wpłacono. */
+  /** `null` when nothing was deposited. */
   profitPercent: number | null;
-  /** Najstarsza data wyceny w zakresie (żeby nie zawyżać aktualności). `null`, gdy brak kont. */
+  /** Money-weighted return in percent per year (XIRR); `null` when there is too little history. */
+  xirr: number | null;
+  /** Oldest valuation date in scope (so freshness is not overstated). `null` when there are no accounts. */
   asOf: Date | null;
-  /** Σ wyników cykli w zakresie. */
+  /** Σ cycle results in scope. */
   cyclesProfit: string;
-  /** Część wyniku portfela, której nie widać w żadnym cyklu. */
+  /** The part of the portfolio result that is not visible in any cycle. */
   unallocated: { total: string; interest: string; other: string };
 };
 
@@ -141,6 +162,7 @@ export type PortfolioAccount = {
 
 export type Portfolio = {
   accounts: PortfolioAccount[];
+  history: PortfolioHistory;
   kpis: { all: Kpis; byAccount: Record<number, Kpis> };
   cycles: InvestmentCycle[];
 };

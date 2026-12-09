@@ -1,18 +1,21 @@
 "use client";
 
 import { FileSpreadsheetIcon, Loader2Icon, TriangleAlertIcon, UploadIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState, type DragEvent } from "react";
 import { uploadImport } from "@/actions/import";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useMsg } from "@/i18n/hooks";
+import { msg, type Msg } from "@/lib/message";
 import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-function validate(file: File): string | null {
-  if (!file.name.toLowerCase().endsWith(".xlsx")) return "Obsługiwane są wyłącznie pliki .xlsx.";
-  if (file.size === 0) return "Plik jest pusty.";
-  if (file.size > MAX_BYTES) return "Plik jest za duży (limit to 10 MB).";
+function validate(file: File): Msg | null {
+  if (!file.name.toLowerCase().endsWith(".xlsx")) return msg("onlyXlsx");
+  if (file.size === 0) return msg("fileEmpty");
+  if (file.size > MAX_BYTES) return msg("fileTooLarge");
   return null;
 }
 
@@ -22,10 +25,12 @@ const formatSize = (bytes: number) =>
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export function FileDropzone() {
+  const t = useTranslations("import.dropzone");
+  const translate = useMsg();
   const [state, formAction, pending] = useActionState(uploadImport, { error: null });
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [clientError, setClientError] = useState<string | null>(null);
+  const [clientError, setClientError] = useState<Msg | null>(null);
   const [dragging, setDragging] = useState(false);
 
   function select(next: File | undefined) {
@@ -42,18 +47,19 @@ export function FileDropzone() {
     select(event.dataTransfer.files[0]);
   }
 
-  const error = clientError ?? state.error;
+  const errorMessage = clientError ?? state.error;
+  const error = errorMessage ? translate(errorMessage) : null;
 
   return (
     <form
-      // React czyści niekontrolowane pola po wykonaniu akcji, więc plik dodajemy z własnego stanu.
+      // React clears uncontrolled fields after the action runs, so we add the file from our own state.
       action={(formData) => {
         if (file) formData.set("file", file);
         formAction(formData);
       }}
       className="space-y-4"
     >
-      {/* Obsługa przeciągania jest na elemencie prezentacyjnym. Dostępną alternatywą jest sam input w środku. */}
+      {/* Drag handling sits on a presentational element. The accessible alternative is the input inside. */}
       <div
         role="presentation"
         onDragOver={(event) => {
@@ -84,17 +90,13 @@ export function FileDropzone() {
             <span className="space-y-1">
               <span className="block font-medium break-all">{file.name}</span>
               <span className="block text-sm text-muted-foreground">
-                {formatSize(file.size)} · kliknij, aby wybrać inny plik
+                {t("changeFile", { size: formatSize(file.size) })}
               </span>
             </span>
           ) : (
             <span className="space-y-1">
-              <span className="block font-medium">
-                Przeciągnij plik .xlsx tutaj lub kliknij, aby wybrać
-              </span>
-              <span className="block text-sm text-muted-foreground">
-                Plik wyeksportowany z xStation, jeden plik na konto (maks. 10 MB)
-              </span>
+              <span className="block font-medium">{t("prompt")}</span>
+              <span className="block text-sm text-muted-foreground">{t("hint")}</span>
             </span>
           )}
           <input
@@ -114,7 +116,7 @@ export function FileDropzone() {
         {error ? (
           <Alert variant="destructive">
             <TriangleAlertIcon aria-hidden />
-            <AlertTitle>Nie można wczytać pliku</AlertTitle>
+            <AlertTitle>{t("errorTitle")}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -123,7 +125,7 @@ export function FileDropzone() {
       <div className="flex justify-end">
         <Button type="submit" disabled={!file || pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-          {pending ? "Analizuję plik…" : "Przeanalizuj plik"}
+          {pending ? t("analyzing") : t("analyze")}
         </Button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { SearchIcon, XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -8,13 +9,8 @@ import { STATUS_FILTERS, type StatusFilter } from "@/lib/portfolio/query";
 import { SEARCH_DEBOUNCE_MS, useInvestmentsParams } from "./use-investments-params";
 import { debounce } from "nuqs";
 
-const STATUS_LABELS: Record<StatusFilter, string> = {
-  all: "Wszystkie",
-  open: "Otwarte",
-  closed: "Zamknięte",
-};
-
 export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, number> }) {
+  const t = useTranslations("toolbar");
   const { params, setParams } = useInvestmentsParams();
 
   return (
@@ -26,12 +22,12 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
         />
         <Input
           type="search"
-          aria-label="Szukaj instrumentu"
-          placeholder="Szukaj instrumentu…"
+          aria-label={t("search")}
+          placeholder={t("searchPlaceholder")}
           autoComplete="off"
           className="px-8 [&::-webkit-search-cancel-button]:hidden"
           value={params.q}
-          // Pole reaguje od razu, a adres (i zapytanie na serwerze) aktualizuje się 750 ms po ostatnim znaku.
+          // The field reacts immediately, while the URL (and the server query) updates 750 ms after the last keystroke.
           onChange={(event) =>
             setParams(
               { q: event.target.value || null, page: null },
@@ -43,7 +39,7 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Wyczyść wyszukiwanie"
+            aria-label={t("clearSearch")}
             className="absolute top-1/2 right-1.5 -translate-y-1/2"
             onClick={() => setParams({ q: null, page: null })}
           >
@@ -55,17 +51,18 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
       <ToggleGroup
         variant="outline"
         spacing={0}
-        aria-label="Status inwestycji"
+        className="w-full sm:w-fit"
+        aria-label={t("statusLabel")}
         value={[params.status]}
         onValueChange={(value) => {
-          // Ponowne kliknięcie aktywnego przycisku zwraca pustą listę, a filtr ma zawsze jakąś wartość.
+          // Clicking the active button again returns an empty list, and the filter must always have a value.
           const next = STATUS_FILTERS.find((s) => s === value[0]);
           if (next) setParams({ status: next, page: null });
         }}
       >
         {STATUS_FILTERS.map((status) => (
-          <ToggleGroupItem key={status} value={status} className="gap-1.5">
-            {STATUS_LABELS[status]}
+          <ToggleGroupItem key={status} value={status} className="flex-1 gap-1.5 sm:flex-none">
+            {t(`filters.${status}`)}
             <span className="text-xs text-foreground/70 tabular-nums">{counts[status]}</span>
           </ToggleGroupItem>
         ))}

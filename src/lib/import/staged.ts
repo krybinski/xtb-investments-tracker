@@ -6,8 +6,8 @@ import {
   type NewOpenPosition,
 } from "@/lib/xtb/types";
 
-// Nowe rekordy czekające na zatwierdzenie trafiają do `imports.staged` (jsonb), gdzie daty są tekstem ISO.
-// Przy odczycie parsujemy je z powrotem, więc `Date` jest odtwarzany przez `z.coerce.date()`.
+// New records awaiting approval go to `imports.staged` (jsonb), where dates are ISO text.
+// On read we parse them back, so `Date` is restored by `z.coerce.date()`.
 
 const date = z.coerce.date();
 const nullableText = z.string().nullable();
@@ -65,7 +65,7 @@ export const stagedImportSchema = z.object({
 
 export type StagedImport = z.infer<typeof stagedImportSchema>;
 
-/** Odczyt `imports.staged`. Rzuca, jeśli zawartość jest uszkodzona. */
+/** Reads `imports.staged`. Throws if the content is corrupted. */
 export function parseStaged(value: unknown): StagedImport {
   return stagedImportSchema.parse(value);
 }

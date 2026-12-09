@@ -15,8 +15,8 @@ import {
 import type { ImportSummary } from "@/lib/import/types";
 import { CASH_OPERATION_KINDS } from "@/lib/xtb/types";
 
-// Kwoty w PLN, wolumeny i ceny jednostkowe. `numeric` wraca z bazy jako string, więc
-// arytmetykę robimy na decimal.js, a nie na floatach.
+// Amounts in PLN, volumes and unit prices. `numeric` comes back from the database as a string, so
+// we do arithmetic with decimal.js, not with floats.
 const money = (name: string) => numeric(name, { precision: 18, scale: 2 });
 const quantity = (name: string) => numeric(name, { precision: 20, scale: 6 });
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -27,9 +27,9 @@ export const cashOperationKind = pgEnum("cash_operation_kind", CASH_OPERATION_KI
 
 export const accounts = pgTable("accounts", {
   id: serial("id").primaryKey(),
-  // Numer z arkuszy Closed Positions / Cash Operations (w Open Positions bywa błędny).
+  // Number from the Closed Positions / Cash Operations sheets (it is sometimes wrong in Open Positions).
   xtbAccountNo: text("xtb_account_no").notNull().unique(),
-  // Wartość kolumny Product: "IKE", "IKZE" albo "My Trades" (konto główne).
+  // Value of the Product column: "IKE", "IKZE" or "My Trades" (the main account).
   product: text("product").notNull(),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
@@ -43,23 +43,23 @@ export const imports = pgTable(
       .references(() => accounts.id),
     fileName: text("file_name").notNull(),
     fileSha256: text("file_sha256").notNull(),
-    // Zakres eksportu (UTC) z nagłówka pliku.
+    // Export range (UTC) from the file header.
     dateFrom: timestamptz("date_from").notNull(),
     dateTo: timestamptz("date_to").notNull(),
-    // "Data as of report generated": chwila, na którą są wyceny pozycji otwartych.
+    // "Data as of report generated": the moment the open positions are valued at.
     exportedAt: timestamptz("exported_at").notNull(),
     openValue: money("open_value").notNull(),
     openProfit: money("open_profit").notNull(),
-    // Wiersze sum z pliku (Total, Profit/loss), używane do kontroli poprawności parsowania.
+    // Total rows from the file (Total, Profit/loss), used to check that parsing is correct.
     fileTotals: jsonb("file_totals")
       .$type<{ cashTotal: string | null; closedTotal: string | null }>()
       .notNull()
       .default({ cashTotal: null, closedTotal: null }),
     status: importStatus("status").notNull().default("pending"),
-    // Sparsowane NOWE rekordy do zatwierdzenia. Czyszczone po decyzji.
+    // Parsed NEW records awaiting approval. Cleared after the decision.
     staged: jsonb("staged").$type<unknown>(),
-    // Liczniki i ostrzeżenia pokazywane w podglądzie.
-    // Zawsze ustawiane przy tworzeniu importu. Pusty obiekt to tylko domyślna wartość kolumny.
+    // Counters and warnings shown in the preview.
+    // Always set when an import is created. The empty object is only the column default.
     summary: jsonb("summary")
       .$type<ImportSummary>()
       .notNull()
@@ -73,7 +73,7 @@ export const imports = pgTable(
   ],
 );
 
-// Tylko dopisywane (append-only): istniejących wierszy nie aktualizujemy ani nie usuwamy.
+// Append-only: we neither update nor delete existing rows.
 export const cashOperations = pgTable(
   "cash_operations",
   {
@@ -84,7 +84,7 @@ export const cashOperations = pgTable(
     importId: uuid("import_id")
       .notNull()
       .references(() => imports.id),
-    // Kolumna ID z pliku: unikalna w obrębie konta i stabilna między eksportami.
+    // The ID column from the file: unique within an account and stable across exports.
     xtbId: text("xtb_id").notNull(),
     rawType: text("raw_type").notNull(),
     kind: cashOperationKind("kind").notNull(),
@@ -103,8 +103,8 @@ export const cashOperations = pgTable(
   ],
 );
 
-// Tylko dopisywane. Jeden wiersz na każde zamknięcie, więc pozycja zamknięta częściami
-// ma kilka wierszy z tym samym position_id (stąd osobny dedup_key).
+// Append-only. One row per closing, so a position closed in parts
+// has several rows with the same position_id (hence the separate dedup_key).
 export const closedPositions = pgTable(
   "closed_positions",
   {
@@ -139,8 +139,8 @@ export const closedPositions = pgTable(
   ],
 );
 
-// Zrzut stanu pozycji otwartych z jednego importu. Starych zrzutów nie zmieniamy,
-// a za aktualny uznajemy ten z najnowszym exported_at dla konta.
+// Snapshot of the open positions from one import. We do not change old snapshots,
+// and treat the one with the latest exported_at for the account as current.
 export const openPositions = pgTable(
   "open_positions",
   {
@@ -156,7 +156,7 @@ export const openPositions = pgTable(
     instrumentName: text("instrument_name").notNull(),
     category: text("category").notNull(),
     volume: quantity("volume").notNull(),
-    // Aktualna wartość w PLN. Koszt zakupu = value - net_profit.
+    // Current value in PLN. Purchase cost = value - net_profit.
     value: money("value").notNull(),
     netProfit: money("net_profit").notNull(),
     openPrice: quantity("open_price").notNull(),

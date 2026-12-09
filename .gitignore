@@ -40,8 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# lokalne dane i konfiguracja
+# local data and configuration
 !.env.example
 /sample-data/
 package-lock.json
 yarn.lock
+.neon

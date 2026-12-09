@@ -1,82 +1,80 @@
 # XTB Investments Tracker
 
-Aplikacja do podglądu własnych inwestycji w XTB (konta IKE i IKZE, PLN) na podstawie plików XLSX wyeksportowanych z xStation. Szczegóły i harmonogram: [PLAN.md](PLAN.md), pomysły na później: [IDEAS.md](IDEAS.md).
+A local app for viewing your own XTB investments (IKE and IKZE accounts, PLN) based on XLSX files exported from xStation. Details and schedule: [PLAN.md](PLAN.md), ideas for later: [IDEAS.md](IDEAS.md). The UI is in Polish by default and can be switched to English with the language selector in the header (the choice is kept in `localStorage`). Translations live in `src/i18n/messages` and are powered by `next-intl`; `pnpm i18n:check` verifies that both languages have the same keys.
 
-## Jak to działa
+## How it works
 
-1. **Import** (`/import`): wgraj plik XLSX z xStation (jeden plik na konto: IKE, IKZE, konto główne). Aplikacja pokazuje podgląd tylko nowych rekordów, ostrzeżenia i kontrole sum z pliku. Nic nie trafia do bazy, dopóki nie zatwierdzisz importu. Rekordy, które już są w bazie, nigdy nie są zmieniane, więc ponowne wgranie tego samego pliku daje 0 nowych rekordów.
-2. **Pulpit** (`/`): wpłacono łącznie, wartość portfela, zysk lub strata w PLN i procentach oraz data „Stan na” (data ostatniego eksportu). Poniżej lista inwestycji.
-3. **Inwestycje** to cykle: wiersz zbiera wszystkie transakcje jednego instrumentu na jednym koncie od pierwszego zakupu do pełnej sprzedaży. Kolejny zakup po pełnej sprzedaży to nowy cykl. Wynik cyklu = wartość − zainwestowano + dywidendy + prowizje i opłaty. Kliknięcie wiersza otwiera szczegóły: transakcje z cenami kupna i sprzedaży oraz dywidendy.
-4. Lista ma filtr statusu (wszystkie, otwarte, zamknięte), wyszukiwanie na żywo (po 750 ms od ostatniego znaku) i paginację 15/30/50/100 (domyślnie 15). Stan widoku jest w adresie URL, więc odświeżenie go nie gubi, a link można zapisać.
+1. **Import** (`/import`): upload an XLSX file from xStation (one file per account: IKE, IKZE, main account). The app shows a preview of new records only, warnings, and checks of the totals stated in the file. Nothing is written to the database until you confirm the import. Records already in the database are never modified, so uploading the same file again yields 0 new records.
+2. **Dashboard** (`/`): total deposited, portfolio value, profit or loss in PLN and percent, and an "as of" date (the date of the latest export). The list of investments is below.
+3. **Investments** are cycles: a row groups all transactions of one instrument on one account, from the first purchase until the full sale. Buying again after a full sale starts a new cycle. Cycle result = value − invested + dividends + commissions and fees. Clicking a row opens the details: transactions with buy and sell prices, and dividends.
+4. The list has a status filter (all, open, closed), live search (750 ms after the last keystroke), and pagination of 15/30/50/100 rows (default 15). The view state lives in the URL, so a refresh does not lose it and the link can be saved.
 
-Podatki (IKE i IKZE) nie są nigdzie pokazywane ani wliczane do wyniku. Waluta cen w szczegółach jest wywnioskowana z symbolu instrumentu, bo plik XTB jej nie podaje. Aplikacja nie ma logowania i jest przeznaczona do uruchamiania lokalnie.
+Taxes (IKE and IKZE) are never shown and never included in the result. The price currency in the details is inferred from the instrument symbol because the XTB file does not provide it. The app has no login and is meant to be run locally.
 
-## Wymagania
+## Requirements
 
 - Node.js 24 (`.nvmrc`): `nvm install && nvm use`
-- pnpm 12 (`corepack enable`). Projekt blokuje instalację przez npm i yarn.
-- Docker (PostgreSQL w kontenerze)
+- pnpm 12 (`corepack enable`). The project blocks installation with npm and yarn.
+- A Neon account (PostgreSQL) and the Neon CLI: `npm i -g neon@latest`
 
-## Uruchomienie
+## Getting started
 
 ```sh
 pnpm install
-cp .env.example .env
-pnpm db:up        # PostgreSQL w Dockerze (port 5433)
-pnpm db:migrate   # schemat bazy
+neon env pull     # writes DATABASE_URL and DATABASE_URL_UNPOOLED to .env (or fill them in by hand, see .env.example)
+pnpm db:migrate   # database schema
 pnpm dev
 ```
 
-Aplikacja działa pod http://localhost:3000.
+The app runs at http://localhost:3000.
 
-## Skrypty
+## Scripts
 
-| Skrypt                  | Opis                                                                  |
-| ----------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`              | serwer deweloperski (Turbopack)                                       |
-| `pnpm build`            | build produkcyjny                                                     |
-| `pnpm start`            | uruchomienie buildu produkcyjnego                                     |
-| `pnpm lint`             | oxlint                                                                |
-| `pnpm lint:fix`         | oxlint z automatycznymi poprawkami                                    |
-| `pnpm format`           | oxfmt (zapis zmian)                                                   |
-| `pnpm format:check`     | oxfmt (tylko sprawdzenie)                                             |
-| `pnpm typecheck`        | generowanie typów tras i `tsc --noEmit`                               |
-| `pnpm db:up`            | start kontenera PostgreSQL (czeka na healthcheck)                     |
-| `pnpm db:down`          | zatrzymanie kontenera (dane zostają w wolumenie)                      |
-| `pnpm db:generate`      | nowa migracja z zmian w `src/lib/db/schema.ts`                        |
-| `pnpm db:migrate`       | zastosowanie migracji                                                 |
-| `pnpm db:studio`        | Drizzle Studio (podgląd bazy)                                         |
-| `pnpm xtb:verify`       | weryfikacja parsera na plikach z `sample-data/`                       |
-| `pnpm import:verify`    | weryfikacja przepływu importu na bazie testowej (patrz niżej)         |
-| `pnpm portfolio:verify` | weryfikacja logiki portfela (cykle, KPI, zapytania) na bazie testowej |
+| Script                  | Description                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `pnpm dev`              | development server (Turbopack)                                                      |
+| `pnpm build`            | production build                                                                    |
+| `pnpm start`            | run the production build                                                            |
+| `pnpm test`             | unit tests (Vitest, `*.test.ts` next to the code); `pnpm test:watch` for watch mode |
+| `pnpm lint`             | oxlint                                                                              |
+| `pnpm lint:fix`         | oxlint with automatic fixes                                                         |
+| `pnpm format`           | oxfmt (writes changes)                                                              |
+| `pnpm format:check`     | oxfmt (check only)                                                                  |
+| `pnpm typecheck`        | generates route types and runs `tsc --noEmit`                                       |
+| `pnpm db:generate`      | new migration from changes in `src/lib/db/schema.ts`                                |
+| `pnpm db:migrate`       | apply migrations                                                                    |
+| `pnpm db:studio`        | Drizzle Studio (database browser)                                                   |
+| `pnpm xtb:verify`       | verify the parser on the files in `sample-data/`                                    |
+| `pnpm import:verify`    | verify the import flow on a test database (see below)                               |
+| `pnpm portfolio:verify` | verify the portfolio logic (cycles, KPIs, queries) on a test database               |
 
 ## Stack
 
-Next.js 16 (App Router, Server Actions, Cache Components), React 19, TypeScript 7, Tailwind CSS 4, shadcn/ui (styl `base-nova`), oxlint i oxfmt, PostgreSQL 19 w Dockerze z Drizzle ORM.
+Next.js 16 (App Router, Server Actions, Cache Components), React 19, TypeScript 7, Tailwind CSS 4, shadcn/ui (`base-nova` style), oxlint and oxfmt, PostgreSQL on Neon with Drizzle ORM.
 
-## Dane lokalne
+## Local data
 
-Pliki z `sample-data/` zawierają prawdziwe dane finansowe i są ignorowane przez git. Nie commituj ich.
+The files in `sample-data/` contain real financial data and are ignored by git. Do not commit them.
 
-## Komponenty shadcn
+## shadcn components
 
-Pliki w `src/components/ui` są generowane (`pnpm dlx shadcn@latest add <komponent>`) i wyłączone z oxlint i oxfmt.
+The files in `src/components/ui` are generated (`pnpm dlx shadcn@latest add <component>`) and excluded from oxlint and oxfmt.
 
-## Baza danych
+## Database
 
-Jedyny kontener to PostgreSQL (`docker-compose.yml`). Dane leżą w nazwanym wolumenie `xtb-tracker-pgdata`, więc przetrwają `pnpm db:down`. Pełne wyczyszczenie bazy: `docker compose down -v`.
+The app runs on Neon Postgres (project linked by `neon init`, config in `neon.ts`, branch pointer in `.neon`). `neon env pull` writes the connection strings to `.env`:
 
-Kontener nasłuchuje na `127.0.0.1:5433`, a nie na 5432, żeby nie kolidować z lokalnym Postgresem (np. Postgres.app). Port zmienisz w `.env` (`POSTGRES_PORT` i `DATABASE_URL`).
+- `DATABASE_URL` is the pooled endpoint (PgBouncer, transaction mode). The app uses it, with `prepare: false` in `src/lib/db/client.ts`.
+- `DATABASE_URL_UNPOOLED` is the direct endpoint. `pnpm db:migrate` uses it (see `drizzle.config.ts`). A `DATABASE_URL` passed on the command line still takes priority, which is how the `_test` database below is selected.
 
-## Weryfikacja importu i portfela
+## Verifying the import and the portfolio
 
-`pnpm import:verify` i `pnpm portfolio:verify` zapisują dane, więc działają wyłącznie na bazie, której nazwa kończy się na `_test`. Utwórz ją w tym samym kontenerze:
+`pnpm import:verify` and `pnpm portfolio:verify` write data, so they only run against a database whose name ends with `_test`. Create such a database (for example a separate Neon database or branch), then point the commands at its direct connection string:
 
 ```sh
-docker exec xtb-tracker-db psql -U xtb -d postgres -c "create database xtb_tracker_test"
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm db:migrate
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm import:verify
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm portfolio:verify
+DATABASE_URL=<test database URL> pnpm db:migrate
+DATABASE_URL=<test database URL> pnpm import:verify
+DATABASE_URL=<test database URL> pnpm portfolio:verify
 ```
 
-Skrypty korzystają z plików w `sample-data/` i czyszczą bazę testową przed każdym uruchomieniem.
+The scripts use the files in `sample-data/` and clear the test database before every run.

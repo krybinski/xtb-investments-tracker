@@ -7,7 +7,7 @@ import { toMoney } from "./numbers";
 import { readXtbWorkbook } from "./parser";
 import type { ParsedXtbFile, ParseWarning } from "./types";
 
-/** Najczęstsza niepusta wartość (kolumna Product wskazuje konto: IKE, IKZE, My Trades). */
+/** The most common non-empty value (the Product column identifies the account: IKE, IKZE, My Trades). */
 function mostCommon(values: readonly string[]): string | null {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -23,9 +23,9 @@ function mostCommon(values: readonly string[]): string | null {
 }
 
 /**
- * Parsuje plik XLSX wyeksportowany z xStation do typów domenowych.
- * Rzuca `XtbParseError` (z polskim komunikatem), gdy plik nie nadaje się do importu.
- * Pojedyncze błędne wiersze nie przerywają importu: trafiają do `warnings`.
+ * Parses an XLSX file exported from xStation into domain types.
+ * Throws `XtbParseError` (with a Polish message) when the file is unfit for import.
+ * Individual bad rows do not abort the import: they go to `warnings`.
  */
 export async function parseXtbFile(
   data: Buffer | ArrayBuffer | Uint8Array,
@@ -38,32 +38,27 @@ export async function parseXtbFile(
   const open = normalizeOpen(raw.open);
   const warnings: ParseWarning[] = [...cash.warnings, ...closed.warnings, ...open.warnings];
 
-  // Konto: jeden plik = jedno konto, więc wszystkie wiersze powinny mieć ten sam Product.
+  // Account: one file = one account, so all rows should have the same Product.
   const allProducts = [...cash.products, ...closed.products, ...open.products];
   if (raw.openProduct) allProducts.push(raw.openProduct);
   const distinctProducts = new Set(allProducts);
   if (distinctProducts.size > 1) {
-    throw new XtbParseError(
-      `Plik zawiera dane z więcej niż jednego konta (${[...distinctProducts].join(", ")}). Wyeksportuj każde konto osobno.`,
-    );
+    throw new XtbParseError("multipleAccounts", { products: [...distinctProducts].join(", ") });
   }
   const product = mostCommon(allProducts);
   if (!product) {
-    throw new XtbParseError("Nie udało się ustalić rodzaju konta (kolumna Product jest pusta).");
+    throw new XtbParseError("unknownProduct");
   }
 
   if (!raw.dateFrom || !raw.dateTo) {
-    throw new XtbParseError(
-      "Nie udało się odczytać zakresu dat eksportu („Date from (UTC)” i „Date to (UTC)”).",
-    );
+    throw new XtbParseError("missingDateRange");
   }
   let exportedAt = raw.exportedAt;
   if (!exportedAt) {
     exportedAt = raw.dateTo;
     warnings.push({
       sheet: "Open Positions",
-      message:
-        "Brak daty „Data as of report generated”. Użyto końca zakresu eksportu jako daty wyceny.",
+      code: "missingExportedAt",
     });
   }
 
@@ -74,7 +69,7 @@ export async function parseXtbFile(
   if (raw.openValue === null || raw.openProfit === null) {
     warnings.push({
       sheet: "Open Positions",
-      message: "Brak metryk „Open position value/profit”. Policzono je z wierszy pozycji.",
+      code: "missingOpenMetrics",
     });
   }
   const openValue = raw.openValue === null ? computedOpenValue.toFixed(2) : toMoney(raw.openValue);

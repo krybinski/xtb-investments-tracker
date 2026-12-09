@@ -1,16 +1,25 @@
 "use client";
 
-/** Ostatnia deska ratunku, gdy zawiedzie sam układ strony. Renderuje własny dokument, więc bez stylów aplikacji. */
+import { DEFAULT_LOCALE, readStoredLocale } from "@/i18n/config";
+import { MESSAGES } from "@/i18n/messages";
+
+/**
+ * Last resort when the root layout itself fails. Renders its own document, outside the providers, so it reads
+ * the saved language directly and shows plain, unstyled text.
+ */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+  const locale = readStoredLocale() ?? DEFAULT_LOCALE;
+  const t = MESSAGES[locale].errors;
+
   return (
-    <html lang="pl">
+    <html lang={locale}>
       <body
         style={{ fontFamily: "system-ui, sans-serif", padding: "4rem 1rem", textAlign: "center" }}
       >
-        <h1>Coś poszło nie tak</h1>
-        <p>Aplikacja napotkała nieoczekiwany błąd.</p>
+        <h1>{t.title}</h1>
+        <p>{t.globalMessage}</p>
         <button type="button" onClick={() => retry()}>
-          Spróbuj ponownie
+          {t.retry}
         </button>
       </body>
     </html>

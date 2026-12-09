@@ -8,9 +8,9 @@ import type {
   PositionInput,
 } from "./types";
 
-// Cykl inwestycji (PLAN.md, sekcja 7): zbiór pozycji jednego instrumentu na jednym koncie, których przedziały
-// [otwarcie, zamknięcie] na siebie zachodzą. Gdy kolejna pozycja otwiera się dopiero po zamknięciu wszystkich
-// poprzednich, zaczyna się nowy cykl. Pozycja otwarta ma koniec w nieskończoności.
+// Investment cycle (PLAN.md, section 7): a set of positions of one instrument on one account whose
+// [open, close] intervals overlap. When the next position opens only after all the previous ones
+// have closed, a new cycle begins. An open position ends at infinity.
 
 const END_OF_TIME = Number.POSITIVE_INFINITY;
 const end = (p: PositionInput) => (p.closedAt === null ? END_OF_TIME : p.closedAt.getTime());
@@ -18,7 +18,7 @@ const groupKey = (accountId: number, ticker: string) => `${accountId}\u0000${tic
 
 type Cluster = { start: number; end: number; positions: PositionInput[] };
 
-/** Dzieli pozycje jednego instrumentu na rozłączne, uporządkowane w czasie klastry (cykle). */
+/** Splits positions of one instrument into disjoint, time-ordered clusters (cycles). */
 function clusterPositions(positions: readonly PositionInput[]): Cluster[] {
   const sorted = positions.toSorted(
     (a, b) => a.openedAt.getTime() - b.openedAt.getTime() || end(a) - end(b),
@@ -26,7 +26,7 @@ function clusterPositions(positions: readonly PositionInput[]): Cluster[] {
   const clusters: Cluster[] = [];
   for (const position of sorted) {
     const current = clusters.at(-1);
-    // Dotknięcie (otwarcie równo w chwili zamknięcia) traktujemy jak zachodzenie, więc to ten sam cykl.
+    // Touching (opening exactly at the moment of closing) counts as overlapping, so it is the same cycle.
     if (current && position.openedAt.getTime() <= current.end) {
       current.positions.push(position);
       current.end = Math.max(current.end, end(position));
@@ -42,9 +42,9 @@ function clusterPositions(positions: readonly PositionInput[]): Cluster[] {
 }
 
 /**
- * Wybiera cykl dla zdarzenia gotówkowego: ten, w którego przedziale wypada, a jeśli wypada po jego zamknięciu,
- * to ostatni cykl przed zdarzeniem. Zdarzenie sprzed pierwszego cyklu trafia do pierwszego.
- * Cykle są rozłączne i uporządkowane, więc wystarczy ostatni, który zaczął się nie później niż zdarzenie.
+ * Picks the cycle for a cash event: the one whose interval contains it, and if it falls after its close,
+ * the last cycle before the event. An event from before the first cycle goes to the first.
+ * Cycles are disjoint and ordered, so the last one that started no later than the event is enough.
  */
 function clusterIndexFor(clusters: readonly Cluster[], occurredAt: Date): number {
   let index = 0;
@@ -57,7 +57,7 @@ function clusterIndexFor(clusters: readonly Cluster[], occurredAt: Date): number
 
 export type CyclesResult = {
   cycles: InvestmentCycle[];
-  /** Zdarzenia, których nie da się przypisać do cyklu (brak tickera albo brak pozycji tego instrumentu). */
+  /** Events that cannot be assigned to a cycle (no ticker, or no position of that instrument). */
   unassigned: CashEventInput[];
 };
 

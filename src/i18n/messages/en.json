@@ -1,0 +1,400 @@
+{
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "import": "Import",
+    "skipToContent": "Skip to content",
+    "investments": "Investments"
+  },
+  "header": {
+    "toggleTheme": "Toggle light/dark theme"
+  },
+  "language": {
+    "label": "Language",
+    "names": {
+      "pl": "Polski",
+      "en": "English"
+    }
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "loadFailed": "The page could not be loaded. Check the database connection (<code>DATABASE_URL</code>) and try again.",
+    "retry": "Try again",
+    "globalMessage": "The application encountered an unexpected error.",
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This address does not exist in this application.",
+    "backToDashboard": "Back to the dashboard",
+    "importNotFoundTitle": "Import not found",
+    "importNotFoundText": "This import does not exist or the address is invalid.",
+    "backToImport": "Back to import"
+  },
+  "common": {
+    "noBasis": "No basis for calculation",
+    "loading": "Loading data",
+    "close": "Close"
+  },
+  "status": {
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "instrument": {
+    "stock": "Stock",
+    "etf": "ETF",
+    "other": "Other instrument"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "asOf": "As of {date} (date of the latest export)",
+    "emptyTitle": "You have no data yet",
+    "emptyText": "Upload a file exported from the XTB platform to see your deposits, portfolio value, and profit and loss.",
+    "emptyCta": "Upload an XTB file",
+    "allInvestments": "All investments"
+  },
+  "account": {
+    "label": "Account",
+    "all": "All accounts"
+  },
+  "kpi": {
+    "label": "Portfolio summary",
+    "contributions": "Deposited",
+    "contributionsHintLabel": "How deposits are calculated",
+    "contributionsHintSingle": "Net deposits to this account, including transfers from the main account.",
+    "contributionsHintAll": "External deposits minus withdrawals. Transfers between your own accounts cancel out.",
+    "value": "Portfolio value",
+    "valueHintLabel": "How portfolio value is calculated",
+    "valueHint": "Cash ({cash}) plus the value of open positions ({open}).",
+    "profit": "Profit / loss",
+    "profitHintLabel": "What the result consists of",
+    "profitHint": "Portfolio result = sum of investment results + interest and other items.",
+    "profitInvestments": "Investments: {amount}",
+    "profitInterest": "Interest on cash: {amount}",
+    "profitOther": "Other: {amount}",
+    "return": "Return",
+    "returnHintLabel": "How return is calculated",
+    "returnHint": "Profit or loss divided by total deposits.",
+    "xirr": "XIRR",
+    "perYear": "per year",
+    "xirrHintLabel": "How XIRR is calculated",
+    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days."
+  },
+  "toolbar": {
+    "search": "Search instruments",
+    "searchPlaceholder": "Search instruments…",
+    "clearSearch": "Clear search",
+    "statusLabel": "Investment status",
+    "filters": {
+      "all": "All",
+      "open": "Open",
+      "closed": "Closed"
+    }
+  },
+  "pagination": {
+    "label": "Pagination",
+    "pageSize": "Rows per page",
+    "range": "{from}–{to} of {total}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {n}"
+  },
+  "investments": {
+    "title": "Investments",
+    "resetSort": "Reset sorting",
+    "empty": "No investments in this view.",
+    "emptySearch": "No investments matching “{query}”.",
+    "clearFilters": "Clear filters"
+  },
+  "table": {
+    "caption": "Investment cycles. Click a row to see the individual transactions.",
+    "instrument": "Instrument",
+    "status": "Status",
+    "countShort": "Tx",
+    "countTitle": "Number of summed transactions",
+    "period": "Period",
+    "invested": "Invested",
+    "investedHintLabel": "How the invested amount is calculated",
+    "investedHint": "Purchase cost of all transactions in the cycle, in PLN.",
+    "value": "Value",
+    "dividends": "Dividends",
+    "profit": "Profit / loss",
+    "profitHintLabel": "How profit or loss is calculated",
+    "profitHint": "Value − invested + dividends + commissions and fees.",
+    "showTransactions": "Show transactions: {ticker}",
+    "showTransactionsCycle": "Show transactions: {ticker}, cycle {cycle}",
+    "cycle": "cycle {n}",
+    "transactionCount": "Number of transactions:",
+    "summed": "Summed {count, plural, one {# transaction} other {# transactions}}",
+    "now": "now"
+  },
+  "cycle": {
+    "cycleOf": "cycle {n} of {total}",
+    "description": "{name} · {from} – {to} · {count, plural, one {# transaction} other {# transactions}} · account {account}",
+    "now": "now",
+    "invested": "Invested",
+    "value": "Value",
+    "dividends": "Dividends",
+    "fees": "Commissions and fees",
+    "profit": "Profit / loss",
+    "transactions": "Transactions",
+    "volume": "Volume",
+    "buyAndPrice": "Buy and price",
+    "sellAndPrice": "Sell and price",
+    "purchase": "Purchase",
+    "result": "Result",
+    "openPosition": "open",
+    "nowPrice": "now {price}",
+    "priceNoteCurrency": "Unit prices are in the instrument's currency ({currency}).",
+    "priceNote": "Unit prices are in the instrument's currency.",
+    "currencyNote": "The XTB file does not state the currency, so it is inferred from the symbol and the conversion rate. Purchase, value and result are in PLN."
+  },
+  "importedToast": {
+    "valuationOnly": "Open positions valuation updated",
+    "added": "{count, plural, one {Added # record} other {Added # records}}"
+  },
+  "import": {
+    "title": "Import XTB data",
+    "intro": "After choosing a file you will see a preview of what will be added. Data goes to the database only after you approve it.",
+    "dropzone": {
+      "changeFile": "{size} · click to choose a different file",
+      "prompt": "Drag an .xlsx file here or click to choose",
+      "hint": "File exported from xStation, one file per account (max. 10 MB)",
+      "errorTitle": "The file could not be loaded",
+      "analyzing": "Analysing file…",
+      "analyze": "Analyse file"
+    },
+    "actions": {
+      "reject": "Reject",
+      "rejectTitle": "Reject this import?",
+      "rejectDescription": "No data will be added to the database. To import this file you will have to upload it again.",
+      "cancel": "Cancel",
+      "rejectConfirm": "Reject import"
+    },
+    "lastImports": {
+      "title": "Data in the database",
+      "description": "Start the next export from the end date below or earlier. Ranges may overlap, and records already in the database will be skipped. A gap in the data would distort the cash balance and portfolio value.",
+      "dataUntil": "data until {date}",
+      "valuationFrom": "valuation from {date}"
+    },
+    "tables": {
+      "newRecords": "New records",
+      "truncated": "Showing the first {shown} of {total} records. All of them will be saved after approval.",
+      "emptyCash": "No new cash operations.",
+      "emptyClosed": "No new closed positions.",
+      "emptyOpen": "No open positions in this file.",
+      "date": "Date",
+      "type": "Type",
+      "instrument": "Instrument",
+      "amount": "Amount",
+      "opened": "Opened",
+      "closed": "Closed",
+      "volume": "Volume",
+      "purchase": "Purchase",
+      "sale": "Sale",
+      "result": "Result",
+      "value": "Value"
+    },
+    "preview": {
+      "title": "Import preview",
+      "status": {
+        "pending": "Awaiting approval",
+        "confirmed": "Approved",
+        "rejected": "Rejected"
+      },
+      "meta": "Account <strong>{product}</strong> ({accountNo}) · file {fileName} · valuation from {exportedAt} · range {from} – {to}",
+      "decided": {
+        "confirmed": "The import was approved",
+        "rejected": "The import was rejected",
+        "inserted": "Added {cash, number} cash operations and {closed, number} closed positions, saved a snapshot of {open, number} open positions.",
+        "nothingAdded": "No data from this file was added to the database.",
+        "toDashboard": "Go to the dashboard",
+        "uploadAgain": "Upload the file again"
+      },
+      "gap": {
+        "title": "Possible gap in the data",
+        "description": "The previous approved import of this account reaches {previous}, while this file starts at {from}. Operations in between were not imported, so the cash balance and portfolio value may be wrong. Export a file starting from {exportFrom} or earlier."
+      },
+      "checksFailed": {
+        "title": "Integrity checks failed",
+        "description": "Sums computed from the rows differ from the sums given in the file. A row may have been skipped or misread. Details are below."
+      },
+      "productMismatch": {
+        "title": "Different account type than before",
+        "description": "Account number {accountNo} was previously saved as “{stored}”, but the file says “{file}”. Check that this is really a file for this account."
+      },
+      "duplicate": {
+        "title": "This file was already approved",
+        "descriptionAt": "An identical file was imported on {date}. Its operations are already in the database.",
+        "description": "An identical file has already been imported. Its operations are already in the database."
+      },
+      "older": {
+        "title": "File older than the latest import of this account",
+        "description": "The valuation of open positions will not change, because a newer one from {date} applies. New operations from this file will be added."
+      },
+      "nothingNew": {
+        "title": "No new operations",
+        "description": "All operations from this file are already in the database.",
+        "descriptionValuation": "All operations from this file are already in the database. Approving will only refresh the valuation of open positions."
+      },
+      "broken": {
+        "title": "Import data is corrupted",
+        "description": "Reject this import and upload the file again."
+      },
+      "stats": {
+        "cashTitle": "New cash operations",
+        "closedTitle": "New closed positions",
+        "openTitle": "Open positions (valuation)",
+        "known": "{total} in the file, of which {known} already in the database",
+        "open": "Value {value}, result <profit></profit>"
+      },
+      "checks": {
+        "title": "Integrity checks",
+        "description": "Sums computed from the rows compared with the sums XTB gives in the file.",
+        "skipped": "Skipped: no value in the file.",
+        "ok": "Match ({actual}).",
+        "mismatch": "Mismatch: computed {actual}, the file says {expected}."
+      },
+      "warnings": "Warnings ({count})",
+      "warningRow": ", row {row}",
+      "sheets": {
+        "closed": "Closed Positions",
+        "cash": "Cash Operations",
+        "open": "Open Positions",
+        "file": "File"
+      },
+      "tabs": {
+        "cash": "Cash operations ({count})",
+        "closed": "Closed positions ({count})",
+        "open": "Open positions ({count})"
+      },
+      "openSnapshotOlder": "This is a snapshot of the state at export time. It will not change the valuation, because a newer import applies.",
+      "openSnapshot": "This is a snapshot of the state at export time. It will replace the current state of open positions (valuation as of the export date).",
+      "confirm": {
+        "nothing": "No changes to approve",
+        "valuationOnly": "Update the valuation only",
+        "import": "Approve import ({count})"
+      },
+      "backToImport": "Back to import"
+    }
+  },
+  "serverMessages": {
+    "chooseFile": "Choose an .xlsx file exported from XTB.",
+    "onlyXlsx": "Only .xlsx files are supported.",
+    "fileEmpty": "The file is empty.",
+    "fileTooLarge": "The file is too large (the limit is 10 MB).",
+    "processFailed": "The file could not be processed. Please try again.",
+    "invalidImportId": "Invalid import identifier.",
+    "confirmFailed": "The import could not be approved. Please try again.",
+    "rejectFailed": "The import could not be rejected.",
+    "rejectFailedRetry": "The import could not be rejected. Please try again.",
+    "importNotFound": "Import not found.",
+    "importAlreadyApproved": "This import has already been approved.",
+    "importWasRejected": "This import was rejected.",
+    "importCorrupted": "Import data is corrupted. Upload the file again.",
+    "importAlreadyDecided": "This import has already been decided or does not exist.",
+    "tableNotFound": "No table with the expected columns ({columns}…) was found in the “{sheet}” sheet. This does not look like an xStation export.",
+    "missingAccountNo": "The “{sheet}” sheet is missing the account number (“Account number”).",
+    "unreadableFile": "The file could not be read. Choose an .xlsx file exported from xStation.",
+    "missingSheets": "Missing sheets: {missing}. This does not look like an xStation export (expected sheets: Closed Positions, Cash Operations, Open Positions).",
+    "accountMismatch": "The sheets contain different account numbers ({first} and {second}). The file should concern a single account.",
+    "multipleAccounts": "The file contains data from more than one account ({products}). Export each account separately.",
+    "unknownProduct": "The account type could not be determined (the Product column is empty).",
+    "missingDateRange": "The export date range could not be read (“Date from (UTC)” and “Date to (UTC)”).",
+    "warnings": {
+      "rowSkipped": "Row skipped ({issues}).",
+      "unknownOperationType": "Unknown operation type “{type}” ({count} rows). Saved as “other”; the amount counts towards the cash balance.",
+      "shortPositions": "{count} positions are not of type BUY (short positions). The calculations assume long positions, so check these results.",
+      "missingExportedAt": "The “Data as of report generated” date is missing. The end of the export range was used as the valuation date.",
+      "missingOpenMetrics": "The “Open position value/profit” metrics are missing. They were computed from the position rows."
+    },
+    "checks": {
+      "cash-total": "Sum of cash operations = “Total” row",
+      "closed-total": "Sum of closed position results = “Profit/loss” row",
+      "open-value": "Sum of open position values = “Open position value”",
+      "open-profit": "Sum of open position results = “Open position profit”"
+    },
+    "issues": {
+      "number": "missing or invalid value: {field}",
+      "missing": "missing value: {field}",
+      "date": "missing or invalid date: {field}"
+    },
+    "fields": {
+      "rawType": "operation type",
+      "occurredAt": "date",
+      "amount": "amount",
+      "xtbId": "operation ID",
+      "ticker": "ticker",
+      "positionId": "Position ID",
+      "volume": "volume",
+      "openPrice": "open price",
+      "closePrice": "close price",
+      "currentPrice": "current price",
+      "openedAt": "open date",
+      "closedAt": "close date",
+      "purchaseValue": "purchase value",
+      "saleValue": "sale value",
+      "grossProfit": "gross profit",
+      "profitLoss": "result",
+      "netProfit": "net profit",
+      "value": "value"
+    }
+  },
+  "performance": {
+    "title": "Results",
+    "rankingTitle": "Investment ranking",
+    "best": "Best",
+    "worst": "Worst",
+    "rankingEmpty": "No investments in this group.",
+    "cycle": "cycle {n}",
+    "yearlyTitle": "Yearly result",
+    "yearlyHintLabel": "How the yearly result is calculated",
+    "yearlyHint": "A transaction counts in the year it was closed (commissions included), a dividend or fee in the year it was booked. Positions that are still open are shown separately as unrealized. The yearly results together with them add up to the sum of the results of all investments.",
+    "year": "Year",
+    "trades": "Trades",
+    "dividends": "Dividends",
+    "fees": "Fees",
+    "total": "Total",
+    "unrealized": "Open positions (unrealized)"
+  },
+  "history": {
+    "title": "Portfolio history",
+    "hintLabel": "How the history is calculated",
+    "hint": "Reconstructed from the operation history, without market prices: value = cash + open positions at their purchase cost. Between the first and the last day the value moves only with deposits, dividends, interest, fees and realized results; price changes of open positions show up only on the last day, which uses the current value. It is accurate only when the imports cover the account from its first deposit.",
+    "metricLabel": "Chart type",
+    "metrics": {
+      "value": "Value and deposits",
+      "profit": "Result"
+    },
+    "value": "Portfolio value",
+    "deposits": "Deposits",
+    "profit": "Result",
+    "chartLabel": "Chart of the portfolio over time, from {from} to {to}. Use the left and right arrow keys to read values day by day.",
+    "pickRange": "Pick dates",
+    "clearRange": "Clear range",
+    "emptyRange": "No data in the selected range.",
+    "rangeLabel": "Date range",
+    "ranges": {
+      "week": "This week",
+      "month": "This month",
+      "1m": "30 days",
+      "3m": "3 months",
+      "ytd": "This year",
+      "1y": "1 year",
+      "all": "All"
+    },
+    "showTable": "Show as table",
+    "hideTable": "Hide table",
+    "date": "Date"
+  },
+  "structure": {
+    "title": "Portfolio structure",
+    "classesTitle": "Asset classes",
+    "instrumentsTitle": "Share of instruments",
+    "classes": {
+      "stock": "Stocks",
+      "etf": "ETFs and ETCs",
+      "other": "Other",
+      "cash": "Cash"
+    },
+    "others": "Other instruments ({count})",
+    "note": "Shares of the portfolio value (open positions at their current valuation, and cash)."
+  }
+}

@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FileDropzone } from "@/components/import/file-dropzone";
+import { ImportIntro } from "@/components/import/import-intro";
 import { LastImports } from "@/components/import/last-imports";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+
+// The root layout renders the page only after the language saved in the browser is known, so on the server this
+// segment is intentionally not rendered and cannot take part in instant-navigation validation.
+export const instant = false;
 
 export const metadata: Metadata = { title: "Import" };
 
 export default function ImportPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Import danych z XTB</h1>
-        <p className="text-sm text-muted-foreground">
-          Po wybraniu pliku zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero
-          po Twoim zatwierdzeniu.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <ImportIntro />
       <Card>
         <CardContent>
           <FileDropzone />

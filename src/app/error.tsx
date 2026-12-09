@@ -1,11 +1,14 @@
 "use client";
 
 import { TriangleAlertIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
-/** Granica błędów dla wszystkich stron (np. gdy baza danych nie odpowiada). */
+/** Error boundary for all pages (e.g. when the database does not respond). */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useTranslations("errors");
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -16,12 +19,11 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
       className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center"
     >
       <TriangleAlertIcon className="size-8 text-muted-foreground" aria-hidden />
-      <h1 className="text-xl font-semibold">Coś poszło nie tak</h1>
+      <h1 className="text-xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-muted-foreground">
-        Nie udało się wczytać strony. Sprawdź, czy baza danych działa (<code>pnpm db:up</code>), i
-        spróbuj ponownie.
+        {t.rich("loadFailed", { code: (chunks) => <code>{chunks}</code> })}
       </p>
-      <Button onClick={() => retry()}>Spróbuj ponownie</Button>
+      <Button onClick={() => retry()}>{t("retry")}</Button>
     </div>
   );
 }

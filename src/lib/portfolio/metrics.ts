@@ -1,17 +1,19 @@
 import { Decimal } from "decimal.js";
 import { sum } from "@/lib/xtb/numbers";
+import { computeXirr, type ExternalFlow } from "./xirr";
 import type { CashEvent, CycleMetrics, CycleTransaction, Kpis, PositionInput } from "./types";
 
 const money = (d: Decimal) => d.toFixed(2);
 
-/** Procent z dzielnika różnego od zera, inaczej `null`. */
+/** Percent of a non-zero divisor, otherwise `null`. */
 export function percent(part: Decimal.Value, base: Decimal.Value): number | null {
   const divisor = new Decimal(base);
   if (divisor.isZero()) return null;
-  return new Decimal(part).div(divisor).times(100).toDecimalPlaces(2).toNumber();
+  // `+ 0` turns −0 (a tiny loss rounded to nothing) into 0.
+  return new Decimal(part).div(divisor).times(100).toDecimalPlaces(2).toNumber() + 0;
 }
 
-/** Wynik pozycji = wartość − koszt zakupu + koszty (np. prowizje). */
+/** Position result = value − purchase cost + costs (e.g. commissions). */
 export function toTransaction(position: PositionInput): CycleTransaction {
   const profit = new Decimal(position.value).minus(position.purchaseValue).plus(position.costs);
   return {
@@ -30,9 +32,9 @@ export function toTransaction(position: PositionInput): CycleTransaction {
 }
 
 /**
- * Metryki cyklu (PLAN.md, sekcja 7):
- * zysk = wartość − zainwestowano + dywidendy + opłaty, gdzie opłaty to prowizje wliczone w wynik pozycji
- * oraz opłaty z operacji gotówkowych (np. SEC fee). Procent liczymy od kwoty zainwestowanej.
+ * Cycle metrics (PLAN.md, section 7):
+ * profit = value − invested + dividends + fees, where fees are the commissions included in the position result
+ * plus fees from cash operations (e.g. SEC fee). The percentage is computed on the invested amount.
  */
 export function computeCycleMetrics(
   transactions: readonly CycleTransaction[],
@@ -55,26 +57,27 @@ export function computeCycleMetrics(
   };
 }
 
-/** Liczby jednego konta potrzebne do KPI. */
+/** One account's figures needed for the KPIs. */
 export type AccountFigures = {
-  /** Σ wpłat i wypłat (przelewy między własnymi kontami są tu uwzględnione, a sumując konta się znoszą). */
+  /** Σ deposits and withdrawals (transfers between own accounts are included here and cancel out when accounts are summed). */
   contributions: string;
-  /** Σ wszystkich operacji gotówkowych. */
+  /** Σ all cash operations. */
   cash: string;
   openValue: string;
-  /** Σ operacji podatkowych (ujemne). Nie pokazujemy ich i nie wliczamy do wyniku. */
+  /** Σ tax operations (negative). We do not show them and do not include them in the result. */
   taxes: string;
   interest: string;
   asOf: Date;
 };
 
 /**
- * KPI dla jednego konta albo sumy kont (PLAN.md, sekcja 7):
- * wartość = gotówka + pozycje otwarte, zysk = wartość − wpłaty (+ podatki dodane z powrotem).
+ * KPIs for one account or the sum of accounts (PLAN.md, section 7):
+ * value = cash + open positions, profit = value − deposits (+ taxes added back).
  */
 export function computeKpis(
   accounts: readonly AccountFigures[],
   cyclesProfit: Decimal.Value,
+  flows: readonly ExternalFlow[] = [],
 ): Kpis {
   const contributions = sum(accounts.map((a) => a.contributions));
   const cash = sum(accounts.map((a) => a.cash));
@@ -83,7 +86,7 @@ export function computeKpis(
   const interest = sum(accounts.map((a) => a.interest));
 
   const value = cash.plus(openValue);
-  // Podatki są ujemne, więc ich odjęcie dodaje je z powrotem. Wartość portfela pozostaje stanem faktycznym.
+  // Taxes are negative, so subtracting them adds them back. The portfolio value remains the actual state.
   const profit = value.minus(contributions).minus(taxes);
   const cycles = new Decimal(cyclesProfit);
   const unallocated = profit.minus(cycles);
@@ -93,6 +96,16 @@ export function computeKpis(
     null,
   );
 
+  // The money-weighted return is measured to the newest valuation, with taxes added back like in the profit.
+  const valuedAt = accounts.reduce<Date | null>(
+    (newest, a) => (newest === null || a.asOf > newest ? a.asOf : newest),
+    null,
+  );
+  const xirr =
+    valuedAt === null || !contributions.gt(0)
+      ? null
+      : computeXirr(flows, value.minus(taxes), valuedAt);
+
   return {
     contributions: money(contributions),
     cash: money(cash),
@@ -100,6 +113,7 @@ export function computeKpis(
     value: money(value),
     profit: money(profit),
     profitPercent: contributions.gt(0) ? percent(profit, contributions) : null,
+    xirr,
     asOf,
     cyclesProfit: money(cycles),
     unallocated: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -9,11 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatInteger } from "@/lib/format";
+import { useFormat } from "@/i18n/hooks";
 import { PAGE_SIZES, type InvestmentsPage } from "@/lib/portfolio/query";
 import { useInvestmentsParams } from "./use-investments-params";
 
-/** Numery stron do pokazania: pierwsza, ostatnia i sąsiedzi bieżącej, a luki jako `null` (wielokropek). */
+/** Page numbers to show: first, last and neighbors of the current one, with gaps as `null` (ellipsis). */
 export function visiblePages(page: number, pageCount: number): (number | null)[] {
   const wanted = new Set([1, pageCount, page - 1, page, page + 1]);
   const pages = [...wanted].filter((n) => n >= 1 && n <= pageCount).toSorted((a, b) => a - b);
@@ -26,6 +27,8 @@ export function visiblePages(page: number, pageCount: number): (number | null)[]
 }
 
 export function TablePagination({ page }: { page: InvestmentsPage }) {
+  const t = useTranslations("pagination");
+  const { formatInteger } = useFormat();
   const { setParams } = useInvestmentsParams();
   const from = page.total === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
   const to = Math.min(page.page * page.pageSize, page.total);
@@ -35,7 +38,7 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span id="page-size-label">Wierszy na stronę</span>
+        <span id="page-size-label">{t("pageSize")}</span>
         <Select
           items={pageSizes}
           value={String(page.pageSize)}
@@ -55,16 +58,23 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
           </SelectContent>
         </Select>
         <span aria-live="polite" className="tabular-nums">
-          {formatInteger(from)}–{formatInteger(to)} z {formatInteger(page.total)}
+          {t("range", {
+            from: formatInteger(from),
+            to: formatInteger(to),
+            total: formatInteger(page.total),
+          })}
         </span>
       </div>
 
       {page.pageCount > 1 && (
-        <nav aria-label="Paginacja" className="flex items-center gap-1">
+        <nav
+          aria-label={t("label")}
+          className="flex items-center justify-between gap-1 sm:justify-start"
+        >
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Poprzednia strona"
+            aria-label={t("previous")}
             disabled={page.page <= 1}
             onClick={() => goTo(page.page - 1)}
           >
@@ -72,7 +82,11 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
           </Button>
           {visiblePages(page.page, page.pageCount).map((n, i) =>
             n === null ? (
-              <span key={`gap-${i}`} aria-hidden className="px-1 text-muted-foreground">
+              <span
+                key={`gap-${i}`}
+                aria-hidden
+                className="px-1 text-muted-foreground max-sm:hidden"
+              >
                 …
               </span>
             ) : (
@@ -80,18 +94,22 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
                 key={n}
                 variant={n === page.page ? "outline" : "ghost"}
                 size="icon"
-                aria-label={`Strona ${n}`}
+                aria-label={t("page", { n })}
                 aria-current={n === page.page ? "page" : undefined}
+                className={n === page.page ? undefined : "max-sm:hidden"}
                 onClick={() => goTo(n)}
               >
                 {n}
               </Button>
             ),
           )}
+          <span className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-hidden>
+            {page.page} / {page.pageCount}
+          </span>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Następna strona"
+            aria-label={t("next")}
             disabled={page.page >= page.pageCount}
             onClick={() => goTo(page.page + 1)}
           >

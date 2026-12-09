@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { InstrumentIcon } from "@/components/common/instrument-icon";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatInteger, formatPrice, formatQuantity, pluralPl } from "@/lib/format";
+import { useFormat } from "@/i18n/hooks";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
 import { StatusBadge } from "./status-badge";
 
@@ -48,6 +50,8 @@ export function CycleDialog({ cycle, open, onOpenChange }: CycleDialogProps) {
 }
 
 function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
+  const t = useTranslations("cycle");
+  const { formatDate, formatPrice, formatQuantity } = useFormat();
   const { metrics } = cycle;
   const transactions = cycle.transactions.toSorted(
     (a, b) => a.openedAt.getTime() - b.openedAt.getTime(),
@@ -60,37 +64,40 @@ function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
     <>
       <DialogHeader className="pr-8">
         <DialogTitle className="flex flex-wrap items-center gap-2 text-base">
+          <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
           {cycle.ticker}
           <StatusBadge status={cycle.status} />
           {cycle.cycleCount > 1 && (
             <Badge variant="outline">
-              cykl {cycle.cycleIndex} z {cycle.cycleCount}
+              {t("cycleOf", { n: cycle.cycleIndex, total: cycle.cycleCount })}
             </Badge>
           )}
         </DialogTitle>
         <DialogDescription>
-          {cycle.instrumentName} · {formatDate(cycle.openedAt)} –{" "}
-          {cycle.closedAt ? formatDate(cycle.closedAt) : "teraz"} ·{" "}
-          {formatInteger(metrics.transactionCount)}{" "}
-          {pluralPl(metrics.transactionCount, "transakcja", "transakcje", "transakcji")} · konto{" "}
-          {cycle.accountProduct}
+          {t("description", {
+            name: cycle.instrumentName,
+            from: formatDate(cycle.openedAt),
+            to: cycle.closedAt ? formatDate(cycle.closedAt) : t("now"),
+            count: metrics.transactionCount,
+            account: cycle.accountProduct,
+          })}
         </DialogDescription>
       </DialogHeader>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <Stat label="Zainwestowano">
+        <Stat label={t("invested")}>
           <Money value={metrics.invested} />
         </Stat>
-        <Stat label="Wartość">
+        <Stat label={t("value")}>
           <Money value={metrics.value} />
         </Stat>
-        <Stat label="Dywidendy">
+        <Stat label={t("dividends")}>
           <Money value={metrics.dividends} />
         </Stat>
-        <Stat label="Prowizje i opłaty">
+        <Stat label={t("fees")}>
           <Money value={metrics.fees} />
         </Stat>
-        <Stat label="Zysk / strata">
+        <Stat label={t("profit")}>
           <div className="flex flex-col">
             <Money value={metrics.profit} signed />
             <Percent value={metrics.profitPercent} />
@@ -100,58 +107,59 @@ function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
 
       <section aria-labelledby="transactions-heading" className="space-y-2">
         <h3 id="transactions-heading" className="text-sm font-medium">
-          Transakcje
+          {t("transactions")}
         </h3>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-right">Wolumen</TableHead>
-              <TableHead>Kupno i cena</TableHead>
-              <TableHead>Sprzedaż i cena</TableHead>
-              <TableHead className="text-right">Zakup</TableHead>
-              <TableHead className="text-right">Wartość</TableHead>
-              <TableHead className="text-right">Wynik</TableHead>
+              <TableHead className="text-right">{t("volume")}</TableHead>
+              <TableHead>{t("buyAndPrice")}</TableHead>
+              <TableHead>{t("sellAndPrice")}</TableHead>
+              <TableHead className="text-right">{t("purchase")}</TableHead>
+              <TableHead className="text-right">{t("value")}</TableHead>
+              <TableHead className="text-right">{t("result")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.map((t) => (
-              <TableRow key={t.positionId}>
+            {transactions.map((tx, index) => (
+              // A partially closed position yields several transactions with the same position ID.
+              <TableRow key={`${tx.positionId}:${tx.closedAt?.getTime() ?? "open"}:${index}`}>
                 <TableCell className="text-right tabular-nums">
-                  {formatQuantity(t.volume)}
+                  {formatQuantity(tx.volume)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  <div>{formatDate(t.openedAt)}</div>
+                  <div>{formatDate(tx.openedAt)}</div>
                   <div className="text-xs text-muted-foreground">
-                    {formatPrice(t.openPrice, cycle.currency)}
+                    {formatPrice(tx.openPrice, cycle.currency)}
                   </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  {t.closedAt ? (
+                  {tx.closedAt ? (
                     <>
-                      <div>{formatDate(t.closedAt)}</div>
+                      <div>{formatDate(tx.closedAt)}</div>
                       <div className="text-xs text-muted-foreground">
-                        {formatPrice(t.closePrice, cycle.currency)}
+                        {formatPrice(tx.closePrice, cycle.currency)}
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="text-muted-foreground">otwarta</div>
+                      <div className="text-muted-foreground">{t("openPosition")}</div>
                       <div className="text-xs text-muted-foreground">
-                        teraz {formatPrice(t.closePrice, cycle.currency)}
+                        {t("nowPrice", { price: formatPrice(tx.closePrice, cycle.currency) })}
                       </div>
                     </>
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Money value={t.purchaseValue} />
+                  <Money value={tx.purchaseValue} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Money value={t.value} />
+                  <Money value={tx.value} />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex flex-col items-end">
-                    <Money value={t.profit} signed />
-                    <Percent value={t.profitPercent} className="text-xs" />
+                    <Money value={tx.profit} signed />
+                    <Percent value={tx.profitPercent} className="text-xs" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -159,18 +167,15 @@ function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground">
-          {cycle.currency
-            ? `Ceny za jednostkę są w walucie instrumentu (${cycle.currency}). `
-            : "Ceny za jednostkę są w walucie instrumentu. "}
-          Plik XTB nie podaje waluty, więc jest wywnioskowana z symbolu i kursu przeliczenia. Zakup,
-          wartość i wynik są w PLN.
+          {cycle.currency ? t("priceNoteCurrency", { currency: cycle.currency }) : t("priceNote")}{" "}
+          {t("currencyNote")}
         </p>
       </section>
 
       {dividends.length > 0 && (
         <section aria-labelledby="dividends-heading" className="space-y-2">
           <h3 id="dividends-heading" className="text-sm font-medium">
-            Dywidendy
+            {t("dividends")}
           </h3>
           <ul className="divide-y rounded-lg border text-sm">
             {dividends.map((d, i) => (

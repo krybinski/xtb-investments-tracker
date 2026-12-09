@@ -1,0 +1,338 @@
+"use client";
+
+import {
+  CircleCheckIcon,
+  CircleMinusIcon,
+  CircleXIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { Money } from "@/components/common/money";
+import { ImportActions } from "@/components/import/import-actions";
+import {
+  CashOperationsTable,
+  ClosedPositionsTable,
+  OpenPositionsTable,
+} from "@/components/import/preview-tables";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useFormat, useMsg } from "@/i18n/hooks";
+import type { getImportWithAccount } from "@/lib/import/service";
+import type { StagedImport } from "@/lib/import/staged";
+import { msg } from "@/lib/message";
+import type { ParseWarning } from "@/lib/xtb/types";
+
+type ImportData = NonNullable<Awaited<ReturnType<typeof getImportWithAccount>>>;
+
+type ImportPreviewViewProps = {
+  imp: ImportData["import"];
+  account: ImportData["account"];
+  staged: StagedImport | null;
+  stagedBroken: boolean;
+  latestExportedAt: Date | null;
+};
+
+/** Translation keys for the sheet names (the names themselves contain spaces). */
+const SHEET_KEY = {
+  "Closed Positions": "closed",
+  "Cash Operations": "cash",
+  "Open Positions": "open",
+  Plik: "file",
+} as const satisfies Record<ParseWarning["sheet"], string>;
+
+function StatCard({
+  title,
+  value,
+  children,
+}: {
+  title: string;
+  value: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription>{title}</CardDescription>
+        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
+      </CardHeader>
+      <CardContent className="text-sm text-muted-foreground">{children}</CardContent>
+    </Card>
+  );
+}
+
+export function ImportPreviewView({
+  imp,
+  account,
+  staged,
+  stagedBroken,
+  latestExportedAt,
+}: ImportPreviewViewProps) {
+  const t = useTranslations("import.preview");
+  const translate = useMsg();
+  const { formatDate, formatDateTime, formatInteger, formatPln } = useFormat();
+  const { summary } = imp;
+  const { counts } = summary;
+  const pending = imp.status === "pending";
+  const olderThanLatest = latestExportedAt !== null && imp.exportedAt < latestExportedAt;
+  const newRecords = counts.cashNew + counts.closedNew;
+  const nothingNew = newRecords === 0;
+  const failedChecks = summary.checks.filter((c) => !c.ok);
+
+  const confirmLabel = nothingNew
+    ? olderThanLatest
+      ? t("confirm.nothing")
+      : t("confirm.valuationOnly")
+    : t("confirm.import", { count: formatInteger(newRecords) });
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+          <Badge variant={pending ? "default" : "secondary"}>{t(`status.${imp.status}`)}</Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t.rich("meta", {
+            product: account.product,
+            accountNo: account.xtbAccountNo,
+            fileName: imp.fileName,
+            exportedAt: formatDateTime(imp.exportedAt),
+            from: formatDate(imp.dateFrom),
+            to: formatDate(imp.dateTo),
+            strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          })}
+        </p>
+      </div>
+
+      {!pending ? (
+        <Alert>
+          <InfoIcon aria-hidden />
+          <AlertTitle>
+            {imp.status === "confirmed" ? t("decided.confirmed") : t("decided.rejected")}
+            {imp.decidedAt ? ` (${formatDateTime(imp.decidedAt)})` : ""}
+          </AlertTitle>
+          <AlertDescription>
+            {imp.status === "confirmed" && summary.inserted
+              ? t("decided.inserted", {
+                  cash: summary.inserted.cash,
+                  closed: summary.inserted.closed,
+                  open: summary.inserted.open,
+                })
+              : t("decided.nothingAdded")}{" "}
+            <Link
+              href={imp.status === "confirmed" ? "/" : "/import"}
+              className="font-medium underline underline-offset-4"
+            >
+              {imp.status === "confirmed" ? t("decided.toDashboard") : t("decided.uploadAgain")}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {pending ? (
+        <div className="space-y-3">
+          {summary.gap ? (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden />
+              <AlertTitle>{t("gap.title")}</AlertTitle>
+              <AlertDescription>
+                {t("gap.description", {
+                  previous: formatDateTime(new Date(summary.gap.previousDateTo)),
+                  from: formatDateTime(imp.dateFrom),
+                  exportFrom: formatDate(new Date(summary.gap.previousDateTo)),
+                })}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {failedChecks.length > 0 ? (
+            <Alert variant="destructive">
+              <CircleXIcon aria-hidden />
+              <AlertTitle>{t("checksFailed.title")}</AlertTitle>
+              <AlertDescription>{t("checksFailed.description")}</AlertDescription>
+            </Alert>
+          ) : null}
+          {summary.productMismatch ? (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden />
+              <AlertTitle>{t("productMismatch.title")}</AlertTitle>
+              <AlertDescription>
+                {t("productMismatch.description", {
+                  accountNo: account.xtbAccountNo,
+                  stored: summary.productMismatch.stored,
+                  file: summary.productMismatch.file,
+                })}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {summary.duplicateOf ? (
+            <Alert>
+              <InfoIcon aria-hidden />
+              <AlertTitle>{t("duplicate.title")}</AlertTitle>
+              <AlertDescription>
+                {summary.duplicateOf.decidedAt
+                  ? t("duplicate.descriptionAt", {
+                      date: formatDateTime(new Date(summary.duplicateOf.decidedAt)),
+                    })
+                  : t("duplicate.description")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {olderThanLatest ? (
+            <Alert>
+              <InfoIcon aria-hidden />
+              <AlertTitle>{t("older.title")}</AlertTitle>
+              <AlertDescription>
+                {t("older.description", { date: formatDateTime(latestExportedAt) })}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {nothingNew && !summary.duplicateOf ? (
+            <Alert>
+              <InfoIcon aria-hidden />
+              <AlertTitle>{t("nothingNew.title")}</AlertTitle>
+              <AlertDescription>
+                {olderThanLatest
+                  ? t("nothingNew.description")
+                  : t("nothingNew.descriptionValuation")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {stagedBroken ? (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden />
+              <AlertTitle>{t("broken.title")}</AlertTitle>
+              <AlertDescription>{t("broken.description")}</AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard title={t("stats.cashTitle")} value={formatInteger(counts.cashNew)}>
+          {t("stats.known", {
+            total: formatInteger(counts.cashNew + counts.cashKnown),
+            known: counts.cashKnown,
+          })}
+        </StatCard>
+        <StatCard title={t("stats.closedTitle")} value={formatInteger(counts.closedNew)}>
+          {t("stats.known", {
+            total: formatInteger(counts.closedNew + counts.closedKnown),
+            known: counts.closedKnown,
+          })}
+        </StatCard>
+        <StatCard title={t("stats.openTitle")} value={formatInteger(counts.openPositions)}>
+          {t.rich("stats.open", {
+            value: formatPln(imp.openValue),
+            profit: () => <Money value={imp.openProfit} signed />,
+          })}
+        </StatCard>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("checks.title")}</CardTitle>
+          <CardDescription>{t("checks.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2 text-sm">
+            {summary.checks.map((check) => (
+              <li key={check.id} className="flex items-start gap-2">
+                {check.expected === null ? (
+                  <CircleMinusIcon
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden
+                  />
+                ) : check.ok ? (
+                  <CircleCheckIcon
+                    className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden
+                  />
+                ) : (
+                  <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+                )}
+                <span>
+                  {translate(msg(`checks.${check.id}`))}
+                  <span className="block text-muted-foreground">
+                    {check.expected === null
+                      ? t("checks.skipped")
+                      : check.ok
+                        ? t("checks.ok", { actual: formatPln(check.actual) })
+                        : t("checks.mismatch", {
+                            actual: formatPln(check.actual),
+                            expected: formatPln(check.expected),
+                          })}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {summary.warnings.length > 0 ? (
+        <details className="rounded-lg border p-4 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("warnings", { count: formatInteger(summary.warnings.length) })}
+          </summary>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-muted-foreground">
+            {summary.warnings.map((w, i) => (
+              <li key={i}>
+                {t(`sheets.${SHEET_KEY[w.sheet]}`)}
+                {w.row ? t("warningRow", { row: w.row }) : ""}:{" "}
+                {w.legacyMessage ?? translate(msg(`warnings.${w.code}`, w.values))}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {staged ? (
+        <Tabs defaultValue="cash">
+          <TabsList className="h-auto w-full flex-col sm:w-fit sm:flex-row">
+            <TabsTrigger value="cash">
+              {t("tabs.cash", { count: formatInteger(staged.cashOperations.length) })}
+            </TabsTrigger>
+            <TabsTrigger value="closed">
+              {t("tabs.closed", { count: formatInteger(staged.closedPositions.length) })}
+            </TabsTrigger>
+            <TabsTrigger value="open">
+              {t("tabs.open", { count: formatInteger(staged.openPositions.length) })}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="cash">
+            <CashOperationsTable rows={staged.cashOperations} />
+          </TabsContent>
+          <TabsContent value="closed">
+            <ClosedPositionsTable rows={staged.closedPositions} />
+          </TabsContent>
+          <TabsContent value="open" className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              {olderThanLatest ? t("openSnapshotOlder") : t("openSnapshot")}
+            </p>
+            <OpenPositionsTable rows={staged.openPositions} />
+          </TabsContent>
+        </Tabs>
+      ) : null}
+
+      {pending && !stagedBroken ? (
+        <ImportActions
+          importId={imp.id}
+          confirmLabel={confirmLabel}
+          confirmDisabled={nothingNew && olderThanLatest}
+        />
+      ) : null}
+      {pending && stagedBroken ? (
+        <div className="flex justify-end">
+          <Link href="/import" className={buttonVariants({ variant: "outline" })}>
+            {t("backToImport")}
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}

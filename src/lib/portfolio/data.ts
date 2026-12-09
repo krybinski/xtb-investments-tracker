@@ -1,15 +1,19 @@
 import "server-only";
 import { Decimal } from "decimal.js";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { TIME_ZONE } from "@/i18n/config";
 import { db } from "@/lib/db/client";
 import { accounts, cashOperations, closedPositions, imports, openPositions } from "@/lib/db/schema";
 import type { CashOperationKind } from "@/lib/xtb/types";
 import type { PortfolioInput, PositionInput } from "./types";
 
+const kindIn = (...kinds: CashOperationKind[]) =>
+  sql`${cashOperations.kind} in (${sql.raw(kinds.map((k) => `'${k}'`).join(", "))})`;
+
 /**
- * Wczytuje z bazy wszystko, czego potrzebuje `buildPortfolio`. Uwzględnia tylko zatwierdzone importy.
- * Pozycje otwarte pochodzą wyłącznie z NAJNOWSZEGO zrzutu każdego konta (wg `exported_at`), więc starsze zrzuty
- * nie dublują pozycji, a wgranie starszego pliku nie cofa stanu.
+ * Loads from the database everything `buildPortfolio` needs. Only approved imports count.
+ * Open positions come solely from the LATEST snapshot of each account (by `exported_at`), so older snapshots
+ * do not duplicate positions, and uploading an older file does not roll the state back.
  */
 export async function loadPortfolioInput(): Promise<PortfolioInput> {
   const latest = await db
@@ -26,12 +30,16 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
     .where(eq(imports.status, "confirmed"))
     .orderBy(imports.accountId, desc(imports.exportedAt), desc(imports.createdAt));
 
-  if (latest.length === 0) return { accounts: [], sums: [], events: [], positions: [] };
+  if (latest.length === 0)
+    return { accounts: [], sums: [], cashDaily: [], events: [], flows: [], positions: [] };
 
   const accountIds = latest.map((l) => l.accountId);
   const productById = new Map(latest.map((l) => [l.accountId, l.product]));
 
-  const [sums, events, closed, open] = await Promise.all([
+  // Literals are inlined (not parameters), so Postgres sees the same expression in SELECT and GROUP BY.
+  const day = sql<string>`to_char(${cashOperations.occurredAt} at time zone ${sql.raw(`'${TIME_ZONE}'`)}, 'YYYY-MM-DD')`;
+
+  const [sums, cashDaily, events, flows, closed, open] = await Promise.all([
     db
       .select({
         accountId: cashOperations.accountId,
@@ -41,6 +49,17 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       .from(cashOperations)
       .where(inArray(cashOperations.accountId, accountIds))
       .groupBy(cashOperations.accountId, cashOperations.kind),
+    db
+      .select({
+        accountId: cashOperations.accountId,
+        day,
+        contributions: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn("deposit", "withdrawal")}), 0)`,
+        cash: sql<string>`sum(${cashOperations.amount})`,
+        taxes: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn("tax")}), 0)`,
+      })
+      .from(cashOperations)
+      .where(inArray(cashOperations.accountId, accountIds))
+      .groupBy(cashOperations.accountId, day),
     db
       .select({
         accountId: cashOperations.accountId,
@@ -54,6 +73,19 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
         and(
           inArray(cashOperations.accountId, accountIds),
           inArray(cashOperations.kind, ["dividend", "fee"]),
+        ),
+      ),
+    db
+      .select({
+        accountId: cashOperations.accountId,
+        occurredAt: cashOperations.occurredAt,
+        amount: cashOperations.amount,
+      })
+      .from(cashOperations)
+      .where(
+        and(
+          inArray(cashOperations.accountId, accountIds),
+          inArray(cashOperations.kind, ["deposit", "withdrawal"]),
         ),
       ),
     db.select().from(closedPositions).where(inArray(closedPositions.accountId, accountIds)),
@@ -83,7 +115,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       closePrice: r.closePrice,
       purchaseValue: r.purchaseValue,
       value: r.saleValue,
-      // Koszty (np. prowizje) wynikają z różnicy między wynikiem netto a (sprzedaż − zakup).
+      // Costs (e.g. commissions) follow from the difference between the net result and (sale − purchase).
       costs: new Decimal(r.profitLoss)
         .minus(new Decimal(r.saleValue).minus(r.purchaseValue))
         .toFixed(2),
@@ -114,7 +146,9 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       exportedAt: l.exportedAt,
       openValue: l.openValue,
     })),
+    cashDaily,
     sums: sums.map((s) => ({ ...s, kind: s.kind as CashOperationKind })),
+    flows,
     events: events.map((e) => ({ ...e, kind: e.kind as "dividend" | "fee" })),
     positions,
   };

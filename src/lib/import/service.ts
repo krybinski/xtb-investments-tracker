@@ -12,19 +12,20 @@ import {
 } from "@/lib/db/schema";
 import { partitionByKnownKeys } from "@/lib/xtb/dedup";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
+import { type Msg, msg } from "@/lib/message";
 import { chunk } from "./chunk";
 import { parseStaged, type StagedImport } from "./staged";
 import type { ImportSummary } from "./types";
 
-// Rozmiar paczek: tabele mają ~12-19 kolumn, więc 500 wierszy daje < 10 tys. parametrów.
+// Batch size: tables have ~12-19 columns, so 500 rows give < 10k parameters.
 const INSERT_BATCH = 500;
 const LOOKUP_BATCH = 2000;
 
 export type ConfirmResult =
   | { ok: true; inserted: { cash: number; closed: number; open: number } }
-  | { ok: false; error: string };
+  | { ok: false; error: Msg };
 
-// ---- Tworzenie importu oczekującego -------------------------------------------------------------
+// ---- Creating a pending import -------------------------------------------------------------
 
 async function findKnownCashIds(accountId: number, ids: readonly string[]): Promise<Set<string>> {
   const known = new Set<string>();
@@ -70,8 +71,8 @@ async function findOrCreateAccount(parsed: ParsedXtbFile): Promise<Account> {
 }
 
 /**
- * Zapisuje import ze statusem `pending`. W `staged` trafiają tylko NOWE rekordy (operacje i zamknięcia,
- * których nie ma jeszcze w bazie) oraz pełny zrzut pozycji otwartych. Istniejących danych nie dotykamy.
+ * Saves the import with status `pending`. `staged` gets only NEW records (operations and closings
+ * that are not yet in the database) and the full snapshot of open positions. We do not touch existing data.
  */
 export async function createPendingImport(
   parsed: ParsedXtbFile,
@@ -149,24 +150,21 @@ export async function createPendingImport(
   return created.id;
 }
 
-// ---- Zatwierdzanie i odrzucanie ---------------------------------------------------------------
+// ---- Approving and rejecting ---------------------------------------------------------------
 
 /**
- * Zatwierdza import w jednej transakcji. Wiersz importu jest blokowany (`FOR UPDATE`), a rekordy
- * trafiają do bazy przez `ON CONFLICT DO NOTHING`, więc podwójne kliknięcie ani wyścig nie zdublują danych,
- * a istniejące rekordy nigdy nie są zmieniane.
+ * Approves the import in a single transaction. The import row is locked (`FOR UPDATE`) and records
+ * reach the database through `ON CONFLICT DO NOTHING`, so a double click or a race will not duplicate data,
+ * and existing records are never changed.
  */
 export async function confirmPendingImport(importId: string): Promise<ConfirmResult> {
   return db.transaction(async (tx): Promise<ConfirmResult> => {
     const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
-    if (!row) return { ok: false, error: "Nie znaleziono importu." };
+    if (!row) return { ok: false, error: msg("importNotFound") };
     if (row.status !== "pending") {
       return {
         ok: false,
-        error:
-          row.status === "confirmed"
-            ? "Ten import został już zatwierdzony."
-            : "Ten import został odrzucony.",
+        error: msg(row.status === "confirmed" ? "importAlreadyApproved" : "importWasRejected"),
       };
     }
 
@@ -174,7 +172,7 @@ export async function confirmPendingImport(importId: string): Promise<ConfirmRes
     try {
       staged = parseStaged(row.staged);
     } catch {
-      return { ok: false, error: "Dane importu są uszkodzone. Wgraj plik ponownie." };
+      return { ok: false, error: msg("importCorrupted") };
     }
 
     const base = { accountId: row.accountId, importId: row.id };
@@ -214,20 +212,16 @@ export async function confirmPendingImport(importId: string): Promise<ConfirmRes
   });
 }
 
-export async function rejectPendingImport(
-  importId: string,
-): Promise<{ ok: boolean; error?: string }> {
+export async function rejectPendingImport(importId: string): Promise<{ ok: boolean; error?: Msg }> {
   const rejected = await db
     .update(imports)
     .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
     .where(and(eq(imports.id, importId), eq(imports.status, "pending")))
     .returning({ id: imports.id });
-  return rejected.length > 0
-    ? { ok: true }
-    : { ok: false, error: "Ten import został już rozpatrzony albo nie istnieje." };
+  return rejected.length > 0 ? { ok: true } : { ok: false, error: msg("importAlreadyDecided") };
 }
 
-// ---- Odczyt na potrzeby UI -----------------------------------------------------------------
+// ---- Reading for the UI -----------------------------------------------------------------
 
 export async function getImportWithAccount(
   importId: string,
@@ -240,7 +234,7 @@ export async function getImportWithAccount(
   return row ?? null;
 }
 
-/** `exported_at` najnowszego zatwierdzonego importu konta (to z niego pochodzi aktualna wycena). */
+/** `exported_at` of an account's latest approved import (the current valuation comes from it). */
 export async function getLatestConfirmedExportedAt(accountId: number): Promise<Date | null> {
   const [row] = await db
     .select({ exportedAt: max(imports.exportedAt) })
@@ -256,7 +250,7 @@ export type LastImport = {
   exportedAt: Date;
 };
 
-/** Dla każdego konta: do kiedy sięgają zatwierdzone dane. Pomaga wybrać początek kolejnego eksportu. */
+/** For each account: how far the approved data reaches. Helps choose the start of the next export. */
 export async function getLastImports(): Promise<LastImport[]> {
   const rows = await db
     .select({

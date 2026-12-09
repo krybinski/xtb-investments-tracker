@@ -1,15 +1,15 @@
-// Typy domenowe parsera XTB. Kwoty i wolumeny są tekstem (jak `numeric` w Postgresie),
-// żeby uniknąć błędów zmiennoprzecinkowych. Daty są w UTC.
+// Domain types of the XTB parser. Amounts and volumes are text (like `numeric` in Postgres)
+// to avoid floating-point errors. Dates are in UTC.
 
 export const CASH_OPERATION_KINDS = [
-  "deposit", // wpłata z zewnątrz oraz przelewy między własnymi kontami
+  "deposit", // an external deposit and transfers between own accounts
   "withdrawal",
   "stock_purchase",
   "stock_sell",
   "dividend",
   "interest",
   "fee",
-  "tax", // zapisywane, ale ukrywane w UI (IKE/IKZE)
+  "tax", // saved but hidden in the UI (IKE/IKZE)
   "other",
 ] as const;
 
@@ -30,7 +30,7 @@ export type NewCashOperation = {
 
 export type NewClosedPosition = {
   positionId: string;
-  /** Patrz `assignClosedDedupKeys` w dedup.ts. */
+  /** See `assignClosedDedupKeys` in dedup.ts. */
   dedupKey: string;
   ticker: string;
   instrumentName: string;
@@ -54,7 +54,7 @@ export type NewOpenPosition = {
   instrumentName: string;
   category: string;
   volume: string;
-  /** Aktualna wartość w PLN. Koszt zakupu = value - netProfit. */
+  /** Current value in PLN. Purchase cost = value - netProfit. */
   value: string;
   netProfit: string;
   openPrice: string;
@@ -64,16 +64,20 @@ export type NewOpenPosition = {
 
 export type ParseWarning = {
   sheet: "Closed Positions" | "Cash Operations" | "Open Positions" | "Plik";
-  /** Numer wiersza w arkuszu, jeśli ostrzeżenie dotyczy konkretnego wiersza. */
+  /** Row number in the sheet, if the warning concerns a specific row. */
   row?: number;
-  message: string;
+  /** Key under `serverMessages.warnings`; the client translates it with `values`. */
+  code: string;
+  values?: Record<string, string | number>;
+  /** Text of a warning stored before warnings became translatable (already Polish). Display as is. */
+  legacyMessage?: string;
 };
 
-/** Porównanie sumy policzonej z wierszy z wartością podaną przez XTB w pliku. */
+/** Comparison of the sum computed from rows with the value XTB gives in the file. */
 export type IntegrityCheck = {
+  /** Also the translation key under `serverMessages.checks`. */
   id: "cash-total" | "closed-total" | "open-value" | "open-profit";
-  label: string;
-  /** Wartość z pliku. `null`, gdy plik jej nie zawiera (kontrola pominięta). */
+  /** Value from the file. `null` when the file lacks it (check skipped). */
   expected: string | null;
   actual: string;
   ok: boolean;
@@ -82,15 +86,15 @@ export type IntegrityCheck = {
 export type ParsedXtbFile = {
   fileName: string;
   accountNo: string;
-  /** Wartość kolumny Product: "IKE", "IKZE" albo "My Trades". */
+  /** Value of the Product column: "IKE", "IKZE" or "My Trades". */
   product: string;
   dateFrom: Date;
   dateTo: Date;
-  /** Chwila, na którą są wyceny pozycji otwartych ("Data as of report generated"). */
+  /** The moment open positions are valued at ("Data as of report generated"). */
   exportedAt: Date;
   openValue: string;
   openProfit: string;
-  /** Wiersze sum z pliku (Total i Profit/loss), do zapisania w `imports.file_totals`. */
+  /** Total rows from the file (Total and Profit/loss), to be saved in `imports.file_totals`. */
   totals: { cashTotal: string | null; closedTotal: string | null };
   cashOperations: NewCashOperation[];
   closedPositions: NewClosedPosition[];
