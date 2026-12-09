@@ -47,6 +47,8 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
     q: first(params.q),
     page: first(params.page),
     size: first(params.size),
+    sort: first(params.sort),
+    dir: first(params.dir),
   };
   const portfolio = await getPortfolio();
 

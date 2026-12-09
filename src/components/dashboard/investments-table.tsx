@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatInteger, formatMonth, pluralPl } from "@/lib/format";
+import type { SortDirection, SortKey } from "@/lib/portfolio/query";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
 import { cn } from "@/lib/utils";
 import { CycleDialog } from "./cycle-dialog";
@@ -26,12 +28,45 @@ type InvestmentsTableProps = {
   /** Przy widoku wszystkich kont wiersz dostaje badge z nazwą konta. */
   showAccount: boolean;
   isPending: boolean;
+  /** `null` oznacza kolejność domyślną. */
+  sort: SortKey | null;
+  sortDir: SortDirection;
+  onSort: (sort: SortKey | null, dir: SortDirection) => void;
 };
 
-export function InvestmentsTable({ rows, showAccount, isPending }: InvestmentsTableProps) {
+/** Kolejne kliknięcia w nagłówek: rosnąco, malejąco, powrót do kolejności domyślnej. */
+function nextSort(
+  key: SortKey,
+  sort: SortKey | null,
+  dir: SortDirection,
+): [SortKey | null, SortDirection] {
+  if (sort !== key) return [key, "asc"];
+  return dir === "asc" ? [key, "desc"] : [null, "asc"];
+}
+
+export function InvestmentsTable({
+  rows,
+  showAccount,
+  isPending,
+  sort,
+  sortDir,
+  onSort,
+}: InvestmentsTableProps) {
   // Trzymamy cały cykl (a nie samo id), żeby treść modala nie znikała w trakcie animacji zamykania.
   const [selected, setSelected] = useState<InvestmentCycle | null>(null);
   const [open, setOpen] = useState(false);
+
+  const header = (key: SortKey, label: React.ReactNode, right = false, hint?: React.ReactNode) => (
+    <SortableHead
+      sortKey={key}
+      active={sort === key ? sortDir : null}
+      right={right}
+      hint={hint}
+      onSort={() => onSort(...nextSort(key, sort, sortDir))}
+    >
+      {label}
+    </SortableHead>
+  );
 
   const show = (cycle: InvestmentCycle) => {
     setSelected(cycle);
@@ -50,33 +85,35 @@ export function InvestmentsTable({ rows, showAccount, isPending }: InvestmentsTa
           </TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead>Instrument</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">
+              {header("instrument", "Instrument")}
+              {header("status", "Status")}
+              {header(
+                "count",
                 <abbr title="Liczba zsumowanych transakcji" className="no-underline">
                   Tr.
-                </abbr>
-              </TableHead>
-              <TableHead>Okres</TableHead>
-              <TableHead className="text-right">
-                <span className="inline-flex items-center justify-end gap-1">
-                  Zainwestowano
-                  <InfoHint label="Jak liczona jest kwota zainwestowana">
-                    <span>Koszt zakupu wszystkich transakcji cyklu, w PLN.</span>
-                  </InfoHint>
-                </span>
-              </TableHead>
-              <TableHead className="text-right">Wartość</TableHead>
-              <TableHead className="text-right">Dywidendy</TableHead>
-              <TableHead className="text-right">
-                <span className="inline-flex items-center justify-end gap-1">
-                  Zysk / strata
-                  <InfoHint label="Jak liczony jest zysk lub strata">
-                    <span>Wartość − zainwestowano + dywidendy + prowizje i opłaty.</span>
-                  </InfoHint>
-                </span>
-              </TableHead>
-              <TableHead className="text-right">%</TableHead>
+                </abbr>,
+                true,
+              )}
+              {header("period", "Okres")}
+              {header(
+                "invested",
+                "Zainwestowano",
+                true,
+                <InfoHint label="Jak liczona jest kwota zainwestowana">
+                  <span>Koszt zakupu wszystkich transakcji cyklu, w PLN.</span>
+                </InfoHint>,
+              )}
+              {header("value", "Wartość", true)}
+              {header("dividends", "Dywidendy", true)}
+              {header(
+                "profit",
+                "Zysk / strata",
+                true,
+                <InfoHint label="Jak liczony jest zysk lub strata">
+                  <span>Wartość − zainwestowano + dywidendy + prowizje i opłaty.</span>
+                </InfoHint>,
+              )}
+              {header("profitPercent", "%", true)}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,6 +125,46 @@ export function InvestmentsTable({ rows, showAccount, isPending }: InvestmentsTa
       </div>
       <CycleDialog cycle={selected} open={open} onOpenChange={setOpen} />
     </>
+  );
+}
+
+function SortableHead({
+  sortKey,
+  active,
+  right,
+  hint,
+  onSort,
+  children,
+}: {
+  sortKey: SortKey;
+  active: SortDirection | null;
+  right: boolean;
+  hint?: React.ReactNode;
+  onSort: () => void;
+  children: React.ReactNode;
+}) {
+  const Icon = active === "asc" ? ArrowUpIcon : active === "desc" ? ArrowDownIcon : ArrowUpDownIcon;
+  return (
+    <TableHead
+      className={right ? "text-right" : undefined}
+      aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
+      data-sort-key={sortKey}
+    >
+      <span className={cn("inline-flex items-center gap-1", right && "justify-end")}>
+        <button
+          type="button"
+          onClick={onSort}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {children}
+          <Icon
+            className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/50")}
+            aria-hidden
+          />
+        </button>
+        {hint}
+      </span>
+    </TableHead>
   );
 }
 

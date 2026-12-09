@@ -11,14 +11,13 @@
 
 ## Dane i wycena
 
-- Ceny na żywo z zewnętrznego API (np. Stooq), w tym mapowanie tickerów XTB i cache cen.
+- Ceny na żywo dla otwartch pozycji z zewnętrznego API (np. Stooq), w tym mapowanie tickerów XTB i cache cen.
 - Bieżąca wartość otwartych pozycji (live): cykliczne odświeżanie wyceny, żeby było widać, czy pozycja rośnie, czy spada (zmiana od ostatniego odczytu i od zakupu, kolor zielony/czerwony, strzałka w górę/w dół). Korzysta z tego samego źródła cen i mapowania tickerów co pozycja wyżej.
 - Historia importów (`/imports`) z możliwością podglądu i usuwania porzuconych importów `pending`.
 - Wykrywanie dziur między wcześniejszymi zakresami importów. Dziś ostrzegamy tylko o luce za końcem ostatniego importu.
 - Łączenie podglądu kilku plików (IKE, IKZE i konto główne) w jeden import z jednym zatwierdzeniem.
 - Automatyczne czyszczenie importów `pending` starszych niż N dni.
 - Edycja etykiet kont (IKE / IKZE) i pełnych nazw instrumentów.
-- Obsługa kont w innych walutach (przeliczanie po kursach NBP).
 
 ## IKE / IKZE
 
@@ -41,12 +40,8 @@
 - Struktura portfela (udział instrumentów i klas aktywów).
 - Ranking najlepszych i najgorszych inwestycji, wynik roczny.
 - Stopa zwrotu ważona czasem i pieniądzem (TWR / XIRR).
-- Eksport widoku do CSV.
 
 ## UX
 
-- Sortowanie po dowolnej kolumnie tabeli.
-- Sortowanie po zyskowności (najbardziej zyskowne na górze lub najmniej zyskowne na górze, rosnąco i malejąco), osobno po zysku kwotowym i po zysku procentowym.
-- Zapamiętywanie ostatnich ustawień tabeli w localStorage.
 - Instalacja jako PWA.
 - Ikony instrumentów w tabeli i na liście pozycji, tak jak w XTB (np. logo spółki dla akcji, osobna ikona dla ETF-ów, flaga kraju/giełdy). Źródło: statyczne logotypy po tickerze lub domenie spółki, z ikoną zastępczą według typu instrumentu (akcja / ETF / inne), gdy logo brakuje.
