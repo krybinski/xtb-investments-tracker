@@ -3,7 +3,8 @@
     "label": "Main navigation",
     "dashboard": "Dashboard",
     "import": "Import",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "investments": "Investments"
   },
   "header": {
     "toggleTheme": "Toggle light/dark theme"
@@ -46,7 +47,8 @@
     "asOf": "As of {date} (date of the latest export)",
     "emptyTitle": "You have no data yet",
     "emptyText": "Upload a file exported from the XTB platform to see your deposits, portfolio value, and profit and loss.",
-    "emptyCta": "Upload an XTB file"
+    "emptyCta": "Upload an XTB file",
+    "allInvestments": "All investments"
   },
   "account": {
     "label": "Account",
@@ -351,5 +353,18 @@
     "fees": "Fees",
     "total": "Total",
     "unrealized": "Open positions (unrealized)"
+  },
+  "structure": {
+    "title": "Portfolio structure",
+    "classesTitle": "Asset classes",
+    "instrumentsTitle": "Share of instruments",
+    "classes": {
+      "stock": "Stocks",
+      "etf": "ETFs and ETCs",
+      "other": "Other",
+      "cash": "Cash"
+    },
+    "others": "Other instruments ({count})",
+    "note": "Shares of the portfolio value (open positions at their current valuation, and cash)."
   }
 }

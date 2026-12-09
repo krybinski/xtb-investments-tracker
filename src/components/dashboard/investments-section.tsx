@@ -23,12 +23,9 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
   const filtered = params.q !== "" || params.status !== "all";
 
   return (
-    <section aria-labelledby="investments-heading" className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="investments-heading" className="text-lg font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        {params.sort !== null && (
+    <section aria-label={t("title")} className="space-y-3">
+      {params.sort !== null && (
+        <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -37,8 +34,8 @@ export function InvestmentsSection({ page, showAccount }: InvestmentsSectionProp
             <ArrowUpDownIcon aria-hidden data-icon="inline-start" />
             {t("resetSort")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <InvestmentsToolbar counts={page.counts} />
       {page.total === 0 ? (
         <Card>

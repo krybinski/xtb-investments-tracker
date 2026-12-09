@@ -32,4 +32,3 @@
      - a consistency check: the value computed for the export day should be close to `equity` from the file.
        Recommendation: start with variants 1 and 2 (they do not depend on an external source), and add 3 together with the live prices from the “Data and valuation” section, because both use the same source and ticker mapping.
 - Charts for each account separately (e.g. value, deposits and result over time), with the option to switch between accounts like in the account switcher on the dashboard.
-- Portfolio structure (share of instruments and asset classes).

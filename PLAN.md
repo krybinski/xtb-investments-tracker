@@ -86,7 +86,8 @@ Server Actions ──────────► Server Components ── read �
 src/
   app/
     layout.tsx                 # header, navigation, ThemeProvider, Toaster
-    page.tsx                   # Dashboard: KPIs + investments table
+    page.tsx                   # Dashboard: KPIs, results, portfolio structure
+    investments/page.tsx       # Investments list (search, filters, sorting, pagination)
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
   actions/
@@ -280,6 +281,8 @@ Guarantee from the requirements: existing records are never updated or deleted. 
 | As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated)                                                                                                                                                                                      |
 
 **Results section** (`portfolio/performance.ts`, under the KPIs, follows the account switcher): a ranking of the 5 best and 5 worst investment cycles by profit (PLN), and the result by calendar year (Europe/Warsaw): a transaction counts in the year it was closed (commissions included), a dividend or cash fee in the year it was booked. Positions still open are shown separately as unrealized, and the yearly results plus the unrealized part add up to the sum of all cycle profits.
+
+**Portfolio structure** (`portfolio/structure.ts`, below the results): the open positions at their current value, grouped by instrument (aggregated over accounts; the 10 largest, the rest as “others”) and by asset class (stocks, ETFs and ETCs, other, cash). Shares are of the portfolio value (open positions plus positive cash). Follows the account switcher.
 
 Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice. With a single-account filter you see the net deposits to that account.
 
@@ -522,7 +525,7 @@ Verification:
 
 - KPIs, account switcher, toolbar (search with a 750 ms debounce and the status filter), table, pagination with a page-size selector, details modal, empty and loading states.
 
-**Stage 6 status: done.** The dashboard (`src/app/page.tsx` and `src/components/dashboard/`):
+**Stage 6 status: done.** The dashboard (`src/app/page.tsx`, the investments table later moved to its own page `src/app/investments/page.tsx`, and `src/components/dashboard/`):
 
 - The page is a thin shell: a header and `Suspense` with a skeleton, and inside a server component that first reads `searchParams`, then calls `getPortfolio()` and `queryInvestments()`. Only the current page's rows (with their transactions, so the modal makes no extra queries) reach the client.
 - The table state (`account`, `status`, `q`, `page`, `size`, and later `sort` and `dir`) lives in the URL via `nuqs` (`shallow: false`, so every change renders the page on the server, and `useTransition` dims the table). `NuqsAdapter` is in `layout.tsx`. Purely default parameters do not reach the URL.
@@ -532,7 +535,7 @@ Verification:
 Deviations and findings:
 
 - For each transaction the modal shows the buy and sell price per unit (for an open position the current price) in the instrument's currency. The XTB file **does not give the currency**, so `src/lib/portfolio/currency.ts` infers it from the symbol's suffix (`.US` USD, `.PL` PLN, `.DE` and other euro-area exchanges EUR, etc.), and for London (`.UK`) from the PLN-per-price-unit rate (`purchase cost / (volume × price)`: below 0.2 it is GBX, from 4.5 GBP, otherwise USD). It is a heuristic, so the modal notes that the currency is inferred. When the exchange cannot be recognized, the price has no currency. We do not store the “Open/Close Conversion Rate” columns from the file, because it would require a schema change and backfilling already imported records.
-- The account switcher is on the dashboard, not in the app header, because it needs the list of accounts from the database, while the header is static. The main account (pass-through, no investments of its own) is not on the list, but it always counts toward the “All accounts” view.
+- The account switcher is in the app header (before the language switcher) on the dashboard and investments pages. The header is static, so the list of accounts is loaded by a server component inside its own `Suspense` (`header-account-switcher.tsx`, after `connection()`), and the chosen account lives in the URL (`?account=`), which the nav links carry between pages. The main account (pass-through, no investments of its own) is not on the list, but it always counts toward the “All accounts” view.
 - An unknown account from the URL works like “All accounts”, and invalid parameters fall back to defaults.
 - The whole row is clickable with the mouse, and for the keyboard (Tab, Enter, Space) there is a button in the first column. This way the `<tr>` element does not need a role.
 - Amounts always have a thousands separator (`useGrouping: "always"`), because `pl-PL` skips it for four-digit numbers by default, which made columns look inconsistent.

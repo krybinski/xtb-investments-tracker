@@ -3,7 +3,8 @@
     "label": "Główna nawigacja",
     "dashboard": "Pulpit",
     "import": "Import",
-    "skipToContent": "Przejdź do treści"
+    "skipToContent": "Przejdź do treści",
+    "investments": "Inwestycje"
   },
   "header": {
     "toggleTheme": "Przełącz motyw jasny/ciemny"
@@ -46,7 +47,8 @@
     "asOf": "Stan na {date} (data ostatniego eksportu)",
     "emptyTitle": "Nie masz jeszcze danych",
     "emptyText": "Wgraj plik wyeksportowany z platformy XTB, aby zobaczyć wpłaty, wartość portfela oraz zysk i stratę swoich inwestycji.",
-    "emptyCta": "Wgraj plik z XTB"
+    "emptyCta": "Wgraj plik z XTB",
+    "allInvestments": "Wszystkie inwestycje"
   },
   "account": {
     "label": "Konto",
@@ -351,5 +353,18 @@
     "fees": "Opłaty",
     "total": "Razem",
     "unrealized": "Pozycje otwarte (niezrealizowane)"
+  },
+  "structure": {
+    "title": "Struktura portfela",
+    "classesTitle": "Klasy aktywów",
+    "instrumentsTitle": "Udział instrumentów",
+    "classes": {
+      "stock": "Akcje",
+      "etf": "ETF i ETC",
+      "other": "Inne",
+      "cash": "Gotówka"
+    },
+    "others": "Pozostałe instrumenty ({count})",
+    "note": "Udziały w wartości portfela (pozycje otwarte według bieżącej wyceny i gotówka)."
   }
 }

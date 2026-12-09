@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Import" };
 
 export default function ImportPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <ImportIntro />
       <Card>
         <CardContent>

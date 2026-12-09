@@ -31,6 +31,11 @@ function createFormatters(locale: Locale) {
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
   });
+  const shareFormat = new Intl.NumberFormat(tag, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const day = { day: "2-digit", month: "2-digit", year: "numeric" } as const;
   const date = new Intl.DateTimeFormat(tag, { timeZone: TIME_ZONE, ...day });
   const month = new Intl.DateTimeFormat(tag, {
@@ -58,6 +63,8 @@ function createFormatters(locale: Locale) {
     /** Percent with a sign (`+23,19%`). The value is in percent (23.19), not a fraction. */
     formatSignedPercent: (value: number) => percentSigned.format(value / 100),
     formatDateTime: (value: Date) => dateTime.format(value),
+    /** Share without a sign (`23,2%`). The value is in percent (23.2), not a fraction. */
+    formatShare: (value: number) => shareFormat.format(value / 100),
   };
 }
 
