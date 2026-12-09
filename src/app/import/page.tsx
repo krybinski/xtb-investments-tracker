@@ -6,6 +6,10 @@ import { LastImports } from "@/components/import/last-imports";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// The root layout renders the page only after the language saved in the browser is known, so on the server this
+// segment is intentionally not rendered and cannot take part in instant-navigation validation.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Import" };
 
 export default function ImportPage() {

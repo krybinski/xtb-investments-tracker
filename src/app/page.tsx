@@ -8,6 +8,10 @@ import { ImportedToast } from "@/components/import/imported-toast";
 import { getPortfolio } from "@/lib/portfolio/get-portfolio";
 import { parseInvestmentsQuery, queryInvestments, type RawQuery } from "@/lib/portfolio/query";
 
+// The root layout renders the page only after the language saved in the browser is known, so on the server this
+// segment is intentionally not rendered and cannot take part in instant-navigation validation.
+export const instant = false;
+
 export default function DashboardPage({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-6">

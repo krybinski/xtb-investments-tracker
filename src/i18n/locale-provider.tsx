@@ -75,7 +75,11 @@ export function useLocaleSetting(): LocaleContextValue {
   return context;
 }
 
-/** Shows `fallback` (a skeleton) until the saved language is known, then the translated `children`. */
+/**
+ * Shows `fallback` (a skeleton) until the saved language is known, then the translated `children`.
+ * The children are not rendered on the server, so they mount on the client with the right language and
+ * never hydrate against Polish server HTML (which caused hydration mismatches).
+ */
 export function LocaleGate({
   fallback,
   children,
