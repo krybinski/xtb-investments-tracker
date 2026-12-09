@@ -45,3 +45,4 @@ next-env.d.ts
 /sample-data/
 package-lock.json
 yarn.lock
+.neon

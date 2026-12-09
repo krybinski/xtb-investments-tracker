@@ -1,9 +1,8 @@
 // Verifies the portfolio logic (cycles, metrics, KPIs, queries). Part 1 runs on synthetic data without a database,
 // part 2 on real files from sample-data/ through a test database (its name must end with "_test").
 //
-//   docker exec xtb-tracker-db psql -U xtb -d postgres -c "create database xtb_tracker_test"
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm db:migrate
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm portfolio:verify
+//   DATABASE_URL=<test database URL> pnpm db:migrate
+//   DATABASE_URL=<test database URL> pnpm portfolio:verify
 import { Decimal } from "decimal.js";
 import { sql } from "drizzle-orm";
 import ExcelJS from "exceljs";

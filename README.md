@@ -15,14 +15,13 @@ Taxes (IKE and IKZE) are never shown and never included in the result. The price
 
 - Node.js 24 (`.nvmrc`): `nvm install && nvm use`
 - pnpm 12 (`corepack enable`). The project blocks installation with npm and yarn.
-- Docker (PostgreSQL in a container)
+- A Neon account (PostgreSQL) and the Neon CLI: `npm i -g neon@latest`
 
 ## Getting started
 
 ```sh
 pnpm install
-cp .env.example .env
-pnpm db:up        # PostgreSQL in Docker (port 5433)
+neon env pull     # writes DATABASE_URL and DATABASE_URL_UNPOOLED to .env (or fill them in by hand, see .env.example)
 pnpm db:migrate   # database schema
 pnpm dev
 ```
@@ -42,8 +41,6 @@ The app runs at http://localhost:3000.
 | `pnpm format`           | oxfmt (writes changes)                                                              |
 | `pnpm format:check`     | oxfmt (check only)                                                                  |
 | `pnpm typecheck`        | generates route types and runs `tsc --noEmit`                                       |
-| `pnpm db:up`            | start the PostgreSQL container (waits for the healthcheck)                          |
-| `pnpm db:down`          | stop the container (data stays in the volume)                                       |
 | `pnpm db:generate`      | new migration from changes in `src/lib/db/schema.ts`                                |
 | `pnpm db:migrate`       | apply migrations                                                                    |
 | `pnpm db:studio`        | Drizzle Studio (database browser)                                                   |
@@ -53,7 +50,7 @@ The app runs at http://localhost:3000.
 
 ## Stack
 
-Next.js 16 (App Router, Server Actions, Cache Components), React 19, TypeScript 7, Tailwind CSS 4, shadcn/ui (`base-nova` style), oxlint and oxfmt, PostgreSQL 19 in Docker with Drizzle ORM.
+Next.js 16 (App Router, Server Actions, Cache Components), React 19, TypeScript 7, Tailwind CSS 4, shadcn/ui (`base-nova` style), oxlint and oxfmt, PostgreSQL on Neon with Drizzle ORM.
 
 ## Local data
 
@@ -65,19 +62,19 @@ The files in `src/components/ui` are generated (`pnpm dlx shadcn@latest add <com
 
 ## Database
 
-The only container is PostgreSQL (`docker-compose.yml`). Data lives in the named volume `xtb-tracker-pgdata`, so it survives `pnpm db:down`. To wipe the database completely: `docker compose down -v`.
+The app runs on Neon Postgres (project linked by `neon init`, config in `neon.ts`, branch pointer in `.neon`). `neon env pull` writes the connection strings to `.env`:
 
-The container listens on `127.0.0.1:5433` instead of 5432 so it does not clash with a local Postgres (e.g. Postgres.app). You can change the port in `.env` (`POSTGRES_PORT` and `DATABASE_URL`).
+- `DATABASE_URL` is the pooled endpoint (PgBouncer, transaction mode). The app uses it, with `prepare: false` in `src/lib/db/client.ts`.
+- `DATABASE_URL_UNPOOLED` is the direct endpoint. `pnpm db:migrate` uses it (see `drizzle.config.ts`). A `DATABASE_URL` passed on the command line still takes priority, which is how the `_test` database below is selected.
 
 ## Verifying the import and the portfolio
 
-`pnpm import:verify` and `pnpm portfolio:verify` write data, so they only run against a database whose name ends with `_test`. Create it in the same container:
+`pnpm import:verify` and `pnpm portfolio:verify` write data, so they only run against a database whose name ends with `_test`. Create such a database (for example a separate Neon database or branch), then point the commands at its direct connection string:
 
 ```sh
-docker exec xtb-tracker-db psql -U xtb -d postgres -c "create database xtb_tracker_test"
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm db:migrate
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm import:verify
-DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm portfolio:verify
+DATABASE_URL=<test database URL> pnpm db:migrate
+DATABASE_URL=<test database URL> pnpm import:verify
+DATABASE_URL=<test database URL> pnpm portfolio:verify
 ```
 
 The scripts use the files in `sample-data/` and clear the test database before every run.

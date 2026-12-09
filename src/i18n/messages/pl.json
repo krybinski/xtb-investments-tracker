@@ -18,7 +18,7 @@
   },
   "errors": {
     "title": "Coś poszło nie tak",
-    "loadFailed": "Nie udało się wczytać strony. Sprawdź, czy baza danych działa (<code>pnpm db:up</code>), i spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać strony. Sprawdź połączenie z bazą danych (<code>DATABASE_URL</code>) i spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
     "globalMessage": "Aplikacja napotkała nieoczekiwany błąd.",
     "notFoundTitle": "Nie znaleziono strony",

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const schema = z.object({
   DATABASE_URL: z
-    .string({ error: "Missing DATABASE_URL. Copy .env.example to .env." })
+    .string({ error: "Missing DATABASE_URL. Run `neon env pull` or copy .env.example to .env." })
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL must start with postgres://"),
 });
 

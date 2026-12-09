@@ -1,9 +1,8 @@
 // Verifies the import flow (upload → preview → approve/reject) against a real database.
 // WARNING: the script writes data, so it only runs on a database whose name ends with "_test".
 //
-//   docker exec xtb-tracker-db psql -U xtb -d postgres -c "create database xtb_tracker_test"
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm db:migrate
-//   DATABASE_URL=postgres://xtb:xtb@localhost:5433/xtb_tracker_test pnpm import:verify
+//   DATABASE_URL=<test database URL> pnpm db:migrate
+//   DATABASE_URL=<test database URL> pnpm import:verify
 import ExcelJS from "exceljs";
 import { sql } from "drizzle-orm";
 import { createHash } from "node:crypto";

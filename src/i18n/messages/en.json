@@ -18,7 +18,7 @@
   },
   "errors": {
     "title": "Something went wrong",
-    "loadFailed": "The page could not be loaded. Check that the database is running (<code>pnpm db:up</code>) and try again.",
+    "loadFailed": "The page could not be loaded. Check the database connection (<code>DATABASE_URL</code>) and try again.",
     "retry": "Try again",
     "globalMessage": "The application encountered an unexpected error.",
     "notFoundTitle": "Page not found",

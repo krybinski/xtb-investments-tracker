@@ -32,7 +32,7 @@ Versions in the npm registry as of 2026-12-09. We install `@latest` via pnpm, an
 | @tanstack/react-table     | 9.3                                    | Only for rendering columns. Pagination, sorting and filtering happen on the server.                                                                                                     |
 | Drizzle ORM / drizzle-kit | 0.45 / 0.31                            | Migrations generated into `drizzle/`.                                                                                                                                                   |
 | postgres (postgres.js)    | 4.3                                    |                                                                                                                                                                                         |
-| PostgreSQL                | 19 (`postgres:19-alpine`)              | The only container in `docker-compose.yml`.                                                                                                                                             |
+| PostgreSQL                | Neon (pooled + direct endpoints)       | Hosted; no local containers (the earlier Docker setup was removed).                                                                                                                     |
 | exceljs                   | 4.4                                    | XLSX parsing. The `xlsx` package from npm is abandoned (0.18.5), so we do not use it.                                                                                                   |
 | zod                       | 4.6                                    | Validation of rows from the file and of env.                                                                                                                                            |
 | decimal.js                | latest                                 | Arithmetic on amounts without float errors. Amounts in the database are `numeric`.                                                                                                      |
@@ -70,7 +70,7 @@ Browser
 Server Actions ──────────► Server Components ── read ──┐
   uploadImport                 dashboard, preview        │
   confirmImport                                          ▼
-  rejectImport ───── Drizzle ────────────────────► PostgreSQL (docker)
+  rejectImport ───── Drizzle ────────────────────► PostgreSQL (Neon)
         │
         └─ lib/xtb/parser (exceljs) → normalize → dedup
 ```
@@ -113,7 +113,7 @@ src/
     format.ts                  # Intl pl-PL (PLN, %, dates)
     env.ts
 drizzle/                       # SQL migrations
-docker-compose.yml
+neon.ts                        # Neon project config
 .env.example
 ```
 
