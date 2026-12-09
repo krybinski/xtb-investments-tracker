@@ -30,7 +30,7 @@ function KpiCard({
           {title}
           {hint}
         </div>
-        <div className="text-2xl font-semibold tracking-tight">{children}</div>
+        <div className="text-xl font-semibold tracking-tight sm:text-2xl">{children}</div>
       </CardContent>
     </Card>
   );

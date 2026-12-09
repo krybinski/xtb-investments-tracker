@@ -27,7 +27,7 @@ export function AccountSwitcher({ accounts, activeId }: AccountSwitcherProps) {
   ];
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full items-center gap-2 sm:w-auto">
       <span id="account-label" className="text-sm text-muted-foreground">
         {t("label")}
       </span>
@@ -39,7 +39,7 @@ export function AccountSwitcher({ accounts, activeId }: AccountSwitcherProps) {
           setParams({ account: value === null || value === ALL ? null : Number(value), page: null })
         }
       >
-        <SelectTrigger aria-labelledby="account-label" className="min-w-40">
+        <SelectTrigger aria-labelledby="account-label" className="min-w-40 max-sm:flex-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

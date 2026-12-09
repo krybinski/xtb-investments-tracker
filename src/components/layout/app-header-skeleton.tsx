@@ -5,10 +5,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function AppHeaderSkeleton() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur" aria-busy="true">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
         <span className="flex items-center gap-2 font-semibold">
           <LineChartIcon className="size-5" aria-hidden />
-          XTB Tracker
+          <span className="max-sm:sr-only">XTB Tracker</span>
         </span>
         <div className="flex items-center gap-1">
           <Skeleton className="h-8 w-16" />

@@ -20,10 +20,10 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
+        <Link href="/" aria-label="XTB Tracker" className="flex items-center gap-2 font-semibold">
           <LineChartIcon className="size-5" aria-hidden />
-          XTB Tracker
+          <span className="max-sm:sr-only">XTB Tracker</span>
         </Link>
         <nav aria-label={t("label")} className="flex items-center gap-1">
           {links.map(({ href, key }) => {

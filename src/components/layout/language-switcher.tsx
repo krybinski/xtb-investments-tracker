@@ -25,7 +25,7 @@ export function LanguageSwitcher() {
         if (isLocale(value)) setLocale(value);
       }}
     >
-      <SelectTrigger size="sm" aria-label={t("label")} className="min-w-28">
+      <SelectTrigger size="sm" aria-label={t("label")} className="min-w-24 sm:min-w-28">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

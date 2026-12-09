@@ -51,6 +51,7 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
       <ToggleGroup
         variant="outline"
         spacing={0}
+        className="w-full sm:w-fit"
         aria-label={t("statusLabel")}
         value={[params.status]}
         onValueChange={(value) => {
@@ -60,7 +61,7 @@ export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, nu
         }}
       >
         {STATUS_FILTERS.map((status) => (
-          <ToggleGroupItem key={status} value={status} className="gap-1.5">
+          <ToggleGroupItem key={status} value={status} className="flex-1 gap-1.5 sm:flex-none">
             {t(`filters.${status}`)}
             <span className="text-xs text-foreground/70 tabular-nums">{counts[status]}</span>
           </ToggleGroupItem>

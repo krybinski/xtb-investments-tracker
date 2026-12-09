@@ -67,7 +67,10 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
       </div>
 
       {page.pageCount > 1 && (
-        <nav aria-label={t("label")} className="flex items-center gap-1">
+        <nav
+          aria-label={t("label")}
+          className="flex items-center justify-between gap-1 sm:justify-start"
+        >
           <Button
             variant="ghost"
             size="icon"
@@ -79,7 +82,11 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
           </Button>
           {visiblePages(page.page, page.pageCount).map((n, i) =>
             n === null ? (
-              <span key={`gap-${i}`} aria-hidden className="px-1 text-muted-foreground">
+              <span
+                key={`gap-${i}`}
+                aria-hidden
+                className="px-1 text-muted-foreground max-sm:hidden"
+              >
                 …
               </span>
             ) : (
@@ -89,12 +96,16 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
                 size="icon"
                 aria-label={t("page", { n })}
                 aria-current={n === page.page ? "page" : undefined}
+                className={n === page.page ? undefined : "max-sm:hidden"}
                 onClick={() => goTo(n)}
               >
                 {n}
               </Button>
             ),
           )}
+          <span className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-hidden>
+            {page.page} / {page.pageCount}
+          </span>
           <Button
             variant="ghost"
             size="icon"

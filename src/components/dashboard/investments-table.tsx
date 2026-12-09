@@ -59,12 +59,19 @@ export function InvestmentsTable({
   const [selected, setSelected] = useState<InvestmentCycle | null>(null);
   const [open, setOpen] = useState(false);
 
-  const header = (key: SortKey, label: React.ReactNode, right = false, hint?: React.ReactNode) => (
+  const header = (
+    key: SortKey,
+    label: React.ReactNode,
+    right = false,
+    hint?: React.ReactNode,
+    secondary = false,
+  ) => (
     <SortableHead
       sortKey={key}
       active={sort === key ? sortDir : null}
       right={right}
       hint={hint}
+      secondary={secondary}
       onSort={() => onSort(...nextSort(key, sort, sortDir))}
     >
       {label}
@@ -87,15 +94,17 @@ export function InvestmentsTable({
           <TableHeader>
             <TableRow>
               {header("instrument", t("instrument"))}
-              {header("status", t("status"))}
+              {header("status", t("status"), false, undefined, true)}
               {header(
                 "count",
                 <abbr title={t("countTitle")} className="no-underline">
                   {t("countShort")}
                 </abbr>,
                 true,
+                undefined,
+                true,
               )}
-              {header("period", t("period"))}
+              {header("period", t("period"), false, undefined, true)}
               {header(
                 "invested",
                 t("invested"),
@@ -103,9 +112,10 @@ export function InvestmentsTable({
                 <InfoHint label={t("investedHintLabel")}>
                   <span>{t("investedHint")}</span>
                 </InfoHint>,
+                true,
               )}
               {header("value", t("value"), true)}
-              {header("dividends", t("dividends"), true)}
+              {header("dividends", t("dividends"), true, undefined, true)}
               {header(
                 "profit",
                 t("profit"),
@@ -134,6 +144,7 @@ function SortableHead({
   active,
   right,
   hint,
+  secondary,
   onSort,
   children,
 }: {
@@ -141,13 +152,15 @@ function SortableHead({
   active: SortDirection | null;
   right: boolean;
   hint?: React.ReactNode;
+  /** Hidden on phones, where the table keeps only the most important columns. */
+  secondary: boolean;
   onSort: () => void;
   children: React.ReactNode;
 }) {
   const Icon = active === "asc" ? ArrowUpIcon : active === "desc" ? ArrowDownIcon : ArrowUpDownIcon;
   return (
     <TableHead
-      className={right ? "text-right" : undefined}
+      className={cn(right && "text-right", secondary && "max-md:hidden")}
       aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
       data-sort-key={sortKey}
     >
@@ -186,7 +199,7 @@ function CycleRow({
   return (
     // The button in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
     <TableRow className="cursor-pointer" onClick={() => onOpen(cycle)}>
-      <TableCell className="max-w-64">
+      <TableCell className="max-w-44 sm:max-w-64">
         <button
           type="button"
           onClick={(event) => {
@@ -216,13 +229,21 @@ function CycleRow({
               )}
             </span>
             <span className="truncate text-xs text-muted-foreground">{cycle.instrumentName}</span>
+            {/* The status and period columns are hidden on phones, so they move under the name. */}
+            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+              <StatusBadge status={cycle.status} />
+              <span className="whitespace-nowrap">
+                {formatMonth(cycle.openedAt)} –{" "}
+                {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
+              </span>
+            </span>
           </span>
         </button>
       </TableCell>
-      <TableCell>
+      <TableCell className="max-md:hidden">
         <StatusBadge status={cycle.status} />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Tooltip>
           <TooltipTrigger render={<Badge variant="secondary" className="tabular-nums" />}>
             <span className="sr-only">{t("transactionCount")} </span>×{formatInteger(count)}
@@ -230,16 +251,16 @@ function CycleRow({
           <TooltipContent>{t("summed", { count })}</TooltipContent>
         </Tooltip>
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="whitespace-nowrap max-md:hidden">
         {formatMonth(cycle.openedAt)} – {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Money value={metrics.invested} />
       </TableCell>
       <TableCell className="text-right">
         <Money value={metrics.value} />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Money value={metrics.dividends} />
       </TableCell>
       <TableCell className="text-right font-medium">

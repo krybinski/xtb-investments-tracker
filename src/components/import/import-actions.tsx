@@ -43,7 +43,9 @@ export function ImportActions({ importId, confirmLabel, confirmDisabled = false 
     <div className="sticky bottom-0 z-30 -mx-4 border-t bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       <div className="mx-auto flex max-w-7xl items-center justify-end gap-2">
         <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" disabled={pending} />}>
+          <AlertDialogTrigger
+            render={<Button variant="outline" disabled={pending} className="max-sm:flex-1" />}
+          >
             {t("reject")}
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -63,7 +65,11 @@ export function ImportActions({ importId, confirmLabel, confirmDisabled = false 
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <Button disabled={pending || confirmDisabled} onClick={() => run(confirmImport)}>
+        <Button
+          className="max-sm:h-auto max-sm:min-h-8 max-sm:flex-[2] max-sm:py-1.5 max-sm:whitespace-normal"
+          disabled={pending || confirmDisabled}
+          onClick={() => run(confirmImport)}
+        >
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
           {confirmLabel}
         </Button>
