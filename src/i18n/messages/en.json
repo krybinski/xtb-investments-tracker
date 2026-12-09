@@ -69,7 +69,11 @@
     "profitOther": "Other: {amount}",
     "return": "Return",
     "returnHintLabel": "How return is calculated",
-    "returnHint": "Profit or loss divided by total deposits."
+    "returnHint": "Profit or loss divided by total deposits.",
+    "xirr": "XIRR",
+    "perYear": "per year",
+    "xirrHintLabel": "How XIRR is calculated",
+    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days."
   },
   "toolbar": {
     "search": "Search instruments",

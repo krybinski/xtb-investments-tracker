@@ -1,5 +1,6 @@
 import { Decimal } from "decimal.js";
 import { sum } from "@/lib/xtb/numbers";
+import { computeXirr, type ExternalFlow } from "./xirr";
 import type { CashEvent, CycleMetrics, CycleTransaction, Kpis, PositionInput } from "./types";
 
 const money = (d: Decimal) => d.toFixed(2);
@@ -75,6 +76,7 @@ export type AccountFigures = {
 export function computeKpis(
   accounts: readonly AccountFigures[],
   cyclesProfit: Decimal.Value,
+  flows: readonly ExternalFlow[] = [],
 ): Kpis {
   const contributions = sum(accounts.map((a) => a.contributions));
   const cash = sum(accounts.map((a) => a.cash));
@@ -93,6 +95,16 @@ export function computeKpis(
     null,
   );
 
+  // The money-weighted return is measured to the newest valuation, with taxes added back like in the profit.
+  const valuedAt = accounts.reduce<Date | null>(
+    (newest, a) => (newest === null || a.asOf > newest ? a.asOf : newest),
+    null,
+  );
+  const xirr =
+    valuedAt === null || !contributions.gt(0)
+      ? null
+      : computeXirr(flows, value.minus(taxes), valuedAt);
+
   return {
     contributions: money(contributions),
     cash: money(cash),
@@ -100,6 +112,7 @@ export function computeKpis(
     value: money(value),
     profit: money(profit),
     profitPercent: contributions.gt(0) ? percent(profit, contributions) : null,
+    xirr,
     asOf,
     cyclesProfit: money(cycles),
     unallocated: {

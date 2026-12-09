@@ -269,14 +269,15 @@ Guarantee from the requirements: existing records are never updated or deleted. 
 
 ### Portfolio KPIs (for the selected account or the sum of accounts)
 
-| KPI               | Formula                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Total deposited   | Σ `amount` of `deposit` and `withdrawal` operations across all accounts. **Transfers between own accounts cancel out.**  |
-| Cash              | Σ `amount` of all the account's cash operations                                                                          |
-| Portfolio value   | Cash + `open_value` from the account's latest snapshot (i.e. Σ `value` of its open positions)                            |
-| Profit/loss (PLN) | Portfolio value − Total deposited                                                                                        |
-| Profit/loss (%)   | Profit/loss ÷ Total deposited × 100                                                                                      |
-| As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated) |
+| KPI               | Formula                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Total deposited   | Σ `amount` of `deposit` and `withdrawal` operations across all accounts. **Transfers between own accounts cancel out.**                                                                                                                                                                                       |
+| Cash              | Σ `amount` of all the account's cash operations                                                                                                                                                                                                                                                               |
+| Portfolio value   | Cash + `open_value` from the account's latest snapshot (i.e. Σ `value` of its open positions)                                                                                                                                                                                                                 |
+| Profit/loss (PLN) | Portfolio value − Total deposited                                                                                                                                                                                                                                                                             |
+| Profit/loss (%)   | Profit/loss ÷ Total deposited × 100                                                                                                                                                                                                                                                                           |
+| XIRR (% per year) | Money-weighted return (`portfolio/xirr.ts`): the rate at which the dated deposits and withdrawals, compounded, give the final value (portfolio value, taxes added back). Same-day flows are netted. Shown only when the history spans at least 30 days. TWR is not computed (no historical portfolio values). |
+| As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated)                                                                                                                                                                                      |
 
 Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice. With a single-account filter you see the net deposits to that account.
 

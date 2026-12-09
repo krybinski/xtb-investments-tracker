@@ -26,12 +26,12 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
     .where(eq(imports.status, "confirmed"))
     .orderBy(imports.accountId, desc(imports.exportedAt), desc(imports.createdAt));
 
-  if (latest.length === 0) return { accounts: [], sums: [], events: [], positions: [] };
+  if (latest.length === 0) return { accounts: [], sums: [], events: [], flows: [], positions: [] };
 
   const accountIds = latest.map((l) => l.accountId);
   const productById = new Map(latest.map((l) => [l.accountId, l.product]));
 
-  const [sums, events, closed, open] = await Promise.all([
+  const [sums, events, flows, closed, open] = await Promise.all([
     db
       .select({
         accountId: cashOperations.accountId,
@@ -54,6 +54,19 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
         and(
           inArray(cashOperations.accountId, accountIds),
           inArray(cashOperations.kind, ["dividend", "fee"]),
+        ),
+      ),
+    db
+      .select({
+        accountId: cashOperations.accountId,
+        occurredAt: cashOperations.occurredAt,
+        amount: cashOperations.amount,
+      })
+      .from(cashOperations)
+      .where(
+        and(
+          inArray(cashOperations.accountId, accountIds),
+          inArray(cashOperations.kind, ["deposit", "withdrawal"]),
         ),
       ),
     db.select().from(closedPositions).where(inArray(closedPositions.accountId, accountIds)),
@@ -115,6 +128,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       openValue: l.openValue,
     })),
     sums: sums.map((s) => ({ ...s, kind: s.kind as CashOperationKind })),
+    flows,
     events: events.map((e) => ({ ...e, kind: e.kind as "dividend" | "fee" })),
     positions,
   };

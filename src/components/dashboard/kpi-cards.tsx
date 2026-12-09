@@ -99,6 +99,16 @@ export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
         }
       >
         <Percent value={kpis.profitPercent} />
+        {kpis.xirr !== null && (
+          <div className="mt-0.5 flex items-center gap-1 text-xs font-normal text-muted-foreground">
+            <span>{t("xirr")}</span>
+            <Percent value={kpis.xirr} />
+            <span>{t("perYear")}</span>
+            <InfoHint label={t("xirrHintLabel")}>
+              <span>{t("xirrHint")}</span>
+            </InfoHint>
+          </div>
+        )}
       </KpiCard>
     </section>
   );

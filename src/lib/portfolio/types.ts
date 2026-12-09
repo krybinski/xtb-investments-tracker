@@ -1,4 +1,5 @@
 import type { CashOperationKind } from "@/lib/xtb/types";
+import type { ExternalFlow } from "./xirr";
 
 // The calculation result goes into the cache ("use cache"), so it contains only serializable types:
 // amounts as text (2 decimal places), percentages as numbers, dates as Date.
@@ -55,6 +56,8 @@ export type PortfolioInput = {
   /** Cash operation sums by kind (aggregated in the database). */
   sums: CashSumInput[];
   events: CashEventInput[];
+  /** Every deposit and withdrawal (for the money-weighted return). */
+  flows: (ExternalFlow & { accountId: number })[];
   positions: PositionInput[];
 };
 
@@ -124,6 +127,8 @@ export type Kpis = {
   profit: string;
   /** `null` when nothing was deposited. */
   profitPercent: number | null;
+  /** Money-weighted return in percent per year (XIRR); `null` when there is too little history. */
+  xirr: number | null;
   /** Oldest valuation date in scope (so freshness is not overstated). `null` when there are no accounts. */
   asOf: Date | null;
   /** Σ cycle results in scope. */

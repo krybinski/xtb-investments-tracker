@@ -19,11 +19,6 @@
 - Automatically cleaning up `pending` imports older than N days.
 - Editing account labels (IKE / IKZE) and full instrument names.
 
-## IKE / IKZE
-
-- A counter of the yearly IKE and IKZE deposit limits (deposited in a given year vs the limit) with a warning when approaching the limit.
-- A per-account breakdown of the result.
-
 ## Analytics
 
 - **A chart of the portfolio state for every day**, if possible. Lines: portfolio value, total deposits and optionally profit/loss. Possible, but the XTB file is not enough for a faithful daily valuation. Variants from the simplest:
@@ -39,4 +34,4 @@
 - Charts for each account separately (e.g. value, deposits and result over time), with the option to switch between accounts like in the account switcher on the dashboard.
 - Portfolio structure (share of instruments and asset classes).
 - A ranking of the best and worst investments, yearly result.
-- Time-weighted and money-weighted rate of return (TWR / XIRR).
+- Time-weighted rate of return (TWR). It needs portfolio values over time, but the XTB files only give the current valuation, so it requires historical prices from another source.

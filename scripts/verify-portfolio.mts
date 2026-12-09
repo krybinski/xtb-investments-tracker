@@ -17,6 +17,7 @@ import { buildCycles } from "@/lib/portfolio/cycles";
 import { inferCurrency } from "@/lib/portfolio/currency";
 import { loadPortfolioInput } from "@/lib/portfolio/data";
 import { computeKpis, percent } from "@/lib/portfolio/metrics";
+import { computeXirr } from "@/lib/portfolio/xirr";
 import {
   compareCycles,
   normalizeSearch,
@@ -296,6 +297,48 @@ check(
 );
 check(computeKpis([], 0).asOf === null, "no accounts: asOf null");
 
+console.log("\n4b) Money-weighted return (XIRR)");
+const y0 = new Date(Date.UTC(2025, 0, 1));
+const y1 = new Date(Date.UTC(2026, 0, 1));
+check(
+  computeXirr([{ occurredAt: y0, amount: "1000" }], "1100", y1) === 10,
+  "1000 deposited, 1100 after a year: 10% per year",
+);
+check(
+  computeXirr([{ occurredAt: y0, amount: "1000" }], "900", y1) === -10,
+  "a loss gives a negative rate",
+);
+check(
+  computeXirr(
+    [
+      { occurredAt: y0, amount: "1000" },
+      { occurredAt: new Date(Date.UTC(2025, 6, 2)), amount: "1000" },
+    ],
+    "2100",
+    y1,
+  ) === 6.7,
+  "a deposit made mid-year is weighted by time (100 gained on about 1500 invested on average: 6.7%)",
+);
+check(
+  computeXirr(
+    [
+      { occurredAt: y0, amount: "1000" },
+      { occurredAt: y0, amount: "500" },
+      { occurredAt: y0, amount: "-500" },
+    ],
+    "1100",
+    y1,
+  ) === 10,
+  "same-day transfers between accounts cancel out",
+);
+check(computeXirr([], "100", y1) === null, "no deposits: null");
+check(
+  computeXirr([{ occurredAt: y0, amount: "1000" }], "1100", new Date(Date.UTC(2025, 0, 10))) ===
+    null,
+  "history shorter than 30 days: null",
+);
+check(computeXirr([{ occurredAt: y0, amount: "1000" }], "0", y1) === null, "total loss: null");
+
 console.log("\n5) Queries");
 check(
   normalizeSearch("Łódź Żółć") === "lodz zolc",
@@ -398,7 +441,7 @@ await db.execute(
 for (const b of buffers) {
   const id = await createPendingImport(await parseXtbFile(b.data, b.name), sha(b.data));
   const confirmed = await confirmPendingImport(id);
-  if (!confirmed.ok) throw new Error(confirmed.error);
+  if (!confirmed.ok) throw new Error(confirmed.error.key);
 }
 
 console.log("\n6) Cycles and KPIs from real data");

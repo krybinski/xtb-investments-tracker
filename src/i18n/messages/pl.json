@@ -69,7 +69,11 @@
     "profitOther": "Pozostałe: {amount}",
     "return": "Zwrot",
     "returnHintLabel": "Jak liczony jest zwrot",
-    "returnHint": "Zysk lub strata podzielone przez sumę wpłat."
+    "returnHint": "Zysk lub strata podzielone przez sumę wpłat.",
+    "xirr": "XIRR",
+    "perYear": "rocznie",
+    "xirrHintLabel": "Jak liczony jest XIRR",
+    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni."
   },
   "toolbar": {
     "search": "Szukaj instrumentu",

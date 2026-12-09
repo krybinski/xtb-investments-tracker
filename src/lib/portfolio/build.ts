@@ -45,9 +45,10 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
     byAccount[account.id] = computeKpis(
       [figures.get(account.id)!],
       cyclesProfit(cycles.filter((c) => c.accountId === account.id)),
+      input.flows.filter((f) => f.accountId === account.id),
     );
   }
-  const all = computeKpis([...figures.values()], cyclesProfit(cycles));
+  const all = computeKpis([...figures.values()], cyclesProfit(cycles), input.flows);
 
   return { accounts, kpis: { all, byAccount }, cycles };
 }
