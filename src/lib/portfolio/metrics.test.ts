@@ -16,6 +16,9 @@ describe("percent", () => {
   it("returns null for a zero base", () => {
     expect(percent("10", "0")).toBeNull();
   });
+  it("never returns a negative zero", () => {
+    expect(Object.is(percent("-0.001", "1000"), 0)).toBe(true);
+  });
 });
 
 describe("toTransaction", () => {

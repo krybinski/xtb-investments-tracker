@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { XtbParseError } from "@/lib/xtb/errors";
@@ -158,5 +159,51 @@ describe("parseXtbFile edge cases", () => {
     await expect(parseXtbFile(Buffer.from("not a spreadsheet"), "x.xlsx")).rejects.toMatchObject({
       msg: { key: "unreadableFile" },
     });
+  });
+});
+
+describe("parseXtbFile validation", () => {
+  it("rejects sheets that belong to different accounts", async () => {
+    const buffer = await buildXtbWorkbook(fixtureSpec());
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+    workbook.getWorksheet("Closed Positions")!.getRow(1).getCell(2).value = "00000002";
+    const changed = Buffer.from(await workbook.xlsx.writeBuffer());
+    await expect(parseXtbFile(changed, "x.xlsx")).rejects.toMatchObject({
+      msg: { key: "accountMismatch" },
+    });
+  });
+
+  it("rejects a file without an account number", async () => {
+    const buffer = await buildXtbWorkbook({ ...fixtureSpec(), accountNo: "" });
+    await expect(parseXtbFile(buffer, "x.xlsx")).rejects.toMatchObject({
+      msg: { key: "missingAccountNo" },
+    });
+  });
+
+  it("rejects a file without the export date range", async () => {
+    const buffer = await buildXtbWorkbook({ ...fixtureSpec(), dateFrom: null, dateTo: null });
+    await expect(parseXtbFile(buffer, "x.xlsx")).rejects.toMatchObject({
+      msg: { key: "missingDateRange" },
+    });
+  });
+
+  it("accepts an account with no operations and no positions", async () => {
+    const file = await parseXtbFile(await buildXtbWorkbook({}), "empty.xlsx");
+    expect(file).toMatchObject({
+      cashOperations: [],
+      closedPositions: [],
+      openPositions: [],
+      openValue: "0.00",
+    });
+    expect(file.checks.every((c) => c.ok)).toBe(true);
+  });
+
+  it("numbers closed rows that are identical in every column so they all survive deduplication", async () => {
+    const spec = fixtureSpec();
+    spec.closed = [spec.closed![0], spec.closed![0]];
+    spec.cash = [];
+    const file = await parseXtbFile(await buildXtbWorkbook(spec), "x.xlsx");
+    expect(new Set(file.closedPositions.map((r) => r.dedupKey)).size).toBe(2);
   });
 });

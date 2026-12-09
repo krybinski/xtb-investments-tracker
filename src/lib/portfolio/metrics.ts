@@ -9,7 +9,8 @@ const money = (d: Decimal) => d.toFixed(2);
 export function percent(part: Decimal.Value, base: Decimal.Value): number | null {
   const divisor = new Decimal(base);
   if (divisor.isZero()) return null;
-  return new Decimal(part).div(divisor).times(100).toDecimalPlaces(2).toNumber();
+  // `+ 0` turns −0 (a tiny loss rounded to nothing) into 0.
+  return new Decimal(part).div(divisor).times(100).toDecimalPlaces(2).toNumber() + 0;
 }
 
 /** Position result = value − purchase cost + costs (e.g. commissions). */

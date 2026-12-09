@@ -30,3 +30,28 @@ describe("numbers", () => {
     expect(sum([]).toFixed(2)).toBe("0.00");
   });
 });
+
+describe("parseNumber strictness", () => {
+  it("rejects text that Number() would accept but is not a plain number", () => {
+    expect(parseNumber("0x10")).toBeNull();
+    expect(parseNumber("Infinity")).toBeNull();
+    expect(parseNumber("1,5")).toBeNull(); // a decimal comma is not guessed
+    expect(parseNumber("1 000")).toBeNull();
+    expect(parseNumber("--1")).toBeNull();
+  });
+  it("accepts signs, leading and trailing dots and scientific notation", () => {
+    expect(parseNumber("-1.5")).toBe(-1.5);
+    expect(parseNumber("+2")).toBe(2);
+    expect(parseNumber(".5")).toBe(0.5);
+    expect(parseNumber("5.")).toBe(5);
+    expect(parseNumber("1e3")).toBe(1000);
+    expect(parseNumber("1.5E-2")).toBe(0.015);
+  });
+});
+
+describe("rounding edge cases", () => {
+  it("does not produce a negative zero", () => {
+    expect(toMoney(-0.001)).toBe("0.00");
+    expect(toQuantity(-1e-9)).toBe("0");
+  });
+});

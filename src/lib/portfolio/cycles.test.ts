@@ -178,3 +178,39 @@ describe("buildCycles: dividends and fees", () => {
     expect(cycles[0].dividends).toHaveLength(0);
   });
 });
+
+describe("buildCycles: partial closings", () => {
+  it("keeps every closing of a position with the same ID as its own transaction", () => {
+    // XTB writes one row per closing, all with the same position ID.
+    const { cycles } = buildCycles(
+      [
+        position({
+          positionId: "same",
+          closedAt: day("2026-02-01"),
+          purchaseValue: "50.00",
+          value: "60.00",
+        }),
+        position({
+          positionId: "same",
+          closedAt: day("2026-03-01"),
+          purchaseValue: "50.00",
+          value: "40.00",
+        }),
+        position({ positionId: "same", closedAt: null, purchaseValue: "100.00", value: "110.00" }),
+      ],
+      [],
+    );
+    expect(cycles).toHaveLength(1);
+    expect(cycles[0].transactions).toHaveLength(3);
+    expect(cycles[0].metrics).toMatchObject({
+      invested: "200.00",
+      value: "210.00",
+      profit: "10.00",
+    });
+  });
+
+  it("returns nothing for no positions, and ignores events when there is nothing to attach them to", () => {
+    const e = event();
+    expect(buildCycles([], [e])).toEqual({ cycles: [], unassigned: [e] });
+  });
+});

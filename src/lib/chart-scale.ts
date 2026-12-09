@@ -13,6 +13,8 @@ function niceStep(range: number, count: number): number {
 
 /** Axis range extended to round numbers, with ticks on them. A flat range still gets a usable axis. */
 export function niceScale(min: number, max: number, count = 4): NiceScale {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return { min: 0, max: 1, ticks: [0, 1] };
+  if (min > max) return niceScale(max, min, count);
   if (min === max) {
     if (min === 0) return { min: 0, max: 1, ticks: [0, 1] };
     const pad = Math.abs(min) * 0.1;
@@ -31,6 +33,7 @@ export function niceScale(min: number, max: number, count = 4): NiceScale {
 /** Indices of about `count` evenly spaced labels, always including the first and the last position. */
 export function tickIndices(length: number, count: number): number[] {
   if (length <= 0) return [];
+  if (count < 2) return [0];
   if (length <= count) return Array.from({ length }, (_, i) => i);
   const indices = new Set<number>();
   for (let i = 0; i < count; i++) indices.add(Math.round((i * (length - 1)) / (count - 1)));

@@ -31,3 +31,17 @@ describe("tickIndices", () => {
     expect(tickIndices(101, 5)).toEqual([0, 25, 50, 75, 100]);
   });
 });
+
+describe("niceScale guards", () => {
+  it("swaps a reversed range", () => {
+    expect(niceScale(10, 0)).toEqual(niceScale(0, 10));
+  });
+  it("falls back to a usable axis for non-finite input", () => {
+    expect(niceScale(Number.NaN, 5)).toEqual({ min: 0, max: 1, ticks: [0, 1] });
+    expect(niceScale(0, Number.POSITIVE_INFINITY).ticks).toEqual([0, 1]);
+  });
+  it("tickIndices with fewer than two labels does not divide by zero", () => {
+    expect(tickIndices(10, 1)).toEqual([0]);
+    expect(tickIndices(10, 0)).toEqual([0]);
+  });
+});

@@ -172,3 +172,30 @@ describe("queryInvestments", () => {
     expect(queryInvestments([], base)).toMatchObject({ rows: [], total: 0, page: 1, pageCount: 1 });
   });
 });
+
+describe("compareBy", () => {
+  const [a, b] = cyclesOf([
+    position({
+      positionId: "a",
+      ticker: "AAA.PL",
+      closedAt: null,
+      purchaseValue: "100.00",
+      value: "120.00",
+    }),
+    position({ positionId: "b", ticker: "BBB.PL", purchaseValue: "300.00", value: "330.00" }),
+  ]);
+  const order = (key: Parameters<typeof compareBy>[0], dir: "asc" | "desc") =>
+    [a, b].toSorted(compareBy(key, dir)).map((c) => c.ticker);
+
+  it.each([
+    ["invested", "asc", ["AAA.PL", "BBB.PL"]],
+    ["invested", "desc", ["BBB.PL", "AAA.PL"]],
+    ["value", "desc", ["BBB.PL", "AAA.PL"]],
+    ["status", "asc", ["AAA.PL", "BBB.PL"]], // open first
+    ["status", "desc", ["BBB.PL", "AAA.PL"]],
+    ["profitPercent", "desc", ["AAA.PL", "BBB.PL"]], // 20% vs 10%
+    ["count", "asc", ["AAA.PL", "BBB.PL"]], // a tie falls back to the default order
+  ] as const)("%s %s", (key, dir, expected) => {
+    expect(order(key, dir)).toEqual(expected);
+  });
+});

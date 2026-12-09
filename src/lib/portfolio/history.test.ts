@@ -237,3 +237,60 @@ describe("range presets", () => {
     expect(sliceBetween(all, "2026-01-05", "2026-01-03")).toEqual([]);
   });
 });
+
+describe("buildHistory edge cases", () => {
+  it("starts at an earlier position when the cash history begins later (incomplete import)", () => {
+    const [first] = buildHistory(
+      input({
+        accounts: [account(1, "2026-01-10")],
+        cashDaily: [cashDay(1, "2026-01-05", 100, 100)],
+        positions: [
+          position({
+            openedAt: day("2026-01-02"),
+            closedAt: null,
+            purchaseValue: "40.00",
+            value: "40.00",
+          }),
+        ],
+      }),
+    ).byAccount[1];
+    expect(first.date).toBe("2026-01-02");
+    // The position is counted without the cash that paid for it: the known limitation of a partial history.
+    expect(first.value).toBe(40);
+  });
+
+  it("is empty when the valuation is older than the first operation", () => {
+    expect(
+      buildHistory(
+        input({
+          accounts: [account(1, "2026-01-01")],
+          cashDaily: [cashDay(1, "2026-02-01", 5, 5)],
+        }),
+      ).byAccount[1],
+    ).toEqual([]);
+  });
+
+  it("does not let operations after the valuation day change the series", () => {
+    const [only] = buildHistory(
+      input({
+        accounts: [account(1, "2026-01-01")],
+        cashDaily: [cashDay(1, "2026-01-01", 100, 100), cashDay(1, "2026-03-01", 900, 900)],
+      }),
+    ).byAccount[1];
+    expect(only).toMatchObject({ value: 100, deposits: 100 });
+  });
+
+  it("handles a withdrawal that empties the account", () => {
+    const history = buildHistory(
+      input({
+        accounts: [account(1, "2026-01-03")],
+        cashDaily: [cashDay(1, "2026-01-01", 100, 100), cashDay(1, "2026-01-03", -100, -100)],
+      }),
+    ).byAccount[1];
+    expect(history.at(-1)).toMatchObject({ value: 0, deposits: 0, profit: 0 });
+  });
+
+  it("ignores operations of accounts that are not in the input", () => {
+    expect(buildHistory(input({ cashDaily: [cashDay(9, "2026-01-01", 5, 5)] })).all).toEqual([]);
+  });
+});

@@ -121,8 +121,9 @@ function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.map((tx) => (
-              <TableRow key={tx.positionId}>
+            {transactions.map((tx, index) => (
+              // A partially closed position yields several transactions with the same position ID.
+              <TableRow key={`${tx.positionId}:${tx.closedAt?.getTime() ?? "open"}:${index}`}>
                 <TableCell className="text-right tabular-nums">
                   {formatQuantity(tx.volume)}
                 </TableCell>
