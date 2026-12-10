@@ -4,7 +4,8 @@
     "dashboard": "Dashboard",
     "import": "Import",
     "skipToContent": "Skip to content",
-    "investments": "Investments"
+    "investments": "Investments",
+    "dividends": "Dividends"
   },
   "header": {
     "toggleTheme": "Toggle light/dark theme"
@@ -414,5 +415,30 @@
     "showTable": "Show as table",
     "hideTable": "Hide table",
     "date": "Date"
+  },
+  "dividends": {
+    "title": "Dividends",
+    "empty": "There are no dividends yet.",
+    "emptyPeriod": "No dividends in this period.",
+    "periodLabel": "Period",
+    "allYears": "All years",
+    "total": "Total",
+    "inYear": "In {year}",
+    "payoutsCount": "Number of payouts",
+    "monthly": "Month by month ({year})",
+    "yearly": "Year by year",
+    "showTable": "Show as table",
+    "hideTable": "Hide table",
+    "month": "Month",
+    "sum": "Sum",
+    "yearsTitle": "Yearly totals",
+    "year": "Year",
+    "payouts": "Payouts",
+    "payersTitle": "Who pays the most",
+    "payments": "{count, plural, one {# payout} other {# payouts}}, latest {date}",
+    "noSymbol": "No symbol",
+    "showAll": "Show all companies ({count})",
+    "showTop": "Show the largest only",
+    "note": "Amounts of the “Dividend” operations in the XTB files. Tax booked as a separate operation is not deducted."
   }
 }

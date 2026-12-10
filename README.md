@@ -8,6 +8,7 @@ A local app for viewing your own XTB investments (IKE and IKZE accounts, PLN) ba
 2. **Dashboard** (`/`): total deposited, portfolio value, profit or loss in PLN and percent, and an "as of" date (the date of the latest export). The list of investments is below.
 3. **Investments** are cycles: a row groups all transactions of one instrument on one account, from the first purchase until the full sale. Buying again after a full sale starts a new cycle. Cycle result = value − invested + dividends + commissions and fees. Clicking a row opens the details: transactions with buy and sell prices, and dividends.
 4. The list has a status filter (all, open, closed), live search (750 ms after the last keystroke), and pagination of 15/30/50/100 rows (default 15). The view state lives in the URL, so a refresh does not lose it and the link can be saved.
+5. **Dividends** (`/dividends`): totals by month and by year, and the companies that paid the most, for the account chosen in the header. Amounts are the XTB `Dividend` operations; tax booked separately is not deducted.
 
 Taxes (IKE and IKZE) are never shown and never included in the result. The price currency in the details is inferred from the instrument symbol because the XTB file does not provide it. The app has no login and is meant to be run locally.
 

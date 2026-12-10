@@ -89,6 +89,7 @@ src/
     page.tsx                   # Dashboard: KPIs, results
     investments/page.tsx       # Investments list (search, filters, sorting, pagination)
     investments/[accountId]/[ticker]/[cycle]/page.tsx  # one cycle with its transactions
+    dividends/page.tsx         # dividends by month and year, and by company
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
     import/batch/page.tsx      # preview of several files, approved with one button
@@ -371,6 +372,10 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 - While the filter, search or page changes, the table shows a loading state (`useTransition` + dimming).
 - **Empty state** (no imports): a card with an icon illustration, the text “Nie masz jeszcze danych” (you have no data yet) and a “Wgraj plik z XTB” (upload an XTB file) button.
 - **No search results:** “Brak inwestycji pasujących do «…»” (no investments matching) and a “Wyczyść filtry” (clear filters) button.
+
+### Dividends `/dividends`
+
+A page in the menu, following the account switcher: totals, a bar chart by month of the chosen year (or by year for “all years”) with a table view, yearly totals, and the companies that paid the most in the chosen period (`portfolio/dividends.ts`). Months and years are in Warsaw time. Amounts are the `Dividend` operations; tax booked separately is not deducted.
 
 ### Investment details `/investments/[accountId]/[ticker]/[cycle]`
 

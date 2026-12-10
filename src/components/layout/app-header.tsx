@@ -13,11 +13,12 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/", key: "dashboard" },
   { href: "/investments", key: "investments" },
+  { href: "/dividends", key: "dividends" },
   { href: "/import", key: "import" },
 ] as const;
 
 /** Pages that show data for the account chosen in the header. */
-const ACCOUNT_PAGES = ["/", "/investments"];
+const ACCOUNT_PAGES = ["/", "/investments", "/dividends"];
 
 export function AppHeader({ accountSwitcher }: { accountSwitcher: React.ReactNode }) {
   const t = useTranslations("nav");
@@ -33,7 +34,7 @@ export function AppHeader({ accountSwitcher }: { accountSwitcher: React.ReactNod
         </Link>
         <nav
           aria-label={t("label")}
-          className="order-last flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:w-auto"
+          className="order-last flex w-full items-center gap-0.5 overflow-x-auto sm:order-none sm:w-auto sm:gap-1"
         >
           {links.map(({ href, key }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -49,6 +50,8 @@ export function AppHeader({ accountSwitcher }: { accountSwitcher: React.ReactNod
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   buttonVariants({ variant: active ? "secondary" : "ghost" }),
+                  // Narrower on phones, so that all the items fit next to each other.
+                  "max-sm:px-2",
                   !active && "text-muted-foreground",
                 )}
               >

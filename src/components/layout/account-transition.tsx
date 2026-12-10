@@ -5,6 +5,7 @@ import { createContext, use, useMemo, useTransition, type TransitionStartFunctio
 import { DashboardTitle } from "@/components/dashboard/dashboard-header";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { InvestmentsSkeleton } from "@/components/dashboard/investments-skeleton";
+import { DividendsSkeleton } from "@/components/dividends/dividends-skeleton";
 
 type AccountTransition = { isPending: boolean; startTransition: TransitionStartFunction };
 
@@ -42,8 +43,10 @@ export function AccountContent({ children }: { children: React.ReactNode }) {
 
 // Rendered only while pending, so `usePathname` never runs during prerendering (see /import/[id]).
 function AccountSkeleton() {
-  // The selector is available on the dashboard and the investments list only.
-  if (usePathname() === "/investments") return <InvestmentsSkeleton />;
+  // The selector is available on the dashboard, the investments list and the dividends.
+  const pathname = usePathname();
+  if (pathname === "/investments") return <InvestmentsSkeleton />;
+  if (pathname === "/dividends") return <DividendsSkeleton />;
   return (
     <div className="space-y-6">
       <DashboardTitle asOf={null} />

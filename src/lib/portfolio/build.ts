@@ -51,5 +51,26 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
   }
   const all = computeKpis([...figures.values()], cyclesProfit(cycles), input.flows);
 
-  return { accounts, history: buildHistory(input), kpis: { all, byAccount }, cycles };
+  const instruments = new Map(input.positions.map((p) => [p.ticker, p]));
+  const dividends = input.events
+    .filter((e) => e.kind === "dividend")
+    .map(({ accountId, ticker, occurredAt, amount }) => {
+      const instrument = ticker === null ? undefined : instruments.get(ticker);
+      return {
+        accountId,
+        ticker,
+        instrumentName: instrument?.instrumentName ?? "",
+        category: instrument?.category ?? "",
+        occurredAt,
+        amount,
+      };
+    });
+
+  return {
+    accounts,
+    history: buildHistory(input),
+    kpis: { all, byAccount },
+    cycles,
+    dividends,
+  };
 }

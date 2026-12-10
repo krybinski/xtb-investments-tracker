@@ -160,9 +160,21 @@ export type PortfolioAccount = {
   exportedAt: Date;
 };
 
+/** One dividend operation, with the name of the instrument that paid it. */
+export type PortfolioDividend = {
+  accountId: number;
+  /** `null` when XTB gives no symbol. */
+  ticker: string | null;
+  instrumentName: string;
+  category: string;
+  occurredAt: Date;
+  amount: string;
+};
+
 export type Portfolio = {
   accounts: PortfolioAccount[];
   history: PortfolioHistory;
   kpis: { all: Kpis; byAccount: Record<number, Kpis> };
   cycles: InvestmentCycle[];
+  dividends: PortfolioDividend[];
 };

@@ -4,7 +4,8 @@
     "dashboard": "Pulpit",
     "import": "Import",
     "skipToContent": "Przejdź do treści",
-    "investments": "Inwestycje"
+    "investments": "Inwestycje",
+    "dividends": "Dywidendy"
   },
   "header": {
     "toggleTheme": "Przełącz motyw jasny/ciemny"
@@ -414,5 +415,30 @@
     "showTable": "Pokaż jako tabelę",
     "hideTable": "Ukryj tabelę",
     "date": "Data"
+  },
+  "dividends": {
+    "title": "Dywidendy",
+    "empty": "Nie ma jeszcze żadnych dywidend.",
+    "emptyPeriod": "Brak dywidend w tym okresie.",
+    "periodLabel": "Okres",
+    "allYears": "Wszystkie lata",
+    "total": "Łącznie",
+    "inYear": "W {year} roku",
+    "payoutsCount": "Liczba wypłat",
+    "monthly": "Miesiąc po miesiącu ({year})",
+    "yearly": "Rok po roku",
+    "showTable": "Pokaż jako tabelę",
+    "hideTable": "Ukryj tabelę",
+    "month": "Miesiąc",
+    "sum": "Suma",
+    "yearsTitle": "Sumy roczne",
+    "year": "Rok",
+    "payouts": "Wypłaty",
+    "payersTitle": "Kto płaci najwięcej",
+    "payments": "{count, plural, one {# wypłata} few {# wypłaty} other {# wypłat}}, ostatnia {date}",
+    "noSymbol": "Bez symbolu",
+    "showAll": "Pokaż wszystkie spółki ({count})",
+    "showTop": "Pokaż tylko największe",
+    "note": "Kwoty z operacji „Dividend” z plików XTB. Podatek zapisany jako osobna operacja nie jest odejmowany."
   }
 }
