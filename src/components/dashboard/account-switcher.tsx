@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAccountTransition } from "@/components/layout/account-transition";
 import { useInvestmentsParams } from "./use-investments-params";
 
 const ALL = "all";
@@ -19,7 +20,8 @@ type AccountSwitcherProps = {
 /** Account selection in the header; it lives in the URL (`?account=`), so every page can read it. */
 export function AccountSwitcher({ accounts }: AccountSwitcherProps) {
   const t = useTranslations("account");
-  const { params, setParams, isPending } = useInvestmentsParams();
+  const { params, setParams } = useInvestmentsParams();
+  const { isPending, startTransition } = useAccountTransition();
   // An unknown account id from the URL is treated as “all accounts”.
   const active = accounts.some((a) => a.id === params.account) ? params.account : null;
   const items = [
@@ -33,7 +35,10 @@ export function AccountSwitcher({ accounts }: AccountSwitcherProps) {
       value={active === null ? ALL : String(active)}
       disabled={isPending}
       onValueChange={(value) =>
-        setParams({ account: value === null || value === ALL ? null : Number(value), page: null })
+        setParams(
+          { account: value === null || value === ALL ? null : Number(value), page: null },
+          { startTransition },
+        )
       }
     >
       <SelectTrigger size="sm" aria-label={t("label")} className="min-w-28">

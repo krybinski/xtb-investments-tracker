@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import Loading from "@/app/loading";
 import { HeaderAccountSwitcher } from "@/components/layout/header-account-switcher";
+import { AccountContent, AccountTransitionProvider } from "@/components/layout/account-transition";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppHeaderSkeleton } from "@/components/layout/app-header-skeleton";
 import { SkipLink } from "@/components/layout/skip-link";
@@ -56,26 +57,30 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ThemeProvider>
             <TooltipProvider>
               <NuqsAdapter>
-                {/* Until the language saved in the browser is known, the header and the content show
-                  skeletons. The theme provider stays outside the gate, so the theme applies at once. */}
-                <LocaleGate fallback={null}>
-                  <SkipLink />
-                </LocaleGate>
-                <LocaleGate fallback={<AppHeaderSkeleton />}>
-                  {/* Navigation uses usePathname, so it needs Suspense (the /import/[id] route is dynamic). */}
-                  <Suspense fallback={<AppHeaderSkeleton />}>
-                    <AppHeader
-                      accountSwitcher={
-                        <Suspense fallback={<Skeleton className="h-7 w-28" />}>
-                          <HeaderAccountSwitcher />
-                        </Suspense>
-                      }
-                    />
-                  </Suspense>
-                </LocaleGate>
-                <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-                  <LocaleGate fallback={<Loading />}>{children}</LocaleGate>
-                </main>
+                <AccountTransitionProvider>
+                  {/* Until the language saved in the browser is known, the header and the content show
+                    skeletons. The theme provider stays outside the gate, so the theme applies at once. */}
+                  <LocaleGate fallback={null}>
+                    <SkipLink />
+                  </LocaleGate>
+                  <LocaleGate fallback={<AppHeaderSkeleton />}>
+                    {/* Navigation uses usePathname, so it needs Suspense (the /import/[id] route is dynamic). */}
+                    <Suspense fallback={<AppHeaderSkeleton />}>
+                      <AppHeader
+                        accountSwitcher={
+                          <Suspense fallback={<Skeleton className="h-7 w-28" />}>
+                            <HeaderAccountSwitcher />
+                          </Suspense>
+                        }
+                      />
+                    </Suspense>
+                  </LocaleGate>
+                  <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+                    <LocaleGate fallback={<Loading />}>
+                      <AccountContent>{children}</AccountContent>
+                    </LocaleGate>
+                  </main>
+                </AccountTransitionProvider>
               </NuqsAdapter>
             </TooltipProvider>
             <Toaster richColors position="bottom-right" />
