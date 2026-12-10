@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cellText, toDate, type RawRecord, type RawTable } from "./parser";
 import { parseNumber, toMoney, toQuantity } from "./numbers";
+import { parseTransfer } from "./transfers";
 import type {
   CashOperationKind,
   NewCashOperation,
@@ -31,7 +32,8 @@ export function mapCashKind(rawType: string): CashOperationKind {
   if (/\binterest\b/.test(type)) return "interest";
   if (/\bfees?\b/.test(type)) return "fee";
   if (/withdraw/.test(type)) return "withdrawal";
-  if (/\bdeposit$/.test(type)) return "deposit"; // Deposit, IKE deposit, IKZE deposit
+  // Deposit, IKE deposit, IKZE deposit, and money coming back from IKE/IKZE ("IKZE return full").
+  if (/\bdeposit$/.test(type) || parseTransfer(type)) return "deposit";
   return "other";
 }
 

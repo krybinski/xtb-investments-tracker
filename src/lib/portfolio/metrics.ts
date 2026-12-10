@@ -120,6 +120,7 @@ export function computeKpis(
       total: money(unallocated),
       interest: money(interest),
       other: money(unallocated.minus(interest)),
+      closedAccounts: [],
     },
   };
 }

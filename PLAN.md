@@ -162,6 +162,7 @@ Columns:
    | Type pattern                             | `kind`                          |
    | ---------------------------------------- | ------------------------------- |
    | `Deposit`, `IKE deposit`, `IKZE deposit` | `deposit` (deposit/transfer)    |
+   | `IKE return …`, `IKZE return …`          | `deposit` (money coming back)   |
    | contains `withdraw`                      | `withdrawal`                    |
    | `Stock purchase` / `Stock sell`          | `stock_purchase` / `stock_sell` |
    | `Dividend`                               | `dividend`                      |
@@ -282,6 +283,8 @@ Guarantee from the requirements: an import never updates or deletes existing rec
 | Profit/loss (%)   | Profit/loss ÷ Total deposited × 100                                                                                                                                                                                                                                                                           |
 | XIRR (% per year) | Money-weighted return (`portfolio/xirr.ts`): the rate at which the dated deposits and withdrawals, compounded, give the final value (portfolio value, taxes added back). Same-day flows are netted. Shown only when the history spans at least 30 days. TWR is not computed (no historical portfolio values). |
 | As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated)                                                                                                                                                                                      |
+
+**Closed accounts without a file** (`portfolio/closed-accounts.ts`): closing IKE/IKZE shows up on the main account as `IKZE return full`, and XTB may no longer export the closed account. If a retirement account got a full return, nothing was sent there afterwards and its file is not imported, the sum of accounts counts it from the transfers: the money sent there stays in “total deposited”, and what did not come back is that account's result (in the history it is valued at cost until the return). Without this, the money sent there would disappear from the deposits and appear as profit. An account that is only missing, not closed, is left out. A closed account's file, if imported, has to be exported after the closing. Operations stored as `other` before returns were recognized are corrected when read.
 
 **Results section** (`portfolio/performance.ts`, under the KPIs, follows the account switcher): a ranking of the 5 best and 5 worst investment cycles by profit (PLN), and the result by calendar year (Europe/Warsaw): a transaction counts in the year it was closed (commissions included), a dividend or cash fee in the year it was booked. Positions still open are shown separately as unrealized, and the yearly results plus the unrealized part add up to the sum of all cycle profits.
 

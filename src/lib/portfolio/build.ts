@@ -1,4 +1,5 @@
 import { sum } from "@/lib/xtb/numbers";
+import { withClosedAccounts } from "./closed-accounts";
 import { buildCycles } from "./cycles";
 import { buildHistory } from "./history";
 import { computeKpis, type AccountFigures } from "./metrics";
@@ -20,15 +21,18 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
 
   const { cycles } = buildCycles(input.positions, input.events);
 
+  // The figures of all accounts together also count the closed ones that have no file.
+  const { input: complete, results: closedAccounts } = withClosedAccounts(input);
+
   const sumFor = (accountId: number, kinds: readonly string[] | "all") =>
     sum(
-      input.sums
+      complete.sums
         .filter((s) => s.accountId === accountId && (kinds === "all" || kinds.includes(s.kind)))
         .map((s) => s.total),
     ).toFixed(2);
 
   const figures = new Map<number, AccountFigures>(
-    input.accounts.map((a) => [
+    complete.accounts.map((a) => [
       a.id,
       {
         contributions: sumFor(a.id, ["deposit", "withdrawal"]),
@@ -49,7 +53,13 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
       input.flows.filter((f) => f.accountId === account.id),
     );
   }
-  const all = computeKpis([...figures.values()], cyclesProfit(cycles), input.flows);
+  const all = computeKpis([...figures.values()], cyclesProfit(cycles), complete.flows);
+  // Their results are listed on their own, not as “other”.
+  all.unallocated.closedAccounts = closedAccounts;
+  all.unallocated.other = sum([
+    all.unallocated.other,
+    ...closedAccounts.map((a) => `${-Number(a.result)}`),
+  ]).toFixed(2);
 
   const instruments = new Map(input.positions.map((p) => [p.ticker, p]));
   const dividends = input.events
@@ -66,9 +76,15 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
       };
     });
 
+  const history = buildHistory(complete);
+  // Stand-in accounts only count in the sum.
+  for (const id of Object.keys(history.byAccount)) {
+    if (Number(id) < 0) delete history.byAccount[Number(id)];
+  }
+
   return {
     accounts,
-    history: buildHistory(input),
+    history,
     kpis: { all, byAccount },
     cycles,
     dividends,

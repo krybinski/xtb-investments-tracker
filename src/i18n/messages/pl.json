@@ -80,7 +80,9 @@
     "xirr": "XIRR",
     "perYear": "rocznie",
     "xirrHintLabel": "Jak liczony jest XIRR",
-    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni."
+    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni.",
+    "profitClosedAccount": "Zamknięte konto {account}: {amount}",
+    "closedAccountNote": "Wpłaty i wynik obejmują zamknięte konto {account}, którego pliku nie wgrano. Jego wynik (to, co wróciło, minus to, co tam trafiło): {amount}."
   },
   "toolbar": {
     "search": "Szukaj instrumentu",

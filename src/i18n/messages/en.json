@@ -80,7 +80,9 @@
     "xirr": "XIRR",
     "perYear": "per year",
     "xirrHintLabel": "How XIRR is calculated",
-    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days."
+    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days.",
+    "profitClosedAccount": "Closed {account} account: {amount}",
+    "closedAccountNote": "Deposits and profit include the closed {account} account, whose file is not imported. Its result (what came back minus what was sent there): {amount}."
   },
   "toolbar": {
     "search": "Search instruments",

@@ -134,3 +134,10 @@ describe("normalizeCash", () => {
     expect(rows[0].xtbId).toBe("123456789012");
   });
 });
+
+describe("mapCashKind: transfers between own accounts", () => {
+  it.each(["IKE deposit", "IKZE deposit", "IKZE return full", "IKZE return partial"])(
+    "treats %s as a deposit or transfer",
+    (type) => expect(mapCashKind(type)).toBe("deposit"),
+  );
+});

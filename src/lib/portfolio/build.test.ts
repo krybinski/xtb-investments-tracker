@@ -17,6 +17,7 @@ const input = (overrides: Partial<PortfolioInput> = {}): PortfolioInput => ({
   cashDaily: [],
   events: [],
   flows: [],
+  transfers: [],
   positions: [],
   ...overrides,
 });

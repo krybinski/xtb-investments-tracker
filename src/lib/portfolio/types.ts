@@ -65,6 +65,14 @@ export type CashDailyInput = {
   taxes: string;
 };
 
+/** A transfer between the main account and IKE/IKZE, as recorded on one of them. */
+export type TransferInput = {
+  accountId: number;
+  occurredAt: Date;
+  rawType: string;
+  amount: string;
+};
+
 export type PortfolioInput = {
   accounts: AccountInput[];
   /** Cash operation sums by kind (aggregated in the database). */
@@ -74,6 +82,7 @@ export type PortfolioInput = {
   events: CashEventInput[];
   /** Every deposit and withdrawal (for the money-weighted return). */
   flows: (ExternalFlow & { accountId: number })[];
+  transfers: TransferInput[];
   positions: PositionInput[];
 };
 
@@ -150,7 +159,13 @@ export type Kpis = {
   /** Σ cycle results in scope. */
   cyclesProfit: string;
   /** The part of the portfolio result that is not visible in any cycle. */
-  unallocated: { total: string; interest: string; other: string };
+  unallocated: {
+    total: string;
+    interest: string;
+    other: string;
+    /** Results of closed accounts without a file (only in the sum of accounts). */
+    closedAccounts: { product: string; result: string }[];
+  };
 };
 
 export type PortfolioAccount = {

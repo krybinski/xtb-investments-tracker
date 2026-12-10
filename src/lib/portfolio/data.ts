@@ -4,11 +4,19 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { TIME_ZONE } from "@/i18n/config";
 import { db } from "@/lib/db/client";
 import { accounts, cashOperations, closedPositions, imports, openPositions } from "@/lib/db/schema";
+import { RETURN_PATTERN, TRANSFER_PATTERN } from "@/lib/xtb/transfers";
 import type { CashOperationKind } from "@/lib/xtb/types";
 import type { PortfolioInput, PositionInput } from "./types";
 
+const rawTypeMatches = (pattern: string) =>
+  sql`${cashOperations.rawType} ~* ${sql.raw(`'${pattern}'`)}`;
+
+// Returns from IKE/IKZE imported before they were recognized are stored as "other". Stored operations are never
+// modified, so their kind is corrected when read.
+const kind = sql<CashOperationKind>`case when ${rawTypeMatches(RETURN_PATTERN)} then 'deposit' else ${cashOperations.kind}::text end`;
+
 const kindIn = (...kinds: CashOperationKind[]) =>
-  sql`${cashOperations.kind} in (${sql.raw(kinds.map((k) => `'${k}'`).join(", "))})`;
+  sql`${kind} in (${sql.raw(kinds.map((k) => `'${k}'`).join(", "))})`;
 
 /**
  * Loads from the database everything `buildPortfolio` needs. Only approved imports count.
@@ -31,7 +39,15 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
     .orderBy(imports.accountId, desc(imports.exportedAt), desc(imports.createdAt));
 
   if (latest.length === 0)
-    return { accounts: [], sums: [], cashDaily: [], events: [], flows: [], positions: [] };
+    return {
+      accounts: [],
+      sums: [],
+      cashDaily: [],
+      events: [],
+      flows: [],
+      transfers: [],
+      positions: [],
+    };
 
   const accountIds = latest.map((l) => l.accountId);
   const productById = new Map(latest.map((l) => [l.accountId, l.product]));
@@ -39,16 +55,16 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
   // Literals are inlined (not parameters), so Postgres sees the same expression in SELECT and GROUP BY.
   const day = sql<string>`to_char(${cashOperations.occurredAt} at time zone ${sql.raw(`'${TIME_ZONE}'`)}, 'YYYY-MM-DD')`;
 
-  const [sums, cashDaily, events, flows, closed, open] = await Promise.all([
+  const [sums, cashDaily, events, flows, transfers, closed, open] = await Promise.all([
     db
       .select({
         accountId: cashOperations.accountId,
-        kind: cashOperations.kind,
+        kind,
         total: sql<string>`sum(${cashOperations.amount})`,
       })
       .from(cashOperations)
       .where(inArray(cashOperations.accountId, accountIds))
-      .groupBy(cashOperations.accountId, cashOperations.kind),
+      .groupBy(cashOperations.accountId, kind),
     db
       .select({
         accountId: cashOperations.accountId,
@@ -82,12 +98,16 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
         amount: cashOperations.amount,
       })
       .from(cashOperations)
-      .where(
-        and(
-          inArray(cashOperations.accountId, accountIds),
-          inArray(cashOperations.kind, ["deposit", "withdrawal"]),
-        ),
-      ),
+      .where(and(inArray(cashOperations.accountId, accountIds), kindIn("deposit", "withdrawal"))),
+    db
+      .select({
+        accountId: cashOperations.accountId,
+        occurredAt: cashOperations.occurredAt,
+        rawType: cashOperations.rawType,
+        amount: cashOperations.amount,
+      })
+      .from(cashOperations)
+      .where(and(inArray(cashOperations.accountId, accountIds), rawTypeMatches(TRANSFER_PATTERN))),
     db.select().from(closedPositions).where(inArray(closedPositions.accountId, accountIds)),
     db
       .select()
@@ -147,8 +167,9 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       openValue: l.openValue,
     })),
     cashDaily,
-    sums: sums.map((s) => ({ ...s, kind: s.kind as CashOperationKind })),
+    sums,
     flows,
+    transfers,
     events: events.map((e) => ({ ...e, kind: e.kind as "dividend" | "fee" })),
     positions,
   };
