@@ -4,7 +4,7 @@ A local app for viewing your own XTB investments (IKE and IKZE accounts, PLN) ba
 
 ## How it works
 
-1. **Import** (`/import`): upload an XLSX file from xStation (one file per account: IKE, IKZE, main account). The app shows a preview of new records only, warnings, and checks of the totals stated in the file. Nothing is written to the database until you confirm the import. Records already in the database are never modified, so uploading the same file again yields 0 new records.
+1. **Import** (`/import`): upload XLSX files from xStation (one file per account: IKE, IKZE, main account), all at once if you like; several files are approved together, all or none. The app shows a preview of new records only, warnings, and checks of the totals stated in the file. Nothing is written to the database until you confirm the import. Records already in the database are never modified, so uploading the same file again yields 0 new records.
 2. **Dashboard** (`/`): total deposited, portfolio value, profit or loss in PLN and percent, and an "as of" date (the date of the latest export). The list of investments is below.
 3. **Investments** are cycles: a row groups all transactions of one instrument on one account, from the first purchase until the full sale. Buying again after a full sale starts a new cycle. Cycle result = value − invested + dividends + commissions and fees. Clicking a row opens the details: transactions with buy and sell prices, and dividends.
 4. The list has a status filter (all, open, closed), live search (750 ms after the last keystroke), and pagination of 15/30/50/100 rows (default 15). The view state lives in the URL, so a refresh does not lose it and the link can be saved.

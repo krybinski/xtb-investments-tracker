@@ -11,6 +11,7 @@ import { db } from "@/lib/db/client";
 import { accounts, cashOperations, closedPositions, imports, openPositions } from "@/lib/db/schema";
 import {
   confirmPendingImport,
+  confirmPendingImports,
   createPendingImport,
   getImportWithAccount,
   getLastImports,
@@ -250,6 +251,24 @@ check(
   "the same account number creates no duplicates",
 );
 check((await db.select().from(imports)).length === 6, "6 imports saved in total");
+
+console.log("\n9) Several imports approved together: all or none");
+const together = [await upload(original), await upload(original)];
+const refused = await upload(original);
+await rejectPendingImport(refused);
+const snapshots = await count(openPositions);
+check(!(await confirmPendingImports([...together, refused])).ok, "one decided import refuses all");
+check(
+  (await getImportWithAccount(together[0]))!.import.status === "pending" &&
+    (await count(openPositions)) === snapshots,
+  "nothing of the refused approval is kept",
+);
+check((await confirmPendingImports(together)).ok, "the pending ones are approved together");
+check(
+  (await getImportWithAccount(together[1]))!.import.status === "confirmed" &&
+    (await count(openPositions)) > snapshots,
+  "both confirmed and their snapshots saved",
+);
 
 console.log(failures === 0 ? "\nAll checks passed." : `\nFailed checks: ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

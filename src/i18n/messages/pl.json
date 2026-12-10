@@ -156,21 +156,22 @@
   },
   "import": {
     "title": "Import danych z XTB",
-    "intro": "Po wybraniu pliku zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero po Twoim zatwierdzeniu.",
+    "intro": "Po wybraniu plików zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero po Twoim zatwierdzeniu.",
     "dropzone": {
-      "changeFile": "{size} · kliknij, aby wybrać inny plik",
-      "prompt": "Przeciągnij plik .xlsx tutaj lub kliknij, aby wybrać",
-      "hint": "Plik wyeksportowany z xStation, jeden plik na konto (maks. 10 MB)",
+      "prompt": "Przeciągnij pliki .xlsx tutaj lub kliknij, aby wybrać",
+      "hint": "Pliki wyeksportowane z xStation, po jednym na konto. Możesz wybrać kilka naraz (łącznie maks. 10 MB).",
       "errorTitle": "Nie można wczytać pliku",
-      "analyzing": "Analizuję plik…",
-      "analyze": "Przeanalizuj plik"
+      "analyzing": "Analizuję…",
+      "analyze": "{count, plural, one {Przeanalizuj plik} few {Przeanalizuj # pliki} other {Przeanalizuj # plików}}",
+      "selected": "Wybrane pliki",
+      "remove": "Usuń z listy: {name}"
     },
     "actions": {
       "reject": "Odrzuć",
-      "rejectTitle": "Odrzucić ten import?",
-      "rejectDescription": "Żadne dane nie zostaną dodane do bazy. Aby zaimportować ten plik, trzeba będzie wgrać go ponownie.",
+      "rejectTitle": "{count, plural, one {Odrzucić ten import?} other {Odrzucić te importy?}}",
+      "rejectDescription": "Żadne dane nie zostaną dodane do bazy. {count, plural, one {Aby zaimportować ten plik, trzeba będzie wgrać go ponownie.} other {Aby zaimportować te pliki, trzeba będzie wgrać je ponownie.}}",
       "cancel": "Anuluj",
-      "rejectConfirm": "Odrzuć import"
+      "rejectConfirm": "{count, plural, one {Odrzuć import} other {Odrzuć wszystkie}}"
     },
     "lastImports": {
       "title": "Dane w bazie",
@@ -277,6 +278,12 @@
         "import": "Zatwierdź import ({count})"
       },
       "backToImport": "Wróć do importu"
+    },
+    "batch": {
+      "description": "Sprawdź wszystkie pliki. Zatwierdzenie obejmuje je razem: albo wszystkie, albo żaden.",
+      "details": "Kontrole i rekordy",
+      "confirm": "Zatwierdź wszystkie ({count})",
+      "attention": "Sprawdź ostrzeżenia: {accounts}"
     }
   },
   "serverMessages": {
@@ -339,7 +346,9 @@
       "profitLoss": "wynik",
       "netProfit": "wynik netto",
       "value": "wartość"
-    }
+    },
+    "tooManyFiles": "Wybierz maksymalnie {max} plików naraz.",
+    "sameAccount": "Dwa pliki dotyczą konta {accountNo}. Wgraj naraz po jednym pliku na konto."
   },
   "performance": {
     "title": "Wyniki",

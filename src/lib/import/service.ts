@@ -152,74 +152,106 @@ export async function createPendingImport(
 
 // ---- Approving and rejecting ---------------------------------------------------------------
 
-/**
- * Approves the import in a single transaction. The import row is locked (`FOR UPDATE`) and records
- * reach the database through `ON CONFLICT DO NOTHING`, so a double click or a race will not duplicate data,
- * and existing records are never changed.
- */
-export async function confirmPendingImport(importId: string): Promise<ConfirmResult> {
-  return db.transaction(async (tx): Promise<ConfirmResult> => {
-    const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
-    if (!row) return { ok: false, error: msg("importNotFound") };
-    if (row.status !== "pending") {
-      return {
-        ok: false,
-        error: msg(row.status === "confirmed" ? "importAlreadyApproved" : "importWasRejected"),
-      };
-    }
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-    let staged: StagedImport;
-    try {
-      staged = parseStaged(row.staged);
-    } catch {
-      return { ok: false, error: msg("importCorrupted") };
-    }
-
-    const base = { accountId: row.accountId, importId: row.id };
-    let cash = 0;
-    for (const part of chunk(staged.cashOperations, INSERT_BATCH)) {
-      const inserted = await tx
-        .insert(cashOperations)
-        .values(part.map((r) => ({ ...r, ...base })))
-        .onConflictDoNothing()
-        .returning({ id: cashOperations.id });
-      cash += inserted.length;
-    }
-    let closed = 0;
-    for (const part of chunk(staged.closedPositions, INSERT_BATCH)) {
-      const inserted = await tx
-        .insert(closedPositions)
-        .values(part.map((r) => ({ ...r, ...base })))
-        .onConflictDoNothing()
-        .returning({ id: closedPositions.id });
-      closed += inserted.length;
-    }
-    for (const part of chunk(staged.openPositions, INSERT_BATCH)) {
-      await tx.insert(openPositions).values(part.map((r) => ({ ...r, ...base })));
-    }
-
-    const inserted = { cash, closed, open: staged.openPositions.length };
-    await tx
-      .update(imports)
-      .set({
-        status: "confirmed",
-        staged: null,
-        decidedAt: sql`now()`,
-        summary: { ...row.summary, inserted },
-      })
-      .where(eq(imports.id, row.id));
-    return { ok: true, inserted };
-  });
+/** Thrown inside the transaction, so nothing of the whole approval is kept. */
+class Refused extends Error {
+  constructor(readonly reason: Msg) {
+    super(reason.key);
+  }
 }
 
-export async function rejectPendingImport(importId: string): Promise<{ ok: boolean; error?: Msg }> {
+/**
+ * Approves one import. The import row is locked (`FOR UPDATE`) and records reach the database through
+ * `ON CONFLICT DO NOTHING`, so a double click or a race will not duplicate data, and existing records
+ * are never changed.
+ */
+async function confirmWithin(tx: Transaction, importId: string) {
+  const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
+  if (!row) throw new Refused(msg("importNotFound"));
+  if (row.status !== "pending") {
+    throw new Refused(
+      msg(row.status === "confirmed" ? "importAlreadyApproved" : "importWasRejected"),
+    );
+  }
+
+  let staged: StagedImport;
+  try {
+    staged = parseStaged(row.staged);
+  } catch {
+    throw new Refused(msg("importCorrupted"));
+  }
+
+  const base = { accountId: row.accountId, importId: row.id };
+  let cash = 0;
+  for (const part of chunk(staged.cashOperations, INSERT_BATCH)) {
+    const inserted = await tx
+      .insert(cashOperations)
+      .values(part.map((r) => ({ ...r, ...base })))
+      .onConflictDoNothing()
+      .returning({ id: cashOperations.id });
+    cash += inserted.length;
+  }
+  let closed = 0;
+  for (const part of chunk(staged.closedPositions, INSERT_BATCH)) {
+    const inserted = await tx
+      .insert(closedPositions)
+      .values(part.map((r) => ({ ...r, ...base })))
+      .onConflictDoNothing()
+      .returning({ id: closedPositions.id });
+    closed += inserted.length;
+  }
+  for (const part of chunk(staged.openPositions, INSERT_BATCH)) {
+    await tx.insert(openPositions).values(part.map((r) => ({ ...r, ...base })));
+  }
+
+  const inserted = { cash, closed, open: staged.openPositions.length };
+  await tx
+    .update(imports)
+    .set({
+      status: "confirmed",
+      staged: null,
+      decidedAt: sql`now()`,
+      summary: { ...row.summary, inserted },
+    })
+    .where(eq(imports.id, row.id));
+  return inserted;
+}
+
+/** Approves several imports in a single transaction: all of them or none. */
+export async function confirmPendingImports(importIds: readonly string[]): Promise<ConfirmResult> {
+  try {
+    return await db.transaction(async (tx): Promise<ConfirmResult> => {
+      const total = { cash: 0, closed: 0, open: 0 };
+      // A fixed lock order, so two simultaneous approvals cannot deadlock.
+      for (const id of [...new Set(importIds)].toSorted()) {
+        const inserted = await confirmWithin(tx, id);
+        total.cash += inserted.cash;
+        total.closed += inserted.closed;
+        total.open += inserted.open;
+      }
+      return { ok: true, inserted: total };
+    });
+  } catch (error) {
+    if (error instanceof Refused) return { ok: false, error: error.reason };
+    throw error;
+  }
+}
+
+export const confirmPendingImport = (importId: string) => confirmPendingImports([importId]);
+
+export async function rejectPendingImports(
+  importIds: readonly string[],
+): Promise<{ ok: boolean; error?: Msg }> {
   const rejected = await db
     .update(imports)
     .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
-    .where(and(eq(imports.id, importId), eq(imports.status, "pending")))
+    .where(and(inArray(imports.id, [...importIds]), eq(imports.status, "pending")))
     .returning({ id: imports.id });
   return rejected.length > 0 ? { ok: true } : { ok: false, error: msg("importAlreadyDecided") };
 }
+
+export const rejectPendingImport = (importId: string) => rejectPendingImports([importId]);
 
 // ---- Reading for the UI -----------------------------------------------------------------
 

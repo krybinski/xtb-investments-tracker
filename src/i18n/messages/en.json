@@ -156,21 +156,22 @@
   },
   "import": {
     "title": "Import XTB data",
-    "intro": "After choosing a file you will see a preview of what will be added. Data goes to the database only after you approve it.",
+    "intro": "After choosing files you will see a preview of what will be added. Data goes to the database only after you approve it.",
     "dropzone": {
-      "changeFile": "{size} · click to choose a different file",
-      "prompt": "Drag an .xlsx file here or click to choose",
-      "hint": "File exported from xStation, one file per account (max. 10 MB)",
+      "prompt": "Drag .xlsx files here or click to choose",
+      "hint": "Files exported from xStation, one per account. You can choose several at once (10 MB in total at most).",
       "errorTitle": "The file could not be loaded",
-      "analyzing": "Analysing file…",
-      "analyze": "Analyse file"
+      "analyzing": "Analysing…",
+      "analyze": "{count, plural, one {Analyse file} other {Analyse # files}}",
+      "selected": "Selected files",
+      "remove": "Remove from the list: {name}"
     },
     "actions": {
       "reject": "Reject",
-      "rejectTitle": "Reject this import?",
-      "rejectDescription": "No data will be added to the database. To import this file you will have to upload it again.",
+      "rejectTitle": "{count, plural, one {Reject this import?} other {Reject these imports?}}",
+      "rejectDescription": "No data will be added to the database. {count, plural, one {To import this file you will have to upload it again.} other {To import these files you will have to upload them again.}}",
       "cancel": "Cancel",
-      "rejectConfirm": "Reject import"
+      "rejectConfirm": "{count, plural, one {Reject import} other {Reject all}}"
     },
     "lastImports": {
       "title": "Data in the database",
@@ -277,6 +278,12 @@
         "import": "Approve import ({count})"
       },
       "backToImport": "Back to import"
+    },
+    "batch": {
+      "description": "Check every file. Approval covers them together: all of them or none.",
+      "details": "Checks and records",
+      "confirm": "Approve all ({count})",
+      "attention": "Check the warnings: {accounts}"
     }
   },
   "serverMessages": {
@@ -339,7 +346,9 @@
       "profitLoss": "result",
       "netProfit": "net profit",
       "value": "value"
-    }
+    },
+    "tooManyFiles": "Choose at most {max} files at once.",
+    "sameAccount": "Two files belong to account {accountNo}. Upload one file per account at a time."
   },
   "performance": {
     "title": "Results",

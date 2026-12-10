@@ -91,8 +91,9 @@ src/
     investments/[accountId]/[ticker]/[cycle]/page.tsx  # one cycle with its transactions
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
+    import/batch/page.tsx      # preview of several files, approved with one button
   actions/
-    import.ts                  # uploadImport, confirmImport, rejectImport
+    import.ts                  # uploadImport, confirmImports, rejectImports
   components/
     ui/                        # shadcn (generated)
     dashboard/kpi-cards.tsx
@@ -246,22 +247,22 @@ An open and a closed position need no deduplication against each other, because 
 
 ## 6. Import flow and deduplication
 
-1. `/import`: the user selects or drags an `.xlsx` file.
-2. The `uploadImport(formData)` action:
+1. `/import`: the user selects or drags one or more `.xlsx` files (at most one per account, 10 MB in total).
+2. The `uploadImport(formData)` action reads every file before saving anything, then for each file:
    - parses the file and recognizes the account (creates an `accounts` record if there is none),
    - runs **correctness checks** on the total rows from the file and shows them in the preview: the sum of cash operations equals the `Total` row, the sum of closed positions' `Profit/Loss` equals the `Profit/loss` row, the sum of open positions' `Value` equals the `Open position value` metric. A discrepancy is a warning about a possible parsing error,
    - detects a **data gap**: if the file's `date_from` is later than the `date_to` of the account's last approved import, operations from the interval in between are missing. We compute the cash balance from the sum of all operations, so a gap would falsify the portfolio value. The preview shows a red warning,
    - computes the file's SHA-256. If the file was already approved, a warning appears in the preview (not a block),
    - checks with one query which deduplication keys are already in the database,
    - saves `imports` with status `pending` and only the **new** records in `staged`,
-   - redirects to `/import/[id]`.
+   - redirects to `/import/[id]`, or for several files to `/import/batch?id=…&id=…`.
 3. `/import/[id]` shows the preview (the UI is described in section 8).
-4. `confirmImport(id)` in a single transaction:
+4. `confirmImports(ids)` in a single transaction, so several files are approved all or none:
    - inserts the records from `staged` via `INSERT … ON CONFLICT DO NOTHING`, which protects against a race and a double click,
    - saves the open positions snapshot,
    - sets `status = confirmed`, clears `staged` and invalidates the `portfolio` cache,
    - redirects to the dashboard and shows a toast “Dodano N rekordów” (N records added).
-5. `rejectImport(id)` sets `status = rejected`, clears `staged` and redirects to `/import`.
+5. `rejectImports(ids)` sets `status = rejected`, clears `staged` and redirects to `/import`.
 
 Guarantee from the requirements: existing records are never updated or deleted. The operation tables are only appended to (append-only), and unique indexes enforce this at the database level.
 
