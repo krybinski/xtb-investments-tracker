@@ -5,7 +5,7 @@ import { XtbParseError } from "./errors";
 import { normalizeCash, normalizeClosed, normalizeOpen } from "./normalize";
 import { toMoney } from "./numbers";
 import { readXtbWorkbook } from "./parser";
-import type { ParsedXtbFile, ParseWarning } from "./types";
+import { XtbSheet, type ParsedXtbFile, type ParseWarning } from "./types";
 
 /** The most common non-empty value (the Product column identifies the account: IKE, IKZE, My Trades). */
 function mostCommon(values: readonly string[]): string | null {
@@ -57,7 +57,7 @@ export async function parseXtbFile(
   if (!exportedAt) {
     exportedAt = raw.dateTo;
     warnings.push({
-      sheet: "Open Positions",
+      sheet: XtbSheet.Open,
       code: "missingExportedAt",
     });
   }
@@ -68,13 +68,13 @@ export async function parseXtbFile(
   const computedOpenProfit = open.rows.reduce((acc, r) => acc.plus(r.netProfit), new Decimal(0));
   if (raw.openValue === null || raw.openProfit === null) {
     warnings.push({
-      sheet: "Open Positions",
+      sheet: XtbSheet.Open,
       code: "missingOpenMetrics",
     });
   }
-  const openValue = raw.openValue === null ? computedOpenValue.toFixed(2) : toMoney(raw.openValue);
+  const openValue = raw.openValue === null ? toMoney(computedOpenValue) : toMoney(raw.openValue);
   const openProfit =
-    raw.openProfit === null ? computedOpenProfit.toFixed(2) : toMoney(raw.openProfit);
+    raw.openProfit === null ? toMoney(computedOpenProfit) : toMoney(raw.openProfit);
 
   const checks = buildIntegrityChecks({
     cashAmounts: cash.rows.map((r) => r.amount),

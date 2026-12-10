@@ -1,22 +1,23 @@
 import { Decimal } from "decimal.js";
-import { parseTransfer, type AccountTransfer } from "@/lib/xtb/transfers";
-import { sum } from "@/lib/xtb/numbers";
-import { dayOf } from "./history";
+import { dayOf } from "@/lib/dates";
+import { CashOperationKind, RETIREMENT_ACCOUNTS, type RetirementAccount } from "@/lib/domain";
+import { sum, toMoney } from "@/lib/xtb/numbers";
+import { parseTransfer } from "@/lib/xtb/transfers";
 import type { PortfolioInput, TransferInput } from "./types";
 
 // A closed IKE/IKZE account whose file is not imported (XTB may no longer export it). Everything we know about it
 // are the transfers on the other accounts: what was sent there and what came back. Without them the money sent to
 // it would be missing from “total deposited” and the difference would show up as profit.
 
-export type ClosedAccount = {
-  product: AccountTransfer["product"];
+export interface ClosedAccount {
+  product: RetirementAccount;
   /** Transfers seen on the imported accounts, oldest first. `amount`: into the closed account (+) or back (−). */
   transfers: { occurredAt: Date; amount: string }[];
   /** Sent there and never came back: the account's result with the opposite sign. */
   net: string;
   /** The imported account that received the full return. */
   returnedTo: number;
-};
+}
 
 /**
  * Accounts that are closed (a full return, and nothing sent there afterwards) and not imported. An account that is
@@ -27,7 +28,7 @@ export function findClosedAccounts(
   transfers: readonly TransferInput[],
 ): ClosedAccount[] {
   const closed: ClosedAccount[] = [];
-  for (const product of ["IKE", "IKZE"] as const) {
+  for (const product of RETIREMENT_ACCOUNTS) {
     if (importedProducts.has(product)) continue;
     const rows = transfers
       .flatMap((t) => {
@@ -41,12 +42,12 @@ export function findClosedAccounts(
     // The rows come from the other side of the transfer, so the sign flips.
     const moved = rows.map((r) => ({
       occurredAt: r.occurredAt,
-      amount: new Decimal(r.amount).negated().toFixed(2),
+      amount: toMoney(new Decimal(r.amount).negated()),
     }));
     closed.push({
       product,
       transfers: moved,
-      net: sum(moved.map((m) => m.amount)).toFixed(2),
+      net: toMoney(sum(moved.map((m) => m.amount))),
       returnedTo: rows[last].accountId,
     });
   }
@@ -72,7 +73,7 @@ export function withClosedAccounts(input: PortfolioInput) {
     const id = -(i + 1);
     // Valued like the account that recorded the return, so it does not make the data look older.
     const { exportedAt } = input.accounts.find((a) => a.id === account.returnedTo)!;
-    const written = new Decimal(account.net).negated().toFixed(2);
+    const written = toMoney(new Decimal(account.net).negated());
     result.accounts.push({
       id,
       product: account.product,
@@ -81,8 +82,8 @@ export function withClosedAccounts(input: PortfolioInput) {
       openValue: "0.00",
     });
     result.sums.push(
-      { accountId: id, kind: "deposit", total: account.net },
-      { accountId: id, kind: "other", total: written },
+      { accountId: id, kind: CashOperationKind.Deposit, total: account.net },
+      { accountId: id, kind: CashOperationKind.Other, total: written },
     );
     for (const { occurredAt, amount } of account.transfers) {
       result.cashDaily.push({
@@ -107,7 +108,7 @@ export function withClosedAccounts(input: PortfolioInput) {
     input: result,
     results: closed.map((a) => ({
       product: a.product,
-      result: new Decimal(a.net).negated().toFixed(2),
+      result: toMoney(new Decimal(a.net).negated()),
     })),
   };
 }

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import type { InvestmentCycle } from "./types";
 
 /** Route parameters of a cycle's page: the parts `InvestmentCycle.id` is made of. */
@@ -8,7 +9,7 @@ export function cyclePath({
   ticker,
   cycleIndex,
 }: Pick<InvestmentCycle, "accountId" | "ticker" | "cycleIndex">) {
-  return `/investments/${accountId}/${encodeURIComponent(ticker)}/${cycleIndex}`;
+  return `${ROUTES.investments}/${accountId}/${encodeURIComponent(ticker)}/${cycleIndex}`;
 }
 
 /** Route parameters may arrive URL-encoded; a malformed value is left as it is (and matches nothing). */

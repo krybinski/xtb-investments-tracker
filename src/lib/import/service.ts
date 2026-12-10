@@ -10,6 +10,7 @@ import {
   type Account,
   type Import,
 } from "@/lib/db/schema";
+import { ImportStatus } from "@/lib/domain";
 import { partitionByKnownKeys } from "@/lib/xtb/dedup";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
 import { type Msg, msg } from "@/lib/message";
@@ -97,11 +98,11 @@ export async function createPendingImport(
   const [previous] = await db
     .select({ dateTo: max(imports.dateTo) })
     .from(imports)
-    .where(and(eq(imports.accountId, account.id), eq(imports.status, "confirmed")));
+    .where(and(eq(imports.accountId, account.id), eq(imports.status, ImportStatus.Confirmed)));
   const [duplicate] = await db
     .select({ id: imports.id, decidedAt: imports.decidedAt })
     .from(imports)
-    .where(and(eq(imports.fileSha256, fileSha256), eq(imports.status, "confirmed")))
+    .where(and(eq(imports.fileSha256, fileSha256), eq(imports.status, ImportStatus.Confirmed)))
     .limit(1);
 
   const summary: ImportSummary = {
@@ -143,7 +144,7 @@ export async function createPendingImport(
       openValue: parsed.openValue,
       openProfit: parsed.openProfit,
       fileTotals: parsed.totals,
-      status: "pending",
+      status: ImportStatus.Pending,
       staged,
       summary,
     })
@@ -191,9 +192,9 @@ async function lockAccounts(tx: Transaction, importIds: readonly string[]) {
 async function confirmWithin(tx: Transaction, importId: string) {
   const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
   if (!row) throw new Refused(msg("importNotFound"));
-  if (row.status !== "pending") {
+  if (row.status !== ImportStatus.Pending) {
     throw new Refused(
-      msg(row.status === "confirmed" ? "importAlreadyApproved" : "importWasRejected"),
+      msg(row.status === ImportStatus.Confirmed ? "importAlreadyApproved" : "importWasRejected"),
     );
   }
 
@@ -231,7 +232,7 @@ async function confirmWithin(tx: Transaction, importId: string) {
   await tx
     .update(imports)
     .set({
-      status: "confirmed",
+      status: ImportStatus.Confirmed,
       staged: null,
       // The wall clock, not the transaction's start: it orders the imports for deletion.
       decidedAt: sql`clock_timestamp()`,
@@ -269,8 +270,8 @@ export async function rejectPendingImports(
 ): Promise<{ ok: boolean; error?: Msg }> {
   const rejected = await db
     .update(imports)
-    .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
-    .where(and(inArray(imports.id, [...importIds]), eq(imports.status, "pending")))
+    .set({ status: ImportStatus.Rejected, staged: null, decidedAt: sql`now()` })
+    .where(and(inArray(imports.id, [...importIds]), eq(imports.status, ImportStatus.Pending)))
     .returning({ id: imports.id });
   return rejected.length > 0 ? { ok: true } : { ok: false, error: msg("importAlreadyDecided") };
 }
@@ -293,19 +294,21 @@ export async function deletePendingOrNewestImport(
     const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
     if (!row) return { ok: false, error: msg("importNotFound") };
 
-    if (row.status === "confirmed") {
+    if (row.status === ImportStatus.Confirmed) {
       const [newest] = await tx
         .select({ id: imports.id })
         .from(imports)
-        .where(and(eq(imports.accountId, row.accountId), eq(imports.status, "confirmed")))
+        .where(
+          and(eq(imports.accountId, row.accountId), eq(imports.status, ImportStatus.Confirmed)),
+        )
         .orderBy(desc(imports.decidedAt), desc(imports.id))
         .limit(1);
       if (newest.id !== row.id) return { ok: false, error: msg("importNotNewest") };
 
       await tx
         .update(imports)
-        .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
-        .where(and(eq(imports.accountId, row.accountId), eq(imports.status, "pending")));
+        .set({ status: ImportStatus.Rejected, staged: null, decidedAt: sql`now()` })
+        .where(and(eq(imports.accountId, row.accountId), eq(imports.status, ImportStatus.Pending)));
       await tx.delete(cashOperations).where(eq(cashOperations.importId, row.id));
       await tx.delete(closedPositions).where(eq(closedPositions.importId, row.id));
     }
@@ -333,7 +336,7 @@ export async function getLatestConfirmedExportedAt(accountId: number): Promise<D
   const [row] = await db
     .select({ exportedAt: max(imports.exportedAt) })
     .from(imports)
-    .where(and(eq(imports.accountId, accountId), eq(imports.status, "confirmed")));
+    .where(and(eq(imports.accountId, accountId), eq(imports.status, ImportStatus.Confirmed)));
   return row?.exportedAt ?? null;
 }
 
@@ -356,7 +359,7 @@ export async function getImportHistory(): Promise<HistoryItem[]> {
     })
     .from(imports)
     .innerJoin(accounts, eq(accounts.id, imports.accountId))
-    .where(inArray(imports.status, ["confirmed", "pending"]))
+    .where(inArray(imports.status, [ImportStatus.Confirmed, ImportStatus.Pending]))
     .orderBy(desc(imports.createdAt), desc(imports.id));
   return toHistory(rows);
 }
@@ -379,7 +382,7 @@ export async function getLastImports(): Promise<LastImport[]> {
     })
     .from(imports)
     .innerJoin(accounts, eq(accounts.id, imports.accountId))
-    .where(eq(imports.status, "confirmed"))
+    .where(eq(imports.status, ImportStatus.Confirmed))
     .groupBy(accounts.id, accounts.product, accounts.xtbAccountNo)
     .orderBy(desc(max(imports.exportedAt)));
   return rows.flatMap((r) =>

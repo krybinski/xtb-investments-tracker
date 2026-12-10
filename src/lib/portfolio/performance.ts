@@ -1,27 +1,19 @@
 import { Decimal } from "decimal.js";
-import { TIME_ZONE } from "@/i18n/config";
-import { sum } from "@/lib/xtb/numbers";
+import { yearOf } from "@/lib/dates";
+import { toCycleRef, type CycleRef } from "@/lib/domain";
+import { sum, toMoney } from "@/lib/xtb/numbers";
 import type { InvestmentCycle } from "./types";
 
 /** Number of investments in each list of the ranking. */
 export const RANKING_SIZE = 5;
 
 /** The part of a cycle the ranking needs (the whole cycle with its transactions is not sent to the browser). */
-export type RankedCycle = {
-  id: string;
-  accountId: number;
-  ticker: string;
-  instrumentName: string;
-  category: string;
-  accountProduct: string;
-  cycleIndex: number;
-  cycleCount: number;
-  status: InvestmentCycle["status"];
+export interface RankedCycle extends CycleRef {
   profit: string;
   profitPercent: number | null;
-};
+}
 
-export type YearResult = {
+export interface YearResult {
   year: number;
   /** Result of transactions closed in that year (commissions included). */
   trades: string;
@@ -29,30 +21,19 @@ export type YearResult = {
   /** Fees from cash operations (negative). */
   fees: string;
   total: string;
-};
+}
 
-export type Performance = {
+export interface Performance {
   best: RankedCycle[];
   worst: RankedCycle[];
   /** Newest year first. */
   years: YearResult[];
   /** Result of the positions that are still open (not yet realized). */
   unrealized: string;
-};
-
-const yearFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric" });
-const yearOf = (date: Date) => Number(yearFormat.format(date));
+}
 
 const toRanked = (c: InvestmentCycle): RankedCycle => ({
-  id: c.id,
-  accountId: c.accountId,
-  ticker: c.ticker,
-  instrumentName: c.instrumentName,
-  category: c.category,
-  accountProduct: c.accountProduct,
-  cycleIndex: c.cycleIndex,
-  cycleCount: c.cycleCount,
-  status: c.status,
+  ...toCycleRef(c),
   profit: c.metrics.profit,
   profitPercent: c.metrics.profitPercent,
 });
@@ -99,10 +80,10 @@ export function buildPerformance(cycles: readonly InvestmentCycle[]): Performanc
       const f = sum(fees.get(year) ?? []);
       return {
         year,
-        trades: t.toFixed(2),
-        dividends: d.toFixed(2),
-        fees: f.toFixed(2),
-        total: t.plus(d).plus(f).toFixed(2),
+        trades: toMoney(t),
+        dividends: toMoney(d),
+        fees: toMoney(f),
+        total: toMoney(t.plus(d).plus(f)),
       };
     });
 
@@ -110,6 +91,6 @@ export function buildPerformance(cycles: readonly InvestmentCycle[]): Performanc
     best: best.map(toRanked),
     worst: worst.map(toRanked),
     years,
-    unrealized: sum(open).toFixed(2),
+    unrealized: toMoney(sum(open)),
   };
 }

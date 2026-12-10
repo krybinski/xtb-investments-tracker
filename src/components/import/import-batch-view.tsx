@@ -1,7 +1,6 @@
-"use client";
-
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { PageTitle } from "@/components/common/headings";
 import { ImportActions } from "@/components/import/import-actions";
 import {
   ImportAlerts,
@@ -12,6 +11,7 @@ import {
   type ImportPreviewData,
 } from "@/components/import/import-preview-view";
 import { useFormat } from "@/i18n/hooks";
+import { ImportStatus } from "@/lib/domain";
 import { reviewImport } from "@/lib/import/review";
 
 /** The preview of several files uploaded together, approved or rejected with one button. */
@@ -19,7 +19,7 @@ export function ImportBatchView({ items }: { items: ImportPreviewData[] }) {
   const t = useTranslations("import");
   const { formatInteger } = useFormat();
 
-  const pending = items.filter((item) => item.imp.status === "pending");
+  const pending = items.filter((item) => item.imp.status === ImportStatus.Pending);
   const approvable = pending
     .filter((item) => !item.stagedBroken)
     .map((item) => ({ ...item, review: reviewImport(item.imp, item.latestExportedAt) }));
@@ -37,7 +37,7 @@ export function ImportBatchView({ items }: { items: ImportPreviewData[] }) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("preview.title")}</h1>
+        <PageTitle>{t("preview.title")}</PageTitle>
         {pending.length > 0 && (
           <p className="text-sm text-muted-foreground">{t("batch.description")}</p>
         )}

@@ -1,13 +1,11 @@
-"use client";
-
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import type { InvestmentCycle } from "@/lib/portfolio/types";
+import { CycleStatus } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
-export function StatusBadge({ status }: { status: InvestmentCycle["status"] }) {
+export function StatusBadge({ status }: { status: CycleStatus }) {
   const t = useTranslations("status");
-  const open = status === "open";
+  const open = status === CycleStatus.Open;
   return (
     <Badge variant={open ? "secondary" : "outline"} className="gap-1.5 font-normal">
       <span

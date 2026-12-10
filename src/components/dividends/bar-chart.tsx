@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useFormat } from "@/i18n/hooks";
+import { CHART_AXIS, CHART_GRID } from "@/lib/chart-colors";
 import { niceScale } from "@/lib/chart-scale";
 import { cn } from "@/lib/utils";
 
-export type Bar = {
+export interface Bar {
   key: string;
   /** Short text under the bar. */
   axisLabel: string;
@@ -14,7 +15,16 @@ export type Bar = {
   /** Full name of the period, for the tooltip. */
   label: string;
   value: number;
-};
+}
+
+const noSubscription = () => () => {};
+/** `false` on the server and while hydrating. */
+const useInBrowser = () =>
+  useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
 /**
  * Bar chart of one series. Each column is a button, so the value shows on hover, on tap and from the keyboard;
@@ -23,12 +33,13 @@ export type Bar = {
 export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
   const { formatCompact, formatPln } = useFormat();
   const [active, setActive] = useState<number | null>(null);
+  const inBrowser = useInBrowser();
 
   const values = bars.map((b) => b.value);
   const scale = niceScale(Math.min(0, ...values), Math.max(0, ...values));
   const at = (value: number) => ((value - scale.min) / (scale.max - scale.min)) * 100;
   const zero = at(0);
-  // The bars may be fewer after switching the account, so a remembered one can be gone.
+  // The bars may be fewer in another period, so a remembered one can be gone.
   const shown = active === null ? undefined : bars[active];
 
   return (
@@ -40,7 +51,8 @@ export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
             className="absolute right-0 translate-y-1/2 tabular-nums"
             style={{ bottom: `${at(tick)}%` }}
           >
-            {formatCompact(tick)}
+            {/* Compact numbers differ between the server's and the browser's `Intl` data (`1k`, `1K`). */}
+            {inBrowser && formatCompact(tick)}
           </span>
         ))}
       </div>
@@ -53,7 +65,7 @@ export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
               className="absolute inset-x-0 h-px"
               style={{
                 bottom: `${at(tick)}%`,
-                backgroundColor: tick === 0 ? "var(--chart-axis)" : "var(--chart-grid)",
+                backgroundColor: tick === 0 ? CHART_AXIS : CHART_GRID,
               }}
             />
           ))}

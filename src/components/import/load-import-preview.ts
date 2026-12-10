@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ImportPreviewData } from "@/components/import/import-preview-view";
 import { getImportWithAccount, getLatestConfirmedExportedAt } from "@/lib/import/service";
 import { parseStaged, type StagedImport } from "@/lib/import/staged";
+import { ImportStatus } from "@/lib/domain";
 
 const idSchema = z.uuid();
 
@@ -11,7 +12,7 @@ export async function loadImportPreview(id: string): Promise<ImportPreviewData |
 
   const data = await getImportWithAccount(id);
   if (!data) return null;
-  const pending = data.import.status === "pending";
+  const pending = data.import.status === ImportStatus.Pending;
 
   let staged: StagedImport | null = null;
   let stagedBroken = false;

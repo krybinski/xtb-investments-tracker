@@ -1,5 +1,5 @@
 import { Decimal } from "decimal.js";
-import { sum } from "./numbers";
+import { sum, toMoney } from "./numbers";
 import type { IntegrityCheck } from "./types";
 
 // Tolerance for pennies: the total rows in the file are computed by XTB with floats.
@@ -32,9 +32,9 @@ type CheckInput = {
  */
 export function buildIntegrityChecks(input: CheckInput): IntegrityCheck[] {
   return [
-    check("cash-total", input.cashTotal, sum(input.cashAmounts).toFixed(2)),
-    check("closed-total", input.closedTotal, sum(input.closedProfits).toFixed(2)),
-    check("open-value", input.openValue, sum(input.openValues).toFixed(2)),
-    check("open-profit", input.openProfit, sum(input.openNetProfits).toFixed(2)),
+    check("cash-total", input.cashTotal, toMoney(sum(input.cashAmounts))),
+    check("closed-total", input.closedTotal, toMoney(sum(input.closedProfits))),
+    check("open-value", input.openValue, toMoney(sum(input.openValues))),
+    check("open-profit", input.openProfit, toMoney(sum(input.openNetProfits))),
   ];
 }

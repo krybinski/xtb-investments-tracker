@@ -1,5 +1,3 @@
-"use client";
-
 import {
   CircleCheckIcon,
   CircleMinusIcon,
@@ -9,6 +7,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { PageTitle } from "@/components/common/headings";
 import { Money } from "@/components/common/money";
 import { ImportActions } from "@/components/import/import-actions";
 import {
@@ -22,28 +21,30 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFormat, useMsg } from "@/i18n/hooks";
+import { ImportStatus } from "@/lib/domain";
 import type { getImportWithAccount } from "@/lib/import/service";
 import { reviewImport } from "@/lib/import/review";
 import type { StagedImport } from "@/lib/import/staged";
 import { msg } from "@/lib/message";
-import type { ParseWarning } from "@/lib/xtb/types";
+import { ROUTES } from "@/lib/routes";
+import { XtbSheet, type ParseWarning } from "@/lib/xtb/types";
 
 type ImportData = NonNullable<Awaited<ReturnType<typeof getImportWithAccount>>>;
 
-export type ImportPreviewData = {
+export interface ImportPreviewData {
   imp: ImportData["import"];
   account: ImportData["account"];
   staged: StagedImport | null;
   stagedBroken: boolean;
   latestExportedAt: Date | null;
-};
+}
 
 /** Translation keys for the sheet names (the names themselves contain spaces). */
 const SHEET_KEY = {
-  "Closed Positions": "closed",
-  "Cash Operations": "cash",
-  "Open Positions": "open",
-  Plik: "file",
+  [XtbSheet.Closed]: "closed",
+  [XtbSheet.Cash]: "cash",
+  [XtbSheet.Open]: "open",
+  [XtbSheet.File]: "file",
 } as const satisfies Record<ParseWarning["sheet"], string>;
 
 function StatCard({
@@ -66,10 +67,12 @@ function StatCard({
   );
 }
 
-export function ImportStatusBadge({ status }: { status: ImportData["import"]["status"] }) {
+export function ImportStatusBadge({ status }: { status: ImportStatus }) {
   const t = useTranslations("import.preview");
   return (
-    <Badge variant={status === "pending" ? "default" : "secondary"}>{t(`status.${status}`)}</Badge>
+    <Badge variant={status === ImportStatus.Pending ? "default" : "secondary"}>
+      {t(`status.${status}`)}
+    </Badge>
   );
 }
 
@@ -102,7 +105,7 @@ export function ImportAlerts({
   const t = useTranslations("import.preview");
   const { formatDate, formatDateTime } = useFormat();
   const { summary } = imp;
-  const pending = imp.status === "pending";
+  const pending = imp.status === ImportStatus.Pending;
   const { olderThanLatest, nothingNew, failedChecks } = reviewImport(imp, latestExportedAt);
 
   return (
@@ -111,11 +114,11 @@ export function ImportAlerts({
         <Alert>
           <InfoIcon aria-hidden />
           <AlertTitle>
-            {imp.status === "confirmed" ? t("decided.confirmed") : t("decided.rejected")}
+            {imp.status === ImportStatus.Confirmed ? t("decided.confirmed") : t("decided.rejected")}
             {imp.decidedAt ? ` (${formatDateTime(imp.decidedAt)})` : ""}
           </AlertTitle>
           <AlertDescription>
-            {imp.status === "confirmed" && summary.inserted
+            {imp.status === ImportStatus.Confirmed && summary.inserted
               ? t("decided.inserted", {
                   cash: summary.inserted.cash,
                   closed: summary.inserted.closed,
@@ -123,10 +126,12 @@ export function ImportAlerts({
                 })
               : t("decided.nothingAdded")}{" "}
             <Link
-              href={imp.status === "confirmed" ? "/" : "/import"}
+              href={imp.status === ImportStatus.Confirmed ? ROUTES.dashboard : ROUTES.import}
               className="font-medium underline underline-offset-4"
             >
-              {imp.status === "confirmed" ? t("decided.toDashboard") : t("decided.uploadAgain")}
+              {imp.status === ImportStatus.Confirmed
+                ? t("decided.toDashboard")
+                : t("decided.uploadAgain")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -349,7 +354,7 @@ export function ImportPreviewView(data: ImportPreviewData) {
   const t = useTranslations("import.preview");
   const { formatInteger } = useFormat();
   const { imp, stagedBroken, latestExportedAt } = data;
-  const pending = imp.status === "pending";
+  const pending = imp.status === ImportStatus.Pending;
   const { newRecords, nothingNew, olderThanLatest, changesNothing } = reviewImport(
     imp,
     latestExportedAt,
@@ -365,7 +370,7 @@ export function ImportPreviewView(data: ImportPreviewData) {
     <div className="space-y-6">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+          <PageTitle>{t("title")}</PageTitle>
           <ImportStatusBadge status={imp.status} />
         </div>
         <ImportMeta {...data} />
@@ -385,7 +390,7 @@ export function ImportPreviewView(data: ImportPreviewData) {
       ) : null}
       {pending && stagedBroken ? (
         <div className="flex justify-end">
-          <Link href="/import" className={buttonVariants({ variant: "outline" })}>
+          <Link href={ROUTES.import} className={buttonVariants({ variant: "outline" })}>
             {t("backToImport")}
           </Link>
         </div>

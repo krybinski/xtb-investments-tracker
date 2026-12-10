@@ -55,16 +55,11 @@
     "allInvestments": "All investments",
     "update": "Upload newer data"
   },
-  "account": {
-    "label": "Account",
-    "all": "All accounts"
-  },
   "kpi": {
     "label": "Portfolio summary",
     "contributions": "Deposited",
     "contributionsHintLabel": "How deposits are calculated",
-    "contributionsHintSingle": "Net deposits to this account, including transfers from the main account.",
-    "contributionsHintAll": "External deposits minus withdrawals. Transfers between your own accounts cancel out.",
+    "contributionsHint": "External deposits minus withdrawals. Transfers between your own accounts cancel out.",
     "value": "Portfolio value",
     "valueHintLabel": "How portfolio value is calculated",
     "valueHint": "Cash ({cash}) plus the value of open positions ({open}).",

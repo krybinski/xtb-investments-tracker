@@ -1,42 +1,12 @@
-"use client";
-
 import { useTranslations } from "next-intl";
+import { FigureCard } from "@/components/common/figure-card";
 import { InfoHint } from "@/components/common/info-hint";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
-import { Card, CardContent } from "@/components/ui/card";
 import { useFormat } from "@/i18n/hooks";
 import type { Kpis } from "@/lib/portfolio/types";
 
-type KpiCardsProps = {
-  kpis: Kpis;
-  /** For a single account “deposited” is the net deposits to that account (including transfers from the main account). */
-  singleAccount: boolean;
-};
-
-function KpiCard({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card size="sm">
-      <CardContent className="space-y-1">
-        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          {title}
-          {hint}
-        </div>
-        <div className="text-xl font-semibold tracking-tight sm:text-2xl">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
+export function KpiCards({ kpis }: { kpis: Kpis }) {
   const t = useTranslations("kpi");
   const { formatSignedPln } = useFormat();
   const { unallocated } = kpis;
@@ -46,19 +16,17 @@ export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
   return (
     <section aria-label={t("label")} className="space-y-2">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard
+        <FigureCard
           title={t("contributions")}
           hint={
             <InfoHint label={t("contributionsHintLabel")}>
-              <span>
-                {singleAccount ? t("contributionsHintSingle") : t("contributionsHintAll")}
-              </span>
+              <span>{t("contributionsHint")}</span>
             </InfoHint>
           }
         >
           <Money value={kpis.contributions} />
-        </KpiCard>
-        <KpiCard
+        </FigureCard>
+        <FigureCard
           title={t("value")}
           hint={
             <InfoHint label={t("valueHintLabel")}>
@@ -72,8 +40,8 @@ export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
           }
         >
           <Money value={kpis.value} />
-        </KpiCard>
-        <KpiCard
+        </FigureCard>
+        <FigureCard
           title={t("profit")}
           hint={
             hasUnallocated ? (
@@ -103,8 +71,8 @@ export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
           }
         >
           <Money value={kpis.profit} signed />
-        </KpiCard>
-        <KpiCard
+        </FigureCard>
+        <FigureCard
           title={t("return")}
           hint={
             <InfoHint label={t("returnHintLabel")}>
@@ -123,7 +91,7 @@ export function KpiCards({ kpis, singleAccount }: KpiCardsProps) {
               </InfoHint>
             </div>
           )}
-        </KpiCard>
+        </FigureCard>
       </div>
       {closedAccounts.map((a) => (
         <p key={a.product} className="text-xs text-muted-foreground">

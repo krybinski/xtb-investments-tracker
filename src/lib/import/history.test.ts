@@ -1,3 +1,4 @@
+import { ImportStatus } from "@/lib/domain";
 import { describe, expect, it } from "vitest";
 import { type HistoryRow, toHistory } from "./history";
 
@@ -7,7 +8,7 @@ const row = (id: string, over: Partial<HistoryRow> = {}): HistoryRow => ({
   product: "IKE",
   accountNo: "1",
   fileName: `${id}.xlsx`,
-  status: "confirmed",
+  status: ImportStatus.Confirmed,
   dateFrom: new Date("2026-01-01"),
   dateTo: new Date("2026-06-01"),
   exportedAt: new Date("2026-06-01"),
@@ -41,7 +42,7 @@ describe("toHistory", () => {
   it("always lets a pending import be deleted and counts it for the approved ones", () => {
     const [approved, waiting] = toHistory([
       row("a"),
-      row("b", { status: "pending", decidedAt: null }),
+      row("b", { status: ImportStatus.Pending, decidedAt: null }),
     ]);
     expect(approved).toMatchObject({ deletable: true, pendingOfAccount: 1 });
     expect(waiting).toMatchObject({ deletable: true, pendingOfAccount: 0 });

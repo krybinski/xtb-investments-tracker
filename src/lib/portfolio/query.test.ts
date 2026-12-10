@@ -2,74 +2,57 @@ import { describe, expect, it } from "vitest";
 import {
   compareBy,
   DEFAULT_PAGE_SIZE,
+  DEFAULT_QUERY,
   normalizeSearch,
-  parseInvestmentsQuery,
   queryInvestments,
-  type InvestmentsQuery,
+  SortDirection,
+  SortKey,
+  StatusFilter,
 } from "./query";
+import { loadInvestmentsParams, serializeInvestmentsParams } from "./search-params";
 import { cyclesOf, day, position } from "./testing";
 
-describe("parseInvestmentsQuery", () => {
+describe("investments URL parameters", () => {
   it("uses defaults for an empty query", () => {
-    expect(parseInvestmentsQuery({})).toEqual({
-      accountId: null,
-      status: "all",
-      search: "",
-      page: 1,
-      pageSize: DEFAULT_PAGE_SIZE,
-      sort: null,
-      sortDir: "asc",
-    });
+    expect(loadInvestmentsParams({})).toEqual(DEFAULT_QUERY);
+    expect(serializeInvestmentsParams(DEFAULT_QUERY)).toBe("");
   });
 
-  it("reads valid values", () => {
-    expect(
-      parseInvestmentsQuery({
-        account: "2",
-        status: "open",
-        q: " abc ",
-        page: "3",
-        size: "50",
-        sort: "profit",
-        dir: "desc",
-      }),
-    ).toEqual({
-      accountId: 2,
+  it("reads valid values and writes them back", () => {
+    const params = {
       status: "open",
-      search: "abc",
-      page: 3,
-      pageSize: 50,
+      q: "abc",
+      page: "3",
+      size: "50",
       sort: "profit",
-      sortDir: "desc",
+      dir: "desc",
+    };
+    const query = loadInvestmentsParams(params);
+    expect(query).toEqual({
+      status: StatusFilter.Open,
+      q: "abc",
+      page: 3,
+      size: 50,
+      sort: SortKey.Profit,
+      dir: SortDirection.Desc,
     });
+    expect(Object.fromEntries(new URLSearchParams(serializeInvestmentsParams(query)))).toEqual(
+      params,
+    );
   });
 
   it("replaces invalid values with defaults", () => {
     expect(
-      parseInvestmentsQuery({
-        account: "-1",
-        status: "x",
-        page: "0",
-        size: "7",
-        sort: "nope",
-        dir: "up",
-      }),
+      loadInvestmentsParams({ status: "x", page: "0", size: "7", sort: "nope", dir: "up" }),
     ).toMatchObject({
-      accountId: null,
-      status: "all",
+      status: StatusFilter.All,
       page: 1,
-      pageSize: DEFAULT_PAGE_SIZE,
+      size: DEFAULT_PAGE_SIZE,
       sort: null,
-      sortDir: "asc",
+      dir: SortDirection.Asc,
     });
-    expect(parseInvestmentsQuery({ account: "1.5", page: "abc" })).toMatchObject({
-      accountId: null,
-      page: 1,
-    });
-  });
-
-  it("caps the search length", () => {
-    expect(parseInvestmentsQuery({ q: "a".repeat(500) }).search).toHaveLength(100);
+    expect(loadInvestmentsParams({ page: "1.5" }).page).toBe(1);
+    expect(loadInvestmentsParams({ page: "abc" }).page).toBe(1);
   });
 });
 
@@ -79,7 +62,7 @@ describe("normalizeSearch", () => {
   });
 });
 
-const base: InvestmentsQuery = parseInvestmentsQuery({});
+const base = DEFAULT_QUERY;
 const sample = () =>
   cyclesOf([
     position({
@@ -116,23 +99,31 @@ describe("queryInvestments", () => {
     expect(page.counts).toEqual({ all: 3, open: 1, closed: 2 });
   });
 
-  it("filters by account and status; counts ignore the status filter", () => {
-    const page = queryInvestments(sample(), { ...base, accountId: 1, status: "closed" });
-    expect(page.rows.map((c) => c.ticker)).toEqual(["AAA.PL"]);
-    expect(page.counts).toEqual({ all: 2, open: 1, closed: 1 });
+  it("filters by status; counts ignore the status filter", () => {
+    const page = queryInvestments(sample(), { ...base, status: StatusFilter.Closed });
+    expect(page.rows.map((c) => c.ticker)).toEqual(["CCC.US", "AAA.PL"]);
+    expect(page.counts).toEqual({ all: 3, open: 1, closed: 2 });
   });
 
   it("searches ticker and name without diacritics", () => {
-    expect(
-      queryInvestments(sample(), { ...base, search: "zolw" }).rows.map((c) => c.ticker),
-    ).toEqual(["BBB.PL"]);
-    expect(queryInvestments(sample(), { ...base, search: "ccc" }).total).toBe(1);
-    expect(queryInvestments(sample(), { ...base, search: "nothing" }).total).toBe(0);
+    expect(queryInvestments(sample(), { ...base, q: "zolw" }).rows.map((c) => c.ticker)).toEqual([
+      "BBB.PL",
+    ]);
+    expect(queryInvestments(sample(), { ...base, q: "  ccc  " }).total).toBe(1);
+    expect(queryInvestments(sample(), { ...base, q: "nothing" }).total).toBe(0);
   });
 
   it("sorts by a column in both directions", () => {
-    const asc = queryInvestments(sample(), { ...base, sort: "profit", sortDir: "asc" });
-    const desc = queryInvestments(sample(), { ...base, sort: "profit", sortDir: "desc" });
+    const asc = queryInvestments(sample(), {
+      ...base,
+      sort: SortKey.Profit,
+      dir: SortDirection.Asc,
+    });
+    const desc = queryInvestments(sample(), {
+      ...base,
+      sort: SortKey.Profit,
+      dir: SortDirection.Desc,
+    });
     expect(asc.rows.map((c) => c.ticker)).toEqual(["BBB.PL", "CCC.US", "AAA.PL"]);
     expect(desc.rows.map((c) => c.ticker)).toEqual(["AAA.PL", "CCC.US", "BBB.PL"]);
   });
@@ -142,18 +133,17 @@ describe("queryInvestments", () => {
       position({ positionId: "a", ticker: "AAA.PL", purchaseValue: "0.00", value: "5.00" }),
       position({ positionId: "b", ticker: "BBB.PL" }),
     ]);
-    for (const dir of ["asc", "desc"] as const) {
+    for (const dir of Object.values(SortDirection)) {
       expect(
         [a, b]
-          .toSorted(compareBy("profitPercent", dir))
+          .toSorted(compareBy(SortKey.ProfitPercent, dir))
           .map((c) => c.ticker)
           .at(-1),
       ).toBe("AAA.PL");
     }
-    expect([b, a].toSorted(compareBy("instrument", "asc")).map((c) => c.ticker)).toEqual([
-      "AAA.PL",
-      "BBB.PL",
-    ]);
+    expect(
+      [b, a].toSorted(compareBy(SortKey.Instrument, SortDirection.Asc)).map((c) => c.ticker),
+    ).toEqual(["AAA.PL", "BBB.PL"]);
   });
 
   it("paginates and corrects a page that is too large", () => {
@@ -184,17 +174,17 @@ describe("compareBy", () => {
     }),
     position({ positionId: "b", ticker: "BBB.PL", purchaseValue: "300.00", value: "330.00" }),
   ]);
-  const order = (key: Parameters<typeof compareBy>[0], dir: "asc" | "desc") =>
+  const order = (key: SortKey, dir: SortDirection) =>
     [a, b].toSorted(compareBy(key, dir)).map((c) => c.ticker);
 
   it.each([
-    ["invested", "asc", ["AAA.PL", "BBB.PL"]],
-    ["invested", "desc", ["BBB.PL", "AAA.PL"]],
-    ["value", "desc", ["BBB.PL", "AAA.PL"]],
-    ["status", "asc", ["AAA.PL", "BBB.PL"]], // open first
-    ["status", "desc", ["BBB.PL", "AAA.PL"]],
-    ["profitPercent", "desc", ["AAA.PL", "BBB.PL"]], // 20% vs 10%
-    ["count", "asc", ["AAA.PL", "BBB.PL"]], // a tie falls back to the default order
+    [SortKey.Invested, SortDirection.Asc, ["AAA.PL", "BBB.PL"]],
+    [SortKey.Invested, SortDirection.Desc, ["BBB.PL", "AAA.PL"]],
+    [SortKey.Value, SortDirection.Desc, ["BBB.PL", "AAA.PL"]],
+    [SortKey.Status, SortDirection.Asc, ["AAA.PL", "BBB.PL"]], // open first
+    [SortKey.Status, SortDirection.Desc, ["BBB.PL", "AAA.PL"]],
+    [SortKey.ProfitPercent, SortDirection.Desc, ["AAA.PL", "BBB.PL"]], // 20% vs 10%
+    [SortKey.Count, SortDirection.Asc, ["AAA.PL", "BBB.PL"]], // a tie falls back to the default order
   ] as const)("%s %s", (key, dir, expected) => {
     expect(order(key, dir)).toEqual(expected);
   });

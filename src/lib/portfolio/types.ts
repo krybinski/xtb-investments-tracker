@@ -1,5 +1,5 @@
-import type { CashOperationKind } from "@/lib/xtb/types";
-import type { PortfolioHistory } from "./history";
+import type { CashOperationKind, CycleRef, CycleStatus, InstrumentRef } from "@/lib/domain";
+import type { HistoryPoint } from "./history";
 import type { ExternalFlow } from "./xirr";
 
 // The calculation result goes into the cache ("use cache"), so it contains only serializable types:
@@ -8,13 +8,10 @@ import type { ExternalFlow } from "./xirr";
 // ---- Input data (pure logic does not touch the database) ---------------------------------------
 
 /** One position: a closing (a row from `closed_positions`) or an open position from the latest snapshot. */
-export type PositionInput = {
+export interface PositionInput extends InstrumentRef {
   accountId: number;
   accountProduct: string;
   positionId: string;
-  ticker: string;
-  instrumentName: string;
-  category: string;
   openedAt: Date;
   /** `null` for an open position. */
   closedAt: Date | null;
@@ -29,18 +26,18 @@ export type PositionInput = {
   value: string;
   /** Costs included in the result, e.g. commissions: `profit_loss − (sale_value − purchase_value)`. 0 for open ones. */
   costs: string;
-};
+}
 
 /** A dividend or fee from cash operations, assigned to a cycle by ticker. */
-export type CashEventInput = {
+export interface CashEventInput {
   accountId: number;
   ticker: string | null;
   occurredAt: Date;
-  kind: "dividend" | "fee";
+  kind: CashOperationKind.Dividend | CashOperationKind.Fee;
   amount: string;
-};
+}
 
-export type AccountInput = {
+export interface AccountInput {
   id: number;
   product: string;
   accountNo: string;
@@ -48,12 +45,12 @@ export type AccountInput = {
   exportedAt: Date;
   /** `open_value` from that import (the value of open positions). */
   openValue: string;
-};
+}
 
 export type CashSumInput = { accountId: number; kind: CashOperationKind; total: string };
 
 /** Cash operations of one account on one day (Warsaw time), summed in the database. */
-export type CashDailyInput = {
+export interface CashDailyInput {
   accountId: number;
   /** `YYYY-MM-DD`. */
   day: string;
@@ -63,17 +60,17 @@ export type CashDailyInput = {
   cash: string;
   /** Tax operations (negative). */
   taxes: string;
-};
+}
 
 /** A transfer between the main account and IKE/IKZE, as recorded on one of them. */
-export type TransferInput = {
+export interface TransferInput {
   accountId: number;
   occurredAt: Date;
   rawType: string;
   amount: string;
-};
+}
 
-export type PortfolioInput = {
+export interface PortfolioInput {
   accounts: AccountInput[];
   /** Cash operation sums by kind (aggregated in the database). */
   sums: CashSumInput[];
@@ -84,13 +81,13 @@ export type PortfolioInput = {
   flows: (ExternalFlow & { accountId: number })[];
   transfers: TransferInput[];
   positions: PositionInput[];
-};
+}
 
 // ---- Result ------------------------------------------------------------------------------------
 
 export type CashEvent = { occurredAt: Date; amount: string };
 
-export type CycleTransaction = {
+export interface CycleTransaction {
   positionId: string;
   openedAt: Date;
   closedAt: Date | null;
@@ -105,9 +102,9 @@ export type CycleTransaction = {
   profit: string;
   /** `null` when the purchase cost is 0. */
   profitPercent: number | null;
-};
+}
 
-export type CycleMetrics = {
+export interface CycleMetrics {
   transactionCount: number;
   invested: string;
   value: string;
@@ -117,22 +114,12 @@ export type CycleMetrics = {
   profit: string;
   /** `null` when nothing was invested (e.g. a spinoff only). */
   profitPercent: number | null;
-};
+}
 
-export type InvestmentCycle = {
-  /** `account:ticker:cycle number`, stable across refreshes. */
-  id: string;
-  accountId: number;
-  accountProduct: string;
-  ticker: string;
-  instrumentName: string;
-  category: string;
+export interface InvestmentCycle extends CycleRef {
   /** Currency of the instrument's prices (e.g. USD). The XTB file does not give it, so it is inferred; `null` when unknown. */
   currency: string | null;
-  /** This instrument's cycle number on the account (from 1) and the total number of such cycles. */
-  cycleIndex: number;
-  cycleCount: number;
-  status: "open" | "closed";
+  status: CycleStatus;
   openedAt: Date;
   /** `null` for an open cycle. */
   closedAt: Date | null;
@@ -142,9 +129,15 @@ export type InvestmentCycle = {
   dividends: CashEvent[];
   fees: CashEvent[];
   metrics: CycleMetrics;
-};
+}
 
-export type Kpis = {
+export interface ClosedAccountResult {
+  product: string;
+  /** What came back minus what was sent there. */
+  result: string;
+}
+
+export interface Kpis {
   contributions: string;
   cash: string;
   openValue: string;
@@ -154,42 +147,41 @@ export type Kpis = {
   profitPercent: number | null;
   /** Money-weighted return in percent per year (XIRR); `null` when there is too little history. */
   xirr: number | null;
-  /** Oldest valuation date in scope (so freshness is not overstated). `null` when there are no accounts. */
+  /** Oldest valuation date among the accounts (so freshness is not overstated). `null` when there are no accounts. */
   asOf: Date | null;
-  /** Σ cycle results in scope. */
+  /** Σ cycle results. */
   cyclesProfit: string;
   /** The part of the portfolio result that is not visible in any cycle. */
   unallocated: {
     total: string;
     interest: string;
     other: string;
-    /** Results of closed accounts without a file (only in the sum of accounts). */
-    closedAccounts: { product: string; result: string }[];
+    /** Results of closed accounts without a file. */
+    closedAccounts: ClosedAccountResult[];
   };
-};
+}
 
-export type PortfolioAccount = {
+export interface PortfolioAccount {
   id: number;
   product: string;
   accountNo: string;
   exportedAt: Date;
-};
+}
 
 /** One dividend operation, with the name of the instrument that paid it. */
-export type PortfolioDividend = {
+export interface PortfolioDividend extends Omit<InstrumentRef, "ticker"> {
   accountId: number;
   /** `null` when XTB gives no symbol. */
   ticker: string | null;
-  instrumentName: string;
-  category: string;
   occurredAt: Date;
   amount: string;
-};
+}
 
-export type Portfolio = {
+/** All accounts together. */
+export interface Portfolio {
   accounts: PortfolioAccount[];
-  history: PortfolioHistory;
-  kpis: { all: Kpis; byAccount: Record<number, Kpis> };
+  history: HistoryPoint[];
+  kpis: Kpis;
   cycles: InvestmentCycle[];
   dividends: PortfolioDividend[];
-};
+}

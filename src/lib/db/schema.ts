@@ -12,8 +12,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CashOperationKind, ImportStatus } from "@/lib/domain";
 import type { ImportSummary } from "@/lib/import/types";
-import { CASH_OPERATION_KINDS } from "@/lib/xtb/types";
 
 // Amounts in PLN, volumes and unit prices. `numeric` comes back from the database as a string, so
 // we do arithmetic with decimal.js, not with floats.
@@ -21,9 +21,9 @@ const money = (name: string) => numeric(name, { precision: 18, scale: 2 });
 const quantity = (name: string) => numeric(name, { precision: 20, scale: 6 });
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
-export const importStatus = pgEnum("import_status", ["pending", "confirmed", "rejected"]);
+export const importStatus = pgEnum("import_status", ImportStatus);
 
-export const cashOperationKind = pgEnum("cash_operation_kind", CASH_OPERATION_KINDS);
+export const cashOperationKind = pgEnum("cash_operation_kind", CashOperationKind);
 
 export const accounts = pgTable("accounts", {
   id: serial("id").primaryKey(),
@@ -55,7 +55,7 @@ export const imports = pgTable(
       .$type<{ cashTotal: string | null; closedTotal: string | null }>()
       .notNull()
       .default({ cashTotal: null, closedTotal: null }),
-    status: importStatus("status").notNull().default("pending"),
+    status: importStatus("status").notNull().default(ImportStatus.Pending),
     // Parsed NEW records awaiting approval. Cleared after the decision.
     staged: jsonb("staged").$type<unknown>(),
     // Counters and warnings shown in the preview.

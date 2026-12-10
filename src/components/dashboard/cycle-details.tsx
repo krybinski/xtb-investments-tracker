@@ -1,9 +1,7 @@
-"use client";
-
 import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { PageTitle, SectionTitle } from "@/components/common/headings";
 import { InstrumentIcon } from "@/components/common/instrument-icon";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
@@ -79,12 +77,16 @@ function TransactionList({
   );
 }
 
-export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
+interface CycleDetailsProps {
+  cycle: InvestmentCycle;
+  /** The list the user came from, with its filters, sorting and page. */
+  backHref: string;
+}
+
+export function CycleDetails({ cycle, backHref }: CycleDetailsProps) {
   const t = useTranslations("cycle");
   const { formatDate, formatPrice, formatQuantity } = useFormat();
   const { metrics } = cycle;
-  // The list's filters, sorting and page travel in the URL, so going back restores them.
-  const search = useSearchParams().toString();
   const transactions = cycle.transactions.toSorted(
     (a, b) => a.openedAt.getTime() - b.openedAt.getTime(),
   );
@@ -95,7 +97,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
   return (
     <div className="space-y-6">
       <Link
-        href={search ? `/investments?${search}` : "/investments"}
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "pointer-coarse:h-11")}
       >
         <ArrowLeftIcon aria-hidden data-icon="inline-start" />
@@ -103,7 +105,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
       </Link>
 
       <div className="space-y-1">
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+        <PageTitle className="flex flex-wrap items-center gap-2">
           <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
           {cycle.ticker}
           <StatusBadge status={cycle.status} />
@@ -112,7 +114,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
               {t("cycleOf", { n: cycle.cycleIndex, total: cycle.cycleCount })}
             </Badge>
           )}
-        </h1>
+        </PageTitle>
         <p className="text-sm text-muted-foreground">
           {t("description", {
             name: cycle.instrumentName,
@@ -150,9 +152,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
       </Card>
 
       <section aria-labelledby="transactions-heading" className="space-y-2">
-        <h2 id="transactions-heading" className="text-lg font-semibold tracking-tight">
-          {t("transactions")}
-        </h2>
+        <SectionTitle id="transactions-heading">{t("transactions")}</SectionTitle>
         <TransactionList transactions={transactions} currency={cycle.currency} />
         <div className="rounded-lg border max-sm:hidden">
           <Table>
@@ -220,9 +220,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
 
       {dividends.length > 0 && (
         <section aria-labelledby="dividends-heading" className="space-y-2">
-          <h2 id="dividends-heading" className="text-lg font-semibold tracking-tight">
-            {t("dividends")}
-          </h2>
+          <SectionTitle id="dividends-heading">{t("dividends")}</SectionTitle>
           <ul className="divide-y rounded-lg border text-sm">
             {dividends.map((d, i) => (
               <li

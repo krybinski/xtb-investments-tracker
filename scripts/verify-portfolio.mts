@@ -20,11 +20,15 @@ import { buildPerformance } from "@/lib/portfolio/performance";
 import { computeXirr } from "@/lib/portfolio/xirr";
 import {
   compareCycles,
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_QUERY,
   normalizeSearch,
-  parseInvestmentsQuery,
   queryInvestments,
+  StatusFilter,
 } from "@/lib/portfolio/query";
-import type { CashEventInput, PositionInput } from "@/lib/portfolio/types";
+import { loadInvestmentsParams } from "@/lib/portfolio/search-params";
+import type { CashEventInput, PortfolioInput, PositionInput } from "@/lib/portfolio/types";
+import { CashOperationKind, CycleStatus } from "@/lib/domain";
 import { parseXtbFile } from "@/lib/xtb/parse";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
 
@@ -38,6 +42,21 @@ const dbName = (() => {
 if (!dbName.endsWith("_test")) {
   console.error("Refused: DATABASE_URL must point to a test database (its name ends with _test).");
   process.exit(1);
+}
+
+/** KPIs of one account: those of a portfolio built from its data alone. */
+function kpisOf(input: PortfolioInput, accountId: number) {
+  const own = <T extends { accountId: number }>(rows: readonly T[]) =>
+    rows.filter((row) => row.accountId === accountId);
+  return buildPortfolio({
+    accounts: input.accounts.filter((a) => a.id === accountId),
+    sums: own(input.sums),
+    cashDaily: own(input.cashDaily),
+    events: own(input.events),
+    flows: own(input.flows),
+    transfers: [],
+    positions: own(input.positions),
+  }).kpis;
 }
 
 let failures = 0;
@@ -79,7 +98,7 @@ function pos(
 }
 const event = (
   at: number,
-  kind: "dividend" | "fee",
+  kind: CashEventInput["kind"],
   amount: string,
   overrides: Partial<CashEventInput> = {},
 ): CashEventInput => ({
@@ -94,7 +113,7 @@ const event = (
 console.log("\n1) Grouping positions into cycles");
 let r = buildCycles([pos(1, 3), pos(10, 12)], []);
 check(
-  r.cycles.length === 2 && r.cycles.every((c) => c.status === "closed"),
+  r.cycles.length === 2 && r.cycles.every((c) => c.status === CycleStatus.Closed),
   "disjoint positions create 2 cycles",
 );
 check(
@@ -113,13 +132,15 @@ check(
 );
 r = buildCycles([pos(1, 3), pos(10, null)], []);
 check(
-  r.cycles.length === 2 && r.cycles[0].status === "closed" && r.cycles[1].status === "open",
+  r.cycles.length === 2 &&
+    r.cycles[0].status === CycleStatus.Closed &&
+    r.cycles[1].status === CycleStatus.Open,
   "buying again after a full sale opens a new, open cycle",
 );
 check(r.cycles[1].closedAt === null, "an open cycle has no close date");
 r = buildCycles([pos(1, null), pos(2, 3), pos(4, 6)], []);
 check(
-  r.cycles.length === 1 && r.cycles[0].status === "open",
+  r.cycles.length === 1 && r.cycles[0].status === CycleStatus.Open,
   "an open position keeps the cycle open despite later closings",
 );
 check(r.cycles[0].transactions.length === 3, "the cycle contains all 3 transactions");
@@ -135,10 +156,10 @@ console.log("\n2) Assigning dividends and fees");
 r = buildCycles(
   [pos(10, 12), pos(20, 22)],
   [
-    event(11, "dividend", "5.00"),
-    event(15, "dividend", "7.00"),
-    event(25, "dividend", "9.00"),
-    event(2, "dividend", "1.00"),
+    event(11, CashOperationKind.Dividend, "5.00"),
+    event(15, CashOperationKind.Dividend, "7.00"),
+    event(25, CashOperationKind.Dividend, "9.00"),
+    event(2, CashOperationKind.Dividend, "1.00"),
   ],
 );
 const [c1, c2] = r.cycles;
@@ -154,9 +175,9 @@ check(
 r = buildCycles(
   [pos(10, 12)],
   [
-    event(11, "fee", "-0.50"),
-    event(11, "dividend", "2.00", { ticker: null }),
-    event(11, "dividend", "3.00", { ticker: "NIEZNANY" }),
+    event(11, CashOperationKind.Fee, "-0.50"),
+    event(11, CashOperationKind.Dividend, "2.00", { ticker: null }),
+    event(11, CashOperationKind.Dividend, "3.00", { ticker: "NIEZNANY" }),
   ],
 );
 check(
@@ -167,7 +188,7 @@ check(
 console.log("\n3) Cycle metrics");
 r = buildCycles(
   [pos(1, 3, { purchaseValue: "100.00", value: "120.00", costs: "-1.00" })],
-  [event(2, "dividend", "5.00"), event(2, "fee", "-0.50")],
+  [event(2, CashOperationKind.Dividend, "5.00"), event(2, CashOperationKind.Fee, "-0.50")],
 );
 const m = r.cycles[0].metrics;
 check(
@@ -355,7 +376,10 @@ console.log("\n4c) Ranking and yearly result");
         openedAt: new Date(Date.UTC(2025, 0, 1)),
       }), // 0, closed in 2025
     ],
-    [event(4, "dividend", "10.00", { ticker: "A" }), event(6, "fee", "-2.00", { ticker: "B" })],
+    [
+      event(4, CashOperationKind.Dividend, "10.00", { ticker: "A" }),
+      event(6, CashOperationKind.Fee, "-2.00", { ticker: "B" }),
+    ],
   ).cycles;
   const perf = buildPerformance(perfCycles);
   check(
@@ -387,23 +411,13 @@ check(
   normalizeSearch("Łódź Żółć") === "lodz zolc",
   "search normalization removes Polish characters (ł, ó, ź, ż, ć)",
 );
-const q = parseInvestmentsQuery({
-  status: "bogus",
-  q: "  vwce ",
-  page: "-3",
-  size: "7",
-  account: "abc",
-});
+const q = loadInvestmentsParams({ status: "bogus", page: "-3", size: "7" });
 check(
-  q.status === "all" &&
-    q.search === "vwce" &&
-    q.page === 1 &&
-    q.pageSize === 15 &&
-    q.accountId === null,
+  q.status === StatusFilter.All && q.page === 1 && q.size === DEFAULT_PAGE_SIZE,
   "invalid URL parameters fall back to defaults",
 );
 check(
-  parseInvestmentsQuery({ size: "100", page: "4", status: "open", account: "2" }).pageSize === 100,
+  loadInvestmentsParams({ size: "100", page: "4", status: "open" }).size === 100,
   "valid parameters are preserved",
 );
 const many = buildCycles(
@@ -415,26 +429,26 @@ const many = buildCycles(
   ),
   [],
 ).cycles;
-let page = queryInvestments(many, parseInvestmentsQuery({}));
+let page = queryInvestments(many, DEFAULT_QUERY);
 check(
   page.rows.length === 15 && page.total === 60 && page.pageCount === 4 && page.page === 1,
   "default 15 per page, 60 rows is 4 pages",
 );
-page = queryInvestments(many, parseInvestmentsQuery({ page: "99", size: "50" }));
+page = queryInvestments(many, loadInvestmentsParams({ page: "99", size: "50" }));
 check(
   page.page === 2 && page.rows.length === 10,
   "a too-large page number goes to the last (2), and size 50 gives 10 rows",
 );
 check(
-  queryInvestments(many, parseInvestmentsQuery({ q: "spółka 5" })).total === 11,
+  queryInvestments(many, loadInvestmentsParams({ q: "spółka 5" })).total === 11,
   "search by name: “spółka 5” = 5 and 50-59 (11 rows)",
 );
 check(
-  queryInvestments(many, parseInvestmentsQuery({ q: "SPOLKA 5" })).total === 11,
+  queryInvestments(many, loadInvestmentsParams({ q: "SPOLKA 5" })).total === 11,
   "search ignores letter case and Polish characters",
 );
 check(
-  queryInvestments(many, parseInvestmentsQuery({ q: "t07" })).rows[0]?.ticker === "T07",
+  queryInvestments(many, loadInvestmentsParams({ q: "t07" })).rows[0]?.ticker === "T07",
   "search by ticker",
 );
 const mixed = buildCycles(
@@ -447,18 +461,18 @@ const mixed = buildCycles(
   [],
 ).cycles;
 check(
-  queryInvestments(mixed, parseInvestmentsQuery({}))
+  queryInvestments(mixed, DEFAULT_QUERY)
     .rows.map((c) => c.ticker)
     .join() === "OPEN2,OPEN1,NEWER,OLD",
   "order: open (by latest transaction), then closed (by latest close)",
 );
-const counts = queryInvestments(mixed, parseInvestmentsQuery({ status: "open" })).counts;
+const counts = queryInvestments(mixed, loadInvestmentsParams({ status: "open" })).counts;
 check(
   counts.all === 4 && counts.open === 2 && counts.closed === 2,
   "status counts do not depend on the selected status filter",
 );
 check(
-  queryInvestments(mixed, parseInvestmentsQuery({ status: "closed" }))
+  queryInvestments(mixed, loadInvestmentsParams({ status: "closed" }))
     .rows.map((c) => c.ticker)
     .join() === "NEWER,OLD",
   "“closed” filter",
@@ -488,7 +502,8 @@ for (const b of buffers) {
 }
 
 console.log("\n6) Cycles and KPIs from real data");
-let portfolio = buildPortfolio(await loadPortfolioInput());
+let input = await loadPortfolioInput();
+let portfolio = buildPortfolio(input);
 const ike = portfolio.accounts.find((a) => a.product === "IKE");
 const ikze = portfolio.accounts.find((a) => a.product === "IKZE");
 const main = portfolio.accounts.find((a) => a.product === "My Trades");
@@ -499,12 +514,12 @@ check(
 const cyclesOf = (id?: number) => portfolio.cycles.filter((c) => c.accountId === id);
 check(
   cyclesOf(ike?.id).length === 10 &&
-    cyclesOf(ike?.id).filter((c) => c.status === "open").length === 2,
+    cyclesOf(ike?.id).filter((c) => c.status === CycleStatus.Open).length === 2,
   "IKE: 10 cycles, 2 of them open",
 );
 check(
   cyclesOf(ikze?.id).length === 32 &&
-    cyclesOf(ikze?.id).filter((c) => c.status === "open").length === 2,
+    cyclesOf(ikze?.id).filter((c) => c.status === CycleStatus.Open).length === 2,
   "IKZE: 32 cycles, 2 of them open",
 );
 const expectedTransactions = parsed.reduce(
@@ -547,7 +562,7 @@ const ops = (product: string, ...kinds: string[]) =>
 
 for (const account of [ike, ikze]) {
   if (!account) continue;
-  const kpi = portfolio.kpis.byAccount[account.id];
+  const kpi = kpisOf(input, account.id);
   const p = parsedOf(account.product);
   const cash = sum(p.cashOperations.map((o) => o.amount));
   check(
@@ -578,7 +593,8 @@ for (const account of [ike, ikze]) {
     `${account.product}: all dividends assigned to cycles`,
   );
 }
-const all = portfolio.kpis.all;
+const all = portfolio.kpis;
+const perAccount = portfolio.accounts.map((a) => kpisOf(input, a.id));
 const externalDeposits = sum(
   parsedOf("My Trades")
     .cashOperations.filter((o) => o.rawType === "Deposit")
@@ -589,12 +605,12 @@ check(
   `total deposited (${all.contributions}) = external deposits, internal transfers cancel out`,
 );
 check(
-  eq(all.profit, sum(Object.values(portfolio.kpis.byAccount).map((k) => k.profit))) &&
-    eq(all.value, sum(Object.values(portfolio.kpis.byAccount).map((k) => k.value))),
+  eq(all.profit, sum(perAccount.map((k) => k.profit))) &&
+    eq(all.value, sum(perAccount.map((k) => k.value))),
   "sum of accounts = sum of the individual accounts' KPIs",
 );
 check(
-  main !== undefined && eq(portfolio.kpis.byAccount[main.id].value, 0),
+  main !== undefined && eq(kpisOf(input, main.id).value, 0),
   "the main account is pass-through (value 0)",
 );
 check(
@@ -635,16 +651,16 @@ check(
 );
 
 console.log("\n7) Order, filters and pagination on real cycles");
-const ordered = queryInvestments(portfolio.cycles, parseInvestmentsQuery({ size: "100" })).rows;
+const ordered = queryInvestments(portfolio.cycles, loadInvestmentsParams({ size: "100" })).rows;
 check(ordered.length === 42, "42 cycles in total");
 check(
   ordered.every((c, i) => i === 0 || compareCycles(ordered[i - 1], c) <= 0),
   "the list is sorted by the rule (open, then closed from the latest close)",
 );
-const firstClosed = ordered.findIndex((c) => c.status === "closed");
+const firstClosed = ordered.findIndex((c) => c.status === CycleStatus.Closed);
 check(
-  ordered.slice(0, firstClosed).every((c) => c.status === "open") &&
-    ordered.slice(firstClosed).every((c) => c.status === "closed"),
+  ordered.slice(0, firstClosed).every((c) => c.status === CycleStatus.Open) &&
+    ordered.slice(firstClosed).every((c) => c.status === CycleStatus.Closed),
   "all open ones come before the closed ones",
 );
 const closedDates = ordered.slice(firstClosed).map((c) => c.closedAt!.getTime());
@@ -652,9 +668,9 @@ check(
   closedDates.every((d, i) => i === 0 || closedDates[i - 1] >= d),
   "closed: from the latest to the longest closed",
 );
-const p1 = queryInvestments(portfolio.cycles, parseInvestmentsQuery({}));
-const p2 = queryInvestments(portfolio.cycles, parseInvestmentsQuery({ page: "2" }));
-const p3 = queryInvestments(portfolio.cycles, parseInvestmentsQuery({ page: "3" }));
+const p1 = queryInvestments(portfolio.cycles, DEFAULT_QUERY);
+const p2 = queryInvestments(portfolio.cycles, loadInvestmentsParams({ page: "2" }));
+const p3 = queryInvestments(portfolio.cycles, loadInvestmentsParams({ page: "3" }));
 check(
   p1.rows.length === 15 && p2.rows.length === 15 && p1.pageCount === 3,
   "default 15 per page: 15 + 15 + 12",
@@ -665,18 +681,13 @@ check(
   "pages do not repeat rows",
 );
 check(
-  queryInvestments(portfolio.cycles, parseInvestmentsQuery({ account: String(ike?.id) })).total ===
-    10,
-  "IKE account filter: 10",
-);
-check(
-  queryInvestments(portfolio.cycles, parseInvestmentsQuery({ status: "open" })).total === 4,
+  queryInvestments(portfolio.cycles, loadInvestmentsParams({ status: "open" })).total === 4,
   "“open” filter: 4",
 );
 const sample = portfolio.cycles[0];
 const hits = queryInvestments(
   portfolio.cycles,
-  parseInvestmentsQuery({ q: sample.ticker.slice(0, 3).toLowerCase(), size: "100" }),
+  loadInvestmentsParams({ q: sample.ticker.slice(0, 3).toLowerCase(), size: "100" }),
 );
 check(
   hits.rows.length >= 1 &&
@@ -696,7 +707,7 @@ async function mutate(fn: (sheet: ExcelJS.Worksheet) => void): Promise<Buffer> {
   fn(wb.getWorksheet("Open Positions")!);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
-const ikeBefore = portfolio.kpis.byAccount[ike!.id];
+const ikeBefore = kpisOf(input, ike!.id);
 const newerFile = await mutate((s) => {
   s.getCell("B3").value = new Date(parsedOf("IKE").exportedAt.getTime() + 24 * 3600 * 1000);
   s.getCell("C5").value = Number(parsedOf("IKE").openValue) + 1000;
@@ -706,8 +717,9 @@ const newerId = await createPendingImport(
   sha(newerFile),
 );
 await confirmPendingImport(newerId);
-portfolio = buildPortfolio(await loadPortfolioInput());
-const afterNewer = portfolio.kpis.byAccount[ike!.id];
+input = await loadPortfolioInput();
+portfolio = buildPortfolio(input);
+const afterNewer = kpisOf(input, ike!.id);
 check(
   eq(afterNewer.openValue, new Decimal(ikeBefore.openValue).plus(1000)),
   "a newer snapshot changes the value of open positions (+1000)",
@@ -723,9 +735,10 @@ const olderId = await createPendingImport(
   sha(ikeFile.data),
 );
 await confirmPendingImport(olderId);
-portfolio = buildPortfolio(await loadPortfolioInput());
+input = await loadPortfolioInput();
+portfolio = buildPortfolio(input);
 check(
-  eq(portfolio.kpis.byAccount[ike!.id].openValue, afterNewer.openValue),
+  eq(kpisOf(input, ike!.id).openValue, afterNewer.openValue),
   "uploading an older file does not roll back the valuation",
 );
 check(portfolio.cycles.length === 42, "cycle count unchanged after the extra snapshots");

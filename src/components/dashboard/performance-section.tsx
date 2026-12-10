@@ -1,11 +1,10 @@
-"use client";
-
 import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { SectionTitle } from "@/components/common/headings";
 import { InfoHint } from "@/components/common/info-hint";
 import { InstrumentIcon } from "@/components/common/instrument-icon";
+import { InstrumentName } from "@/components/common/instrument-name";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,9 +21,6 @@ import type { Performance, RankedCycle } from "@/lib/portfolio/performance";
 
 function RankingList({ title, items }: { title: string; items: RankedCycle[] }) {
   const t = useTranslations("performance");
-  // The selected account stays selected on the cycle's page and after going back from it.
-  const account = useSearchParams().get("account");
-  const query = account === null ? "" : `?${new URLSearchParams({ account })}`;
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-medium">{title}</h3>
@@ -35,24 +31,17 @@ function RankingList({ title, items }: { title: string; items: RankedCycle[] }) 
           {items.map((item, index) => (
             <li key={item.id}>
               <Link
-                href={`${cyclePath(item)}${query}`}
+                href={cyclePath(item)}
                 className="flex items-center gap-3 px-3 py-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
               >
                 <span className="w-4 text-xs text-muted-foreground tabular-nums">{index + 1}</span>
                 <InstrumentIcon ticker={item.ticker} category={item.category} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">
-                    {item.ticker}
-                    {item.cycleCount > 1 && (
-                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                        {t("cycle", { n: item.cycleIndex })}
-                      </span>
-                    )}
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {item.instrumentName}
-                  </span>
-                </span>
+                <InstrumentName
+                  ticker={item.ticker}
+                  name={item.instrumentName}
+                  cycleLabel={item.cycleCount > 1 ? t("cycle", { n: item.cycleIndex }) : undefined}
+                  className="flex-1"
+                />
                 <span className="flex flex-col items-end">
                   <Money value={item.profit} signed className="font-medium" />
                   <Percent value={item.profitPercent} className="text-xs" />
@@ -74,9 +63,7 @@ export function PerformanceSection({ performance }: { performance: Performance }
 
   return (
     <section aria-labelledby="performance-heading" className="space-y-3">
-      <h2 id="performance-heading" className="text-lg font-semibold tracking-tight">
-        {t("title")}
-      </h2>
+      <SectionTitle id="performance-heading">{t("title")}</SectionTitle>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

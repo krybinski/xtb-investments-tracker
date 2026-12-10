@@ -1,3 +1,4 @@
+import { ImportStatus } from "@/lib/domain";
 import type { ImportSummary } from "./types";
 
 export type HistoryRow = {
@@ -6,7 +7,7 @@ export type HistoryRow = {
   product: string;
   accountNo: string;
   fileName: string;
-  status: "pending" | "confirmed" | "rejected";
+  status: ImportStatus;
   dateFrom: Date;
   dateTo: Date;
   exportedAt: Date;
@@ -28,10 +29,10 @@ export function toHistory(rows: readonly HistoryRow[]): HistoryItem[] {
   const newest = new Map<number, HistoryRow>();
   const pending = new Map<number, number>();
   for (const row of rows) {
-    if (row.status === "pending") {
+    if (row.status === ImportStatus.Pending) {
       pending.set(row.accountId, (pending.get(row.accountId) ?? 0) + 1);
     }
-    if (row.status !== "confirmed") continue;
+    if (row.status !== ImportStatus.Confirmed) continue;
     const current = newest.get(row.accountId);
     const later =
       !current ||
@@ -43,7 +44,7 @@ export function toHistory(rows: readonly HistoryRow[]): HistoryItem[] {
   return rows.map(({ accountId, summary, ...row }) => ({
     ...row,
     added: { cash: summary.inserted?.cash ?? 0, closed: summary.inserted?.closed ?? 0 },
-    deletable: row.status !== "confirmed" || newest.get(accountId)?.id === row.id,
-    pendingOfAccount: row.status === "confirmed" ? (pending.get(accountId) ?? 0) : 0,
+    deletable: row.status !== ImportStatus.Confirmed || newest.get(accountId)?.id === row.id,
+    pendingOfAccount: row.status === ImportStatus.Confirmed ? (pending.get(accountId) ?? 0) : 0,
   }));
 }

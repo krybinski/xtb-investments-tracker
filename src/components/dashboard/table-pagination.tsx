@@ -11,8 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useFormat } from "@/i18n/hooks";
-import { PAGE_SIZES, type InvestmentsPage } from "@/lib/portfolio/query";
-import { useInvestmentsParams } from "./use-investments-params";
+import { PAGE_SIZES, type InvestmentsPage, type PageSize } from "@/lib/portfolio/query";
+import { useInvestmentsParams } from "./investments-params";
 
 /** Page numbers to show: first, last and neighbors of the current one, with gaps as `null` (ellipsis). */
 export function visiblePages(page: number, pageCount: number): (number | null)[] {
@@ -26,7 +26,9 @@ export function visiblePages(page: number, pageCount: number): (number | null)[]
   return result;
 }
 
-export function TablePagination({ page }: { page: InvestmentsPage }) {
+type TablePaginationProps = Pick<InvestmentsPage, "page" | "pageCount" | "pageSize" | "total">;
+
+export function TablePagination(page: TablePaginationProps) {
   const t = useTranslations("pagination");
   const { formatInteger } = useFormat();
   const { setParams } = useInvestmentsParams();
@@ -42,9 +44,7 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
         <Select
           items={pageSizes}
           value={String(page.pageSize)}
-          onValueChange={(value) =>
-            setParams({ size: Number(value) as (typeof PAGE_SIZES)[number], page: null })
-          }
+          onValueChange={(value) => setParams({ size: Number(value) as PageSize, page: null })}
         >
           <SelectTrigger size="sm" aria-labelledby="page-size-label">
             <SelectValue />

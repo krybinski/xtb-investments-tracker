@@ -1,69 +1,62 @@
-import { sum } from "@/lib/xtb/numbers";
+import { Decimal } from "decimal.js";
+import {
+  AccountProduct,
+  CashOperationKind,
+  CONTRIBUTION_KINDS,
+  RETIREMENT_ACCOUNTS,
+} from "@/lib/domain";
+import { sum, toMoney } from "@/lib/xtb/numbers";
 import { withClosedAccounts } from "./closed-accounts";
 import { buildCycles } from "./cycles";
 import { buildHistory } from "./history";
 import { computeKpis, type AccountFigures } from "./metrics";
-import type { InvestmentCycle, Kpis, Portfolio, PortfolioInput } from "./types";
+import type { Kpis, Portfolio, PortfolioDividend, PortfolioInput } from "./types";
 
-const PRODUCT_ORDER = ["IKE", "IKZE"];
+/** IKE and IKZE first, then the rest. */
 const productRank = (product: string) => {
-  const i = PRODUCT_ORDER.indexOf(product);
-  return i === -1 ? PRODUCT_ORDER.length : i;
+  const i = RETIREMENT_ACCOUNTS.findIndex((p) => p === product);
+  return i === -1 ? Object.keys(AccountProduct).length : i;
 };
 
-const cyclesProfit = (scope: readonly InvestmentCycle[]) => sum(scope.map((c) => c.metrics.profit));
-
-/** Builds the portfolio from the input data: investment cycles and KPIs for each account and for the sum of accounts. */
-export function buildPortfolio(input: PortfolioInput): Portfolio {
-  const accounts = input.accounts
-    .toSorted((a, b) => productRank(a.product) - productRank(b.product) || a.id - b.id)
-    .map(({ id, product, accountNo, exportedAt }) => ({ id, product, accountNo, exportedAt }));
-
-  const { cycles } = buildCycles(input.positions, input.events);
-
-  // The figures of all accounts together also count the closed ones that have no file.
+/** Figures of the sum of accounts, including the closed ones that have no file. */
+function buildKpis(input: PortfolioInput, cyclesProfit: Decimal): Kpis {
   const { input: complete, results: closedAccounts } = withClosedAccounts(input);
 
-  const sumFor = (accountId: number, kinds: readonly string[] | "all") =>
-    sum(
-      complete.sums
-        .filter((s) => s.accountId === accountId && (kinds === "all" || kinds.includes(s.kind)))
-        .map((s) => s.total),
-    ).toFixed(2);
-
-  const figures = new Map<number, AccountFigures>(
-    complete.accounts.map((a) => [
-      a.id,
-      {
-        contributions: sumFor(a.id, ["deposit", "withdrawal"]),
-        cash: sumFor(a.id, "all"),
-        openValue: a.openValue,
-        taxes: sumFor(a.id, ["tax"]),
-        interest: sumFor(a.id, ["interest"]),
-        asOf: a.exportedAt,
-      },
-    ]),
-  );
-
-  const byAccount: Record<number, Kpis> = {};
-  for (const account of accounts) {
-    byAccount[account.id] = computeKpis(
-      [figures.get(account.id)!],
-      cyclesProfit(cycles.filter((c) => c.accountId === account.id)),
-      input.flows.filter((f) => f.accountId === account.id),
+  const sumFor = (accountId: number, kinds?: readonly CashOperationKind[]) =>
+    toMoney(
+      sum(
+        complete.sums
+          .filter((s) => s.accountId === accountId && (!kinds || kinds.includes(s.kind)))
+          .map((s) => s.total),
+      ),
     );
-  }
-  const all = computeKpis([...figures.values()], cyclesProfit(cycles), complete.flows);
-  // Their results are listed on their own, not as “other”.
-  all.unallocated.closedAccounts = closedAccounts;
-  all.unallocated.other = sum([
-    all.unallocated.other,
-    ...closedAccounts.map((a) => `${-Number(a.result)}`),
-  ]).toFixed(2);
 
-  const instruments = new Map(input.positions.map((p) => [p.ticker, p]));
-  const dividends = input.events
-    .filter((e) => e.kind === "dividend")
+  const figures = complete.accounts.map((a): AccountFigures => ({
+    contributions: sumFor(a.id, CONTRIBUTION_KINDS),
+    cash: sumFor(a.id),
+    openValue: a.openValue,
+    taxes: sumFor(a.id, [CashOperationKind.Tax]),
+    interest: sumFor(a.id, [CashOperationKind.Interest]),
+    asOf: a.exportedAt,
+  }));
+
+  const kpis = computeKpis(figures, cyclesProfit, complete.flows);
+  // The results of closed accounts are listed on their own, not as “other”.
+  const closedResult = sum(closedAccounts.map((a) => a.result));
+  return {
+    ...kpis,
+    unallocated: {
+      ...kpis.unallocated,
+      closedAccounts,
+      other: toMoney(new Decimal(kpis.unallocated.other).minus(closedResult)),
+    },
+  };
+}
+
+function toDividends({ positions, events }: PortfolioInput): PortfolioDividend[] {
+  const instruments = new Map(positions.map((p) => [p.ticker, p]));
+  return events
+    .filter((e) => e.kind === CashOperationKind.Dividend)
     .map(({ accountId, ticker, occurredAt, amount }) => {
       const instrument = ticker === null ? undefined : instruments.get(ticker);
       return {
@@ -75,18 +68,21 @@ export function buildPortfolio(input: PortfolioInput): Portfolio {
         amount,
       };
     });
+}
 
-  const history = buildHistory(complete);
-  // Stand-in accounts only count in the sum.
-  for (const id of Object.keys(history.byAccount)) {
-    if (Number(id) < 0) delete history.byAccount[Number(id)];
-  }
+/** Builds the portfolio from the input data: investment cycles, and the figures of all accounts together. */
+export function buildPortfolio(input: PortfolioInput): Portfolio {
+  const accounts = input.accounts
+    .toSorted((a, b) => productRank(a.product) - productRank(b.product) || a.id - b.id)
+    .map(({ id, product, accountNo, exportedAt }) => ({ id, product, accountNo, exportedAt }));
+
+  const { cycles } = buildCycles(input.positions, input.events);
 
   return {
     accounts,
-    history,
-    kpis: { all, byAccount },
+    history: buildHistory(withClosedAccounts(input).input),
+    kpis: buildKpis(input, sum(cycles.map((c) => c.metrics.profit))),
     cycles,
-    dividends,
+    dividends: toDividends(input),
   };
 }

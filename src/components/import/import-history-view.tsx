@@ -1,26 +1,12 @@
-"use client";
-
-import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
-import { deleteImport } from "@/actions/import";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DeleteImportButton } from "@/components/import/delete-import-button";
 import { ImportStatusBadge } from "@/components/import/import-preview-view";
-import { useFormat, useMsg } from "@/i18n/hooks";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFormat } from "@/i18n/hooks";
+import { ImportStatus } from "@/lib/domain";
 import type { HistoryItem } from "@/lib/import/history";
+import { importPreviewPath } from "@/lib/routes";
 
 export function ImportHistoryView({ items }: { items: HistoryItem[] }) {
   const t = useTranslations("import.history");
@@ -59,7 +45,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
           <ImportStatusBadge status={item.status} />
         </div>
         <Link
-          href={`/import/${item.id}`}
+          href={importPreviewPath(item.id)}
           className="block underline underline-offset-4 [overflow-wrap:anywhere]"
         >
           {item.fileName}
@@ -67,7 +53,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
         <div className="text-xs text-muted-foreground">
           {t("range", { from: formatDate(item.dateFrom), to: formatDate(item.dateTo) })} ·{" "}
           {t("uploaded", { date: formatDateTime(item.createdAt) })}
-          {item.status === "confirmed" && <> · {t("added", added)}</>}
+          {item.status === ImportStatus.Confirmed && <> · {t("added", added)}</>}
         </div>
         {!item.deletable && (
           <div id={`blocked-${item.id}`} className="text-xs text-muted-foreground">
@@ -75,71 +61,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
           </div>
         )}
       </div>
-      <DeleteButton item={item} added={added} />
+      <DeleteImportButton item={item} added={added} />
     </li>
-  );
-}
-
-function DeleteButton({
-  item,
-  added,
-}: {
-  item: HistoryItem;
-  added: { cash: string; closed: string };
-}) {
-  const t = useTranslations("import.history");
-  const translate = useMsg();
-  const { formatDateTime } = useFormat();
-  const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
-
-  function run() {
-    startTransition(async () => {
-      const result = await deleteImport(item.id);
-      if (result?.error) toast.error(translate(result.error));
-      else toast.success(t("deleted"));
-      setOpen(false);
-    });
-  }
-
-  return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="pointer-coarse:size-11"
-            aria-label={t("delete", { file: item.fileName })}
-            aria-describedby={item.deletable ? undefined : `blocked-${item.id}`}
-            disabled={!item.deletable}
-          />
-        }
-      >
-        <Trash2Icon aria-hidden />
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("dialogTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {item.status === "confirmed"
-              ? t("dialogConfirmed", {
-                  ...added,
-                  file: item.fileName,
-                  date: formatDateTime(item.exportedAt),
-                })
-              : t("dialogPending")}
-            {item.pendingOfAccount > 0 && ` ${t("dialogPendingRejected")}`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
-          <Button variant="destructive" disabled={pending} onClick={run}>
-            {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null}
-            {t("confirm")}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

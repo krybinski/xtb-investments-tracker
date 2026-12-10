@@ -14,6 +14,8 @@ import {
 } from "@/lib/import/service";
 import type { ActionResult } from "@/lib/import/types";
 import { type Msg, msg } from "@/lib/message";
+import { PORTFOLIO_CACHE_TAG } from "@/lib/portfolio/cache-tag";
+import { importBatchPath, importedPath, importPreviewPath, ROUTES } from "@/lib/routes";
 import { XtbParseError } from "@/lib/xtb/errors";
 import { parseXtbFile } from "@/lib/xtb/parse";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
@@ -73,11 +75,7 @@ export async function uploadImport(
   }
 
   // redirect() throws, so it must be outside try/catch.
-  redirect(
-    ids.length === 1
-      ? `/import/${ids[0]}`
-      : `/import/batch?${new URLSearchParams(ids.map((id) => ["id", id]))}`,
-  );
+  redirect(ids.length === 1 ? importPreviewPath(ids[0]) : importBatchPath(ids));
 }
 
 /** Approves the imports (all or none) and returns to the dashboard. Returns an error only if it failed. */
@@ -95,8 +93,8 @@ export async function confirmImports(importIds: string[]): Promise<ActionResult>
     return { error: msg("confirmFailed") };
   }
 
-  updateTag("portfolio");
-  redirect(`/?imported=${imported}`);
+  updateTag(PORTFOLIO_CACHE_TAG);
+  redirect(importedPath(imported));
 }
 
 /** Rejects the imports without changing any data. */
@@ -112,7 +110,7 @@ export async function rejectImports(importIds: string[]): Promise<ActionResult> 
     return { error: msg("rejectFailedRetry") };
   }
 
-  redirect("/import");
+  redirect(ROUTES.import);
 }
 
 /** Deletes an import and the data it added; see `deletePendingOrNewestImport` for what may be deleted. */
@@ -127,5 +125,5 @@ export async function deleteImport(importId: string): Promise<ActionResult> {
     return { error: msg("deleteFailed") };
   }
 
-  updateTag("portfolio");
+  updateTag(PORTFOLIO_CACHE_TAG);
 }

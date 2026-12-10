@@ -55,16 +55,11 @@
     "allInvestments": "Wszystkie inwestycje",
     "update": "Wgraj nowsze dane"
   },
-  "account": {
-    "label": "Konto",
-    "all": "Wszystkie konta"
-  },
   "kpi": {
     "label": "Podsumowanie portfela",
     "contributions": "Wpłacono",
     "contributionsHintLabel": "Jak liczone są wpłaty",
-    "contributionsHintSingle": "Wpłaty netto na to konto, razem z przelewami z konta głównego.",
-    "contributionsHintAll": "Wpłaty z zewnątrz pomniejszone o wypłaty. Przelewy między Twoimi kontami się znoszą.",
+    "contributionsHint": "Wpłaty z zewnątrz pomniejszone o wypłaty. Przelewy między Twoimi kontami się znoszą.",
     "value": "Wartość portfela",
     "valueHintLabel": "Jak liczona jest wartość portfela",
     "valueHint": "Gotówka ({cash}) plus wartość pozycji otwartych ({open}).",

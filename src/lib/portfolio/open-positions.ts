@@ -1,54 +1,42 @@
 import { Decimal } from "decimal.js";
-import { sum } from "@/lib/xtb/numbers";
+import { CycleStatus, toCycleRef, type CycleRef } from "@/lib/domain";
+import { sum, toMoney } from "@/lib/xtb/numbers";
 import { percent } from "./metrics";
 import type { InvestmentCycle } from "./types";
 
-/** What is still held of one open investment: only the transactions that have not been sold. */
-export type OpenPosition = {
-  id: string;
-  accountId: number;
-  accountProduct: string;
-  ticker: string;
-  instrumentName: string;
-  category: string;
-  cycleIndex: number;
-  cycleCount: number;
+export interface Holding {
   invested: string;
   value: string;
   /** Unrealized: value − invested (no dividends, and nothing from the parts already sold). */
   profit: string;
   profitPercent: number | null;
-};
+}
 
-export type OpenPositions = {
+/** What is still held of one open investment: only the transactions that have not been sold. */
+export interface OpenPosition extends CycleRef, Holding {}
+
+export interface OpenPositions {
   /** Largest value first. */
   positions: OpenPosition[];
-  total: Pick<OpenPosition, "invested" | "value" | "profit" | "profitPercent">;
-};
+  total: Holding;
+}
 
-function figures(invested: Decimal, value: Decimal, profit: Decimal) {
+function figures(invested: Decimal, value: Decimal, profit: Decimal): Holding {
   return {
-    invested: invested.toFixed(2),
-    value: value.toFixed(2),
-    profit: profit.toFixed(2),
+    invested: toMoney(invested),
+    value: toMoney(value),
+    profit: toMoney(profit),
     profitPercent: percent(profit, invested),
   };
 }
 
 export function buildOpenPositions(cycles: readonly InvestmentCycle[]): OpenPositions {
   const positions = cycles
-    .filter((c) => c.status === "open")
+    .filter((c) => c.status === CycleStatus.Open)
     .map((c): OpenPosition => {
       const held = c.transactions.filter((t) => t.closedAt === null);
       return {
-        id: c.id,
-        accountId: c.accountId,
-        accountProduct: c.accountProduct,
-        ticker: c.ticker,
-        instrumentName: c.instrumentName,
-        category: c.category,
-        cycleIndex: c.cycleIndex,
-        cycleCount: c.cycleCount,
+        ...toCycleRef(c),
         ...figures(
           sum(held.map((t) => t.purchaseValue)),
           sum(held.map((t) => t.value)),

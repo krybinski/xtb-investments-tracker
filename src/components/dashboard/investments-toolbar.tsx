@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { STATUS_FILTERS, type StatusFilter } from "@/lib/portfolio/query";
-import { SEARCH_DEBOUNCE_MS, useInvestmentsParams } from "./use-investments-params";
+import { StatusFilter } from "@/lib/portfolio/query";
 import { debounce } from "nuqs";
+import { SEARCH_DEBOUNCE_MS, useInvestmentsParams } from "./investments-params";
+
+const STATUS_FILTERS = Object.values(StatusFilter);
 
 export function InvestmentsToolbar({ counts }: { counts: Record<StatusFilter, number> }) {
   const t = useTranslations("toolbar");

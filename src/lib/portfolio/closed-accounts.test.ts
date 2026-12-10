@@ -1,3 +1,4 @@
+import { CashOperationKind } from "@/lib/domain";
 import { describe, expect, it } from "vitest";
 import { buildPortfolio } from "./build";
 import { findClosedAccounts } from "./closed-accounts";
@@ -26,7 +27,7 @@ const input: PortfolioInput = {
   ],
   sums: [1, 2].map((id) => ({
     accountId: id,
-    kind: "deposit" as const,
+    kind: CashOperationKind.Deposit,
     total: total(moves.filter((m) => m.accountId === id)),
   })),
   cashDaily: moves.map((m) => ({
@@ -46,7 +47,7 @@ describe("closed accounts without a file", () => {
   const portfolio = buildPortfolio(input);
 
   it("keeps the money sent there in “total deposited” and shows what did not come back as a loss", () => {
-    expect(portfolio.kpis.all).toMatchObject({
+    expect(portfolio.kpis).toMatchObject({
       contributions: "3000.00",
       value: "2800.00",
       profit: "-200.00",
@@ -57,13 +58,10 @@ describe("closed accounts without a file", () => {
 
   it("does not add the closed account to the list of accounts", () => {
     expect(portfolio.accounts.map((a) => a.id)).toEqual([2, 1]);
-    expect(Object.keys(portfolio.history.byAccount)).toEqual(["1", "2"]);
-    expect(portfolio.kpis.byAccount[1]).toMatchObject({ contributions: "0.00", profit: "0.00" });
-    expect(portfolio.kpis.byAccount[2]).toMatchObject({ contributions: "2800.00" });
   });
 
   it("holds the money at cost until the return in the history", () => {
-    const at = (date: string) => portfolio.history.all.find((p) => p.date === date);
+    const at = (date: string) => portfolio.history.find((p) => p.date === date);
     expect(at("2026-02-01")).toMatchObject({ deposits: 3000, value: 3000, profit: 0 });
     expect(at("2026-03-01")).toMatchObject({ deposits: 3000, value: 2800, profit: -200 });
   });

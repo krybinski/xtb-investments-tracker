@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays,
   availablePresets,
   buildHistory,
   dateToDay,
   dayToDate,
-  dayOf,
   monthlySamples,
   rangeStart,
   sliceBetween,
   sliceRange,
+  RangePreset,
 } from "./history";
+import { addDays, dayOf } from "@/lib/dates";
 import { day, position } from "./testing";
 import type { AccountInput, CashDailyInput, PortfolioInput } from "./types";
 
@@ -86,7 +86,7 @@ describe("buildHistory (one account)", () => {
         }),
       ],
     }),
-  ).byAccount[1];
+  );
 
   it("has one point for every day from the first operation to the valuation", () => {
     expect(history.map((p) => p.date)).toEqual([
@@ -122,7 +122,7 @@ describe("buildHistory (one account)", () => {
           }),
         ],
       }),
-    ).byAccount[1];
+    );
     expect(withOpen.map((p) => p.value)).toEqual([1000, 1000, 1050]);
     expect(withOpen.at(-1)?.profit).toBe(50);
   });
@@ -133,17 +133,17 @@ describe("buildHistory (one account)", () => {
         accounts: [account(1, "2026-01-02")],
         cashDaily: [cashDay(1, "2026-01-01", 100, 100), cashDay(1, "2026-01-02", -5, 0, -5)],
       }),
-    ).byAccount[1];
+    );
     expect(second).toMatchObject({ value: 95, deposits: 100, profit: 0 });
   });
 
   it("is empty for an account without any history", () => {
-    expect(buildHistory(input({ accounts: [account(1, "2026-01-06")] })).byAccount[1]).toEqual([]);
-    expect(buildHistory(input({})).all).toEqual([]);
+    expect(buildHistory(input({ accounts: [account(1, "2026-01-06")] }))).toEqual([]);
+    expect(buildHistory(input({}))).toEqual([]);
   });
 });
 
-describe("buildHistory (all accounts)", () => {
+describe("buildHistory (several accounts)", () => {
   const history = buildHistory(
     input({
       accounts: [account(1, "2026-01-03"), account(2, "2026-01-05")],
@@ -152,7 +152,7 @@ describe("buildHistory (all accounts)", () => {
   );
 
   it("sums accounts per day, with nothing before an account starts", () => {
-    expect(history.all.map((p) => [p.date, p.value])).toEqual([
+    expect(history.map((p) => [p.date, p.value])).toEqual([
       ["2026-01-01", 100],
       ["2026-01-02", 100],
       ["2026-01-03", 150],
@@ -162,7 +162,7 @@ describe("buildHistory (all accounts)", () => {
   });
 
   it("keeps the last state of an account that ended earlier", () => {
-    expect(history.all.at(-1)).toMatchObject({ deposits: 150, profit: 0 });
+    expect(history.at(-1)).toMatchObject({ deposits: 150, profit: 0 });
   });
 });
 
@@ -189,24 +189,24 @@ const points = (from: string, days: number) =>
 
 describe("range presets", () => {
   it("counts presets back from the last day", () => {
-    expect(rangeStart("1m", "2026-12-09")).toBe("2026-11-09");
-    expect(rangeStart("ytd", "2026-12-09")).toBe("2026-01-01");
-    expect(rangeStart("all", "2026-12-09")).toBeNull();
-    expect(rangeStart("month", "2026-12-09")).toBe("2026-12-01");
+    expect(rangeStart(RangePreset.OneMonth, "2026-12-09")).toBe("2026-11-09");
+    expect(rangeStart(RangePreset.YearToDate, "2026-12-09")).toBe("2026-01-01");
+    expect(rangeStart(RangePreset.All, "2026-12-09")).toBeNull();
+    expect(rangeStart(RangePreset.Month, "2026-12-09")).toBe("2026-12-01");
   });
 
   it("starts the week on Monday", () => {
-    expect(rangeStart("week", "2026-12-09")).toBe("2026-12-07"); // Wednesday
-    expect(rangeStart("week", "2026-12-07")).toBe("2026-12-07"); // Monday
-    expect(rangeStart("week", "2026-12-06")).toBe("2026-11-30"); // Sunday
+    expect(rangeStart(RangePreset.Week, "2026-12-09")).toBe("2026-12-07"); // Wednesday
+    expect(rangeStart(RangePreset.Week, "2026-12-07")).toBe("2026-12-07"); // Monday
+    expect(rangeStart(RangePreset.Week, "2026-12-06")).toBe("2026-11-30"); // Sunday
   });
 
   it("slices the history and keeps everything for `all`", () => {
     const all = points("2026-01-01", 340);
-    expect(sliceRange(all, "1m")).toHaveLength(31);
-    expect(sliceRange(all, "all")).toHaveLength(340);
-    expect(sliceRange(all, "1m").at(-1)).toEqual(all.at(-1));
-    expect(sliceRange([], "1m")).toEqual([]);
+    expect(sliceRange(all, RangePreset.OneMonth)).toHaveLength(31);
+    expect(sliceRange(all, RangePreset.All)).toHaveLength(340);
+    expect(sliceRange(all, RangePreset.OneMonth).at(-1)).toEqual(all.at(-1));
+    expect(sliceRange([], RangePreset.OneMonth)).toEqual([]);
   });
 
   it("offers only presets that narrow the history, without duplicates", () => {
@@ -254,7 +254,7 @@ describe("buildHistory edge cases", () => {
           }),
         ],
       }),
-    ).byAccount[1];
+    );
     expect(first.date).toBe("2026-01-02");
     // The position is counted without the cash that paid for it: the known limitation of a partial history.
     expect(first.value).toBe(40);
@@ -267,7 +267,7 @@ describe("buildHistory edge cases", () => {
           accounts: [account(1, "2026-01-01")],
           cashDaily: [cashDay(1, "2026-02-01", 5, 5)],
         }),
-      ).byAccount[1],
+      ),
     ).toEqual([]);
   });
 
@@ -277,7 +277,7 @@ describe("buildHistory edge cases", () => {
         accounts: [account(1, "2026-01-01")],
         cashDaily: [cashDay(1, "2026-01-01", 100, 100), cashDay(1, "2026-03-01", 900, 900)],
       }),
-    ).byAccount[1];
+    );
     expect(only).toMatchObject({ value: 100, deposits: 100 });
   });
 
@@ -287,11 +287,11 @@ describe("buildHistory edge cases", () => {
         accounts: [account(1, "2026-01-03")],
         cashDaily: [cashDay(1, "2026-01-01", 100, 100), cashDay(1, "2026-01-03", -100, -100)],
       }),
-    ).byAccount[1];
+    );
     expect(history.at(-1)).toMatchObject({ value: 0, deposits: 0, profit: 0 });
   });
 
   it("ignores operations of accounts that are not in the input", () => {
-    expect(buildHistory(input({ cashDaily: [cashDay(9, "2026-01-01", 5, 5)] })).all).toEqual([]);
+    expect(buildHistory(input({ cashDaily: [cashDay(9, "2026-01-01", 5, 5)] }))).toEqual([]);
   });
 });

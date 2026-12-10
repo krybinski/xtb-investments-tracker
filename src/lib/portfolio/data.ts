@@ -4,8 +4,9 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { TIME_ZONE } from "@/i18n/config";
 import { db } from "@/lib/db/client";
 import { accounts, cashOperations, closedPositions, imports, openPositions } from "@/lib/db/schema";
+import { CashOperationKind, CONTRIBUTION_KINDS, ImportStatus } from "@/lib/domain";
+import { toMoney } from "@/lib/xtb/numbers";
 import { RETURN_PATTERN, TRANSFER_PATTERN } from "@/lib/xtb/transfers";
-import type { CashOperationKind } from "@/lib/xtb/types";
 import type { PortfolioInput, PositionInput } from "./types";
 
 const rawTypeMatches = (pattern: string) =>
@@ -13,9 +14,9 @@ const rawTypeMatches = (pattern: string) =>
 
 // Returns from IKE/IKZE imported before they were recognized are stored as "other". Stored operations are never
 // modified, so their kind is corrected when read.
-const kind = sql<CashOperationKind>`case when ${rawTypeMatches(RETURN_PATTERN)} then 'deposit' else ${cashOperations.kind}::text end`;
+const kind = sql<CashOperationKind>`case when ${rawTypeMatches(RETURN_PATTERN)} then ${sql.raw(`'${CashOperationKind.Deposit}'`)} else ${cashOperations.kind}::text end`;
 
-const kindIn = (...kinds: CashOperationKind[]) =>
+const kindIn = (kinds: readonly CashOperationKind[]) =>
   sql`${kind} in (${sql.raw(kinds.map((k) => `'${k}'`).join(", "))})`;
 
 /**
@@ -35,7 +36,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
     })
     .from(imports)
     .innerJoin(accounts, eq(accounts.id, imports.accountId))
-    .where(eq(imports.status, "confirmed"))
+    .where(eq(imports.status, ImportStatus.Confirmed))
     .orderBy(imports.accountId, desc(imports.exportedAt), desc(imports.createdAt));
 
   if (latest.length === 0)
@@ -69,9 +70,9 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       .select({
         accountId: cashOperations.accountId,
         day,
-        contributions: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn("deposit", "withdrawal")}), 0)`,
+        contributions: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn(CONTRIBUTION_KINDS)}), 0)`,
         cash: sql<string>`sum(${cashOperations.amount})`,
-        taxes: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn("tax")}), 0)`,
+        taxes: sql<string>`coalesce(sum(${cashOperations.amount}) filter (where ${kindIn([CashOperationKind.Tax])}), 0)`,
       })
       .from(cashOperations)
       .where(inArray(cashOperations.accountId, accountIds))
@@ -88,7 +89,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       .where(
         and(
           inArray(cashOperations.accountId, accountIds),
-          inArray(cashOperations.kind, ["dividend", "fee"]),
+          inArray(cashOperations.kind, [CashOperationKind.Dividend, CashOperationKind.Fee]),
         ),
       ),
     db
@@ -98,7 +99,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
         amount: cashOperations.amount,
       })
       .from(cashOperations)
-      .where(and(inArray(cashOperations.accountId, accountIds), kindIn("deposit", "withdrawal"))),
+      .where(and(inArray(cashOperations.accountId, accountIds), kindIn(CONTRIBUTION_KINDS))),
     db
       .select({
         accountId: cashOperations.accountId,
@@ -136,9 +137,9 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       purchaseValue: r.purchaseValue,
       value: r.saleValue,
       // Costs (e.g. commissions) follow from the difference between the net result and (sale − purchase).
-      costs: new Decimal(r.profitLoss)
-        .minus(new Decimal(r.saleValue).minus(r.purchaseValue))
-        .toFixed(2),
+      costs: toMoney(
+        new Decimal(r.profitLoss).minus(new Decimal(r.saleValue).minus(r.purchaseValue)),
+      ),
     })),
     ...open.map((r) => ({
       accountId: r.accountId,
@@ -152,7 +153,7 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
       volume: r.volume,
       openPrice: r.openPrice,
       closePrice: r.currentPrice,
-      purchaseValue: new Decimal(r.value).minus(r.netProfit).toFixed(2),
+      purchaseValue: toMoney(new Decimal(r.value).minus(r.netProfit)),
       value: r.value,
       costs: "0.00",
     })),
@@ -170,7 +171,10 @@ export async function loadPortfolioInput(): Promise<PortfolioInput> {
     sums,
     flows,
     transfers,
-    events: events.map((e) => ({ ...e, kind: e.kind as "dividend" | "fee" })),
+    events: events.map((e) => ({
+      ...e,
+      kind: e.kind as CashOperationKind.Dividend | CashOperationKind.Fee,
+    })),
     positions,
   };
 }

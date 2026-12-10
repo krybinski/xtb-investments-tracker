@@ -2,11 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { SectionTitle } from "@/components/common/headings";
 import { InfoHint } from "@/components/common/info-hint";
 import { Money } from "@/components/common/money";
 import { Button } from "@/components/ui/button";
 import { CalendarIcon } from "lucide-react";
-import { enGB, pl } from "date-fns/locale";
+import { enGB, pl, type Locale as CalendarLocale } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,11 +20,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { Locale } from "@/i18n/config";
 import { useFormat } from "@/i18n/hooks";
+import { SERIES_COLOR } from "@/lib/chart-colors";
+import { dayAtNoon } from "@/lib/dates";
 import {
   availablePresets,
   dateToDay,
   dayToDate,
+  HistoryMetric,
   monthlySamples,
   rangeStart,
   sliceBetween,
@@ -31,16 +36,15 @@ import {
 } from "@/lib/portfolio/history";
 import { HistoryChart } from "./history-chart";
 
-const METRICS = ["value", "profit"] as const;
-type Metric = (typeof METRICS)[number];
+const METRICS = Object.values(HistoryMetric);
 
-const toDate = (day: string) => new Date(`${day}T12:00:00Z`);
+const CALENDAR_LOCALE: Record<Locale, CalendarLocale> = { pl, en: enGB };
 
 export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }) {
   const t = useTranslations("history");
   const { formatDate } = useFormat();
   const locale = useLocale();
-  const [metric, setMetric] = useState<Metric>("value");
+  const [metric, setMetric] = useState(HistoryMetric.Value);
   const [tableOpen, setTableOpen] = useState(false);
   // Empty text means that side of the range is open.
   const [from, setFrom] = useState("");
@@ -57,18 +61,18 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
 
   const dates = points.map((p) => p.date);
   const series =
-    metric === "value"
+    metric === HistoryMetric.Value
       ? [
           {
             key: "value",
             label: t("value"),
-            color: "var(--series-1)",
+            color: SERIES_COLOR.primary,
             values: points.map((p) => p.value),
           },
           {
             key: "deposits",
             label: t("deposits"),
-            color: "var(--series-2)",
+            color: SERIES_COLOR.secondary,
             values: points.map((p) => p.deposits),
           },
         ]
@@ -76,7 +80,7 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
           {
             key: "profit",
             label: t("profit"),
-            color: "var(--series-1)",
+            color: SERIES_COLOR.primary,
             values: points.map((p) => p.profit),
           },
         ];
@@ -84,16 +88,14 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
   const hasChart = points.length >= 1;
   const label = hasChart
     ? t("chartLabel", {
-        from: formatDate(toDate(dates[0])),
-        to: formatDate(toDate(dates[dates.length - 1])),
+        from: formatDate(dayAtNoon(dates[0])),
+        to: formatDate(dayAtNoon(dates[dates.length - 1])),
       })
     : "";
 
   return (
     <section aria-labelledby="history-heading" className="space-y-3">
-      <h2 id="history-heading" className="text-lg font-semibold tracking-tight">
-        {t("title")}
-      </h2>
+      <SectionTitle id="history-heading">{t("title")}</SectionTitle>
       <Card>
         <CardHeader className="gap-3 sm:flex sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-1.5">
@@ -152,7 +154,8 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
                 <CalendarIcon className="size-4" aria-hidden />
                 {from || to ? (
                   <span className="tabular-nums">
-                    {formatDate(toDate(from || firstDay))} – {formatDate(toDate(to || lastDay))}
+                    {formatDate(dayAtNoon(from || firstDay))} –{" "}
+                    {formatDate(dayAtNoon(to || lastDay))}
                   </span>
                 ) : (
                   t("pickRange")
@@ -161,7 +164,7 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
               <PopoverContent side="bottom" align="start" className="w-auto gap-0 p-0">
                 <Calendar
                   mode="range"
-                  locale={locale === "pl" ? pl : enGB}
+                  locale={CALENDAR_LOCALE[locale]}
                   weekStartsOn={1}
                   selected={
                     from || to
@@ -240,7 +243,9 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
                   .toReversed()
                   .map((p) => (
                     <TableRow key={p.date}>
-                      <TableCell className="tabular-nums">{formatDate(toDate(p.date))}</TableCell>
+                      <TableCell className="tabular-nums">
+                        {formatDate(dayAtNoon(p.date))}
+                      </TableCell>
                       <TableCell className="text-right">
                         <Money value={p.value} />
                       </TableCell>

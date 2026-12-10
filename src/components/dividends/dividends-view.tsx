@@ -1,10 +1,9 @@
-"use client";
-
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { FigureCard } from "@/components/common/figure-card";
+import { PageTitle } from "@/components/common/headings";
 import { InstrumentIcon } from "@/components/common/instrument-icon";
 import { Money } from "@/components/common/money";
-import { Button } from "@/components/ui/button";
+import { ShowMore, ShowMoreExtra, ShowMoreToggle } from "@/components/common/show-more";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -15,41 +14,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { INTL_LOCALE } from "@/i18n/config";
 import { useFormat } from "@/i18n/hooks";
-import { ALL_YEARS, type DividendPayer, type Dividends } from "@/lib/portfolio/dividends";
-import { BarChart, type Bar } from "./bar-chart";
+import {
+  ALL_YEARS,
+  type DividendPayer,
+  type Dividends,
+  type DividendYear,
+} from "@/lib/portfolio/dividends";
+import type { Bar } from "./bar-chart";
+import { PeriodChart } from "./period-chart";
+import { PeriodTabs } from "./period-tabs";
 
 /** How many payers are listed before “show all”. */
 const TOP_PAYERS = 10;
 
-function Figure({
-  title,
-  className,
-  children,
-}: {
-  title: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card size="sm" className={className}>
-      <CardContent className="space-y-1">
-        <div className="text-sm text-muted-foreground">{title}</div>
-        <div className="text-xl font-semibold tracking-tight sm:text-2xl">{children}</div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function DividendsView({ dividends }: { dividends: Dividends }) {
   const t = useTranslations("dividends");
-  const { formatInteger } = useFormat();
-  const [chosen, setChosen] = useState<string | null>(null);
   const { years } = dividends;
+  const heading = <PageTitle>{t("title")}</PageTitle>;
 
-  const heading = <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>;
   if (years.length === 0) {
     return (
       <>
@@ -63,70 +47,44 @@ export function DividendsView({ dividends }: { dividends: Dividends }) {
     );
   }
 
-  // The newest year unless another is chosen; a choice from another account may not exist here.
-  const period =
-    chosen !== null && dividends.payers[chosen] !== undefined ? chosen : String(years[0].year);
-  const year = years.find((y) => String(y.year) === period);
+  // Newest year first, which is also the one shown at the start.
+  const periods = years.map((year) => ({
+    value: String(year.year),
+    label: String(year.year),
+    content: <PeriodView dividends={dividends} year={year} />,
+  }));
+  if (years.length > 1) {
+    periods.push({
+      value: ALL_YEARS,
+      label: t("allYears"),
+      content: <PeriodView dividends={dividends} year={null} />,
+    });
+  }
 
   return (
     <>
       {heading}
-      {years.length > 1 && (
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          spacing={1}
-          className="max-w-full flex-wrap"
-          aria-label={t("periodLabel")}
-          value={[period]}
-          onValueChange={(value) => {
-            // Clicking the active button again returns an empty list; one period is always shown.
-            if (value[0]) setChosen(value[0]);
-          }}
-        >
-          {years.map((y) => (
-            <ToggleGroupItem key={y.year} value={String(y.year)}>
-              {y.year}
-            </ToggleGroupItem>
-          ))}
-          <ToggleGroupItem value={ALL_YEARS}>{t("allYears")}</ToggleGroupItem>
-        </ToggleGroup>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Figure title={t("total")}>
-          <Money value={dividends.total} />
-        </Figure>
-        <Figure title={t("inYear", { year: String((year ?? years[0]).year) })}>
-          <Money value={(year ?? years[0]).total} />
-        </Figure>
-        <Figure title={t("payoutsCount")} className="max-sm:col-span-2">
-          {formatInteger(year?.count ?? dividends.count)}
-        </Figure>
-      </div>
-
-      <PeriodChart dividends={dividends} period={period} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Payers key={period} payers={dividends.payers[period]} />
-        <YearsTable dividends={dividends} />
-      </div>
+      <PeriodTabs label={t("periodLabel")} periods={periods} />
       <p className="text-xs text-muted-foreground">{t("note")}</p>
     </>
   );
 }
 
-/** Months of the chosen year, or the years next to each other. */
-function PeriodChart({ dividends, period }: { dividends: Dividends; period: string }) {
+/** One chosen year, or all of them (`year === null`). */
+function PeriodView({ dividends, year }: { dividends: Dividends; year: DividendYear | null }) {
   const t = useTranslations("dividends");
   const tag = INTL_LOCALE[useLocale()];
-  const [tableOpen, setTableOpen] = useState(false);
-  const year = dividends.years.find((y) => String(y.year) === period);
+  const { formatInteger } = useFormat();
+  const period = year === null ? ALL_YEARS : String(year.year);
+  // With all years chosen, the second figure is about the newest one.
+  const figureYear = year ?? dividends.years[0];
 
+  // Month names are written here, on the server, so the browser's `Intl` data cannot make them differ.
   const monthName = (month: number, width: "narrow" | "short" | "long") =>
     new Intl.DateTimeFormat(tag, { month: width, timeZone: "UTC" }).format(
       new Date(Date.UTC(2000, month, 15)),
     );
+  // Months of the chosen year, or the years next to each other.
   const bars: Bar[] = year
     ? year.months.map((value, month) => ({
         key: `${year.year}-${month}`,
@@ -141,50 +99,34 @@ function PeriodChart({ dividends, period }: { dividends: Dividends; period: stri
         label: String(y.year),
         value: Number(y.total),
       }));
-  const title = year ? t("monthly", { year: String(year.year) }) : t("yearly");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <BarChart bars={bars} label={title} />
-        {/* In the all-years view the table below the chart already lists these figures. */}
-        {year && (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-expanded={tableOpen}
-              onClick={() => setTableOpen((open) => !open)}
-            >
-              {tableOpen ? t("hideTable") : t("showTable")}
-            </Button>
-            {tableOpen && (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("month")}</TableHead>
-                    <TableHead className="text-right">{t("sum")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bars.map((bar) => (
-                    <TableRow key={bar.key}>
-                      <TableCell>{bar.label}</TableCell>
-                      <TableCell className="text-right">
-                        <Money value={bar.value} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <FigureCard title={t("total")}>
+          <Money value={dividends.total} />
+        </FigureCard>
+        <FigureCard title={t("inYear", { year: String(figureYear.year) })}>
+          <Money value={figureYear.total} />
+        </FigureCard>
+        <FigureCard title={t("payoutsCount")} className="max-sm:col-span-2">
+          {formatInteger(year?.count ?? dividends.count)}
+        </FigureCard>
+      </div>
+
+      <PeriodChart
+        title={year ? t("monthly", { year: period }) : t("yearly")}
+        bars={bars}
+        // With all years shown, the table below the chart already lists these figures.
+        withTable={year !== null}
+      />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {/* The key closes a long list again when the period changes. */}
+        <Payers key={period} payers={dividends.payers[period]} />
+        <YearsTable dividends={dividends} />
+      </div>
+    </>
   );
 }
 
@@ -234,11 +176,10 @@ function YearsTable({ dividends }: { dividends: Dividends }) {
   );
 }
 
+const payerRow = (payer: DividendPayer) => <PayerRow key={payer.ticker ?? ""} payer={payer} />;
+
 function Payers({ payers }: { payers: DividendPayer[] }) {
   const t = useTranslations("dividends");
-  const { formatDate, formatShare } = useFormat();
-  const [all, setAll] = useState(false);
-  const listed = all ? payers : payers.slice(0, TOP_PAYERS);
 
   return (
     <Card>
@@ -246,44 +187,55 @@ function Payers({ payers }: { payers: DividendPayer[] }) {
         <CardTitle>{t("payersTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {payers.length === 0 && <p className="text-sm text-muted-foreground">{t("emptyPeriod")}</p>}
-        <ol className="space-y-3 text-sm">
-          {listed.map((payer) => (
-            <li key={payer.ticker ?? ""} className="space-y-1.5">
-              <div className="flex items-center gap-3">
-                <InstrumentIcon ticker={payer.ticker ?? ""} category={payer.category} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{payer.ticker ?? t("noSymbol")}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {payer.instrumentName}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {t("payments", { count: payer.count, date: formatDate(payer.lastPaidAt) })}
-                  </span>
-                </span>
-                <span className="flex flex-col items-end">
-                  <Money value={payer.total} className="font-medium" />
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {formatShare(payer.share)}
-                  </span>
-                </span>
-              </div>
-              {/* Decorative: the share is written above. */}
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div
-                  className="h-full rounded-full bg-[var(--series-1)]"
-                  style={{ width: `${Math.max(0, payer.share)}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ol>
-        {payers.length > TOP_PAYERS && (
-          <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-            {all ? t("showTop") : t("showAll", { count: payers.length })}
-          </Button>
-        )}
+        <ShowMore>
+          {payers.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t("emptyPeriod")}</p>
+          )}
+          <ol className="space-y-3 text-sm">
+            {payers.slice(0, TOP_PAYERS).map(payerRow)}
+            <ShowMoreExtra>{payers.slice(TOP_PAYERS).map(payerRow)}</ShowMoreExtra>
+          </ol>
+          {payers.length > TOP_PAYERS && (
+            <ShowMoreToggle
+              showAll={t("showAll", { count: payers.length })}
+              showTop={t("showTop")}
+            />
+          )}
+        </ShowMore>
       </CardContent>
     </Card>
+  );
+}
+
+function PayerRow({ payer }: { payer: DividendPayer }) {
+  const t = useTranslations("dividends");
+  const { formatDate, formatShare } = useFormat();
+
+  return (
+    <li className="space-y-1.5">
+      <div className="flex items-center gap-3">
+        <InstrumentIcon ticker={payer.ticker ?? ""} category={payer.category} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{payer.ticker ?? t("noSymbol")}</span>
+          <span className="truncate text-xs text-muted-foreground">{payer.instrumentName}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("payments", { count: payer.count, date: formatDate(payer.lastPaidAt) })}
+          </span>
+        </span>
+        <span className="flex flex-col items-end">
+          <Money value={payer.total} className="font-medium" />
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {formatShare(payer.share)}
+          </span>
+        </span>
+      </div>
+      {/* Decorative: the share is written above. */}
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+        <div
+          className="h-full rounded-full bg-[var(--series-1)]"
+          style={{ width: `${Math.max(0, payer.share)}%` }}
+        />
+      </div>
+    </li>
   );
 }

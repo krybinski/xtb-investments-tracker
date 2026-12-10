@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useMsg } from "@/i18n/hooks";
 import type { ActionResult } from "@/lib/import/types";
 
-type Props = {
+interface Props {
   confirmIds: string[];
   /** Also includes imports that cannot be approved (corrupted data). */
   rejectIds: string[];
@@ -28,7 +28,7 @@ type Props = {
   confirmDisabled?: boolean;
   /** Shown next to the buttons, for example which files to look at first. */
   note?: React.ReactNode;
-};
+}
 
 /** Action bar at the bottom of the import preview. On success the server action redirects by itself. */
 export function ImportActions({
