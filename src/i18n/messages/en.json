@@ -440,5 +440,14 @@
     "showAll": "Show all companies ({count})",
     "showTop": "Show the largest only",
     "note": "Amounts of the “Dividend” operations in the XTB files. Tax booked as a separate operation is not deducted."
+  },
+  "openPositions": {
+    "title": "Open positions",
+    "hintLabel": "What open positions include",
+    "hint": "Only what has not been sold: profit or loss is the value minus the purchase cost, without dividends. Click a row to see the result of the whole investment.",
+    "total": "Total ({count})",
+    "empty": "You have no open positions at the moment.",
+    "showAll": "Show all positions ({count})",
+    "showTop": "Show the largest only"
   }
 }

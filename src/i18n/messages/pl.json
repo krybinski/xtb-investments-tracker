@@ -440,5 +440,14 @@
     "showAll": "Pokaż wszystkie spółki ({count})",
     "showTop": "Pokaż tylko największe",
     "note": "Kwoty z operacji „Dividend” z plików XTB. Podatek zapisany jako osobna operacja nie jest odejmowany."
+  },
+  "openPositions": {
+    "title": "Otwarte pozycje",
+    "hintLabel": "Co obejmują otwarte pozycje",
+    "hint": "Tylko to, czego nie sprzedano: zysk lub strata to wartość minus koszt zakupu, bez dywidend. Po kliknięciu wiersza zobaczysz wynik całej inwestycji.",
+    "total": "Razem ({count})",
+    "empty": "Nie masz teraz otwartych pozycji.",
+    "showAll": "Pokaż wszystkie pozycje ({count})",
+    "showTop": "Pokaż tylko największe"
   }
 }

@@ -4,9 +4,11 @@ import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { HistorySection } from "@/components/dashboard/history-section";
 import { InvestmentsLink } from "@/components/dashboard/investments-link";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
+import { OpenPositionsSection } from "@/components/dashboard/open-positions";
 import { PerformanceSection } from "@/components/dashboard/performance-section";
 import { ImportedToast } from "@/components/import/imported-toast";
 import { getPortfolio } from "@/lib/portfolio/get-portfolio";
+import { buildOpenPositions } from "@/lib/portfolio/open-positions";
 import { buildPerformance } from "@/lib/portfolio/performance";
 import { parseInvestmentsQuery, type RawQuery } from "@/lib/portfolio/query";
 
@@ -60,6 +62,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
     <>
       <DashboardTitle asOf={kpis.asOf} />
       <KpiCards kpis={kpis} singleAccount={accountId !== null} />
+      <OpenPositionsSection
+        // A new account starts with the list collapsed.
+        key={accountId ?? "all"}
+        open={buildOpenPositions(scopeCycles)}
+        showAccount={accountId === null && portfolio.accounts.length > 1}
+      />
       <PerformanceSection performance={buildPerformance(scopeCycles)} />
       <HistorySection
         points={accountId === null ? portfolio.history.all : portfolio.history.byAccount[accountId]}

@@ -364,6 +364,7 @@ Inwestycje
 Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 ```
 
+- **Open positions** (`portfolio/open-positions.ts`) sit right under the KPIs: what is held now, largest value first, with the invested amount, value and unrealized profit or loss, and a total. Only unsold transactions count, without dividends, so the total profit equals the “unrealized” figure of the yearly results. 10 rows are listed, the rest behind “show all”; a row opens the cycle's page. No shares of the portfolio are shown.
 - The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: the name is a link) and opens the cycle's page. On desktop a chevron marks it as clickable. Narrower screens hide columns step by step (status, period and count below 1280 px, invested and dividends below 1024 px), and on phones the percent and value move under the profit, so no column is off screen. The ranking entries on the dashboard open the same page.
 - The “Transakcje” (transactions) column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
 - If a symbol has more than one cycle, a small note “cykl 2” (cycle 2) appears next to the name.
