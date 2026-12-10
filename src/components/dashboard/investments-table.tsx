@@ -2,7 +2,8 @@
 
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { InfoHint } from "@/components/common/info-hint";
@@ -19,10 +20,10 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFormat } from "@/i18n/hooks";
+import { cyclePath } from "@/lib/portfolio/cycle-route";
 import type { SortDirection, SortKey } from "@/lib/portfolio/query";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
 import { cn } from "@/lib/utils";
-import { CycleDialog } from "./cycle-dialog";
 import { StatusBadge } from "./status-badge";
 
 type InvestmentsTableProps = {
@@ -54,10 +55,7 @@ export function InvestmentsTable({
   sortDir,
   onSort,
 }: InvestmentsTableProps) {
-  // We keep the whole cycle (not just the id) so the modal content does not vanish during the closing animation.
   const t = useTranslations("table");
-  const [selected, setSelected] = useState<InvestmentCycle | null>(null);
-  const [open, setOpen] = useState(false);
 
   const header = (
     key: SortKey,
@@ -78,64 +76,56 @@ export function InvestmentsTable({
     </SortableHead>
   );
 
-  const show = (cycle: InvestmentCycle) => {
-    setSelected(cycle);
-    setOpen(true);
-  };
-
   return (
-    <>
-      <div
-        className={cn("rounded-lg border transition-opacity", isPending && "opacity-50")}
-        aria-busy={isPending}
-      >
-        <Table>
-          <TableCaption className="sr-only">{t("caption")}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              {header("instrument", t("instrument"))}
-              {header("status", t("status"), false, undefined, true)}
-              {header(
-                "count",
-                <abbr title={t("countTitle")} className="no-underline">
-                  {t("countShort")}
-                </abbr>,
-                true,
-                undefined,
-                true,
-              )}
-              {header("period", t("period"), false, undefined, true)}
-              {header(
-                "invested",
-                t("invested"),
-                true,
-                <InfoHint label={t("investedHintLabel")}>
-                  <span>{t("investedHint")}</span>
-                </InfoHint>,
-                true,
-              )}
-              {header("value", t("value"), true)}
-              {header("dividends", t("dividends"), true, undefined, true)}
-              {header(
-                "profit",
-                t("profit"),
-                true,
-                <InfoHint label={t("profitHintLabel")}>
-                  <span>{t("profitHint")}</span>
-                </InfoHint>,
-              )}
-              {header("profitPercent", "%", true)}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((cycle) => (
-              <CycleRow key={cycle.id} cycle={cycle} showAccount={showAccount} onOpen={show} />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <CycleDialog cycle={selected} open={open} onOpenChange={setOpen} />
-    </>
+    <div
+      className={cn("rounded-lg border transition-opacity", isPending && "opacity-50")}
+      aria-busy={isPending}
+    >
+      <Table>
+        <TableCaption className="sr-only">{t("caption")}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            {header("instrument", t("instrument"))}
+            {header("status", t("status"), false, undefined, true)}
+            {header(
+              "count",
+              <abbr title={t("countTitle")} className="no-underline">
+                {t("countShort")}
+              </abbr>,
+              true,
+              undefined,
+              true,
+            )}
+            {header("period", t("period"), false, undefined, true)}
+            {header(
+              "invested",
+              t("invested"),
+              true,
+              <InfoHint label={t("investedHintLabel")}>
+                <span>{t("investedHint")}</span>
+              </InfoHint>,
+              true,
+            )}
+            {header("value", t("value"), true)}
+            {header("dividends", t("dividends"), true, undefined, true)}
+            {header(
+              "profit",
+              t("profit"),
+              true,
+              <InfoHint label={t("profitHintLabel")}>
+                <span>{t("profitHint")}</span>
+              </InfoHint>,
+            )}
+            {header("profitPercent", "%", true)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((cycle) => (
+            <CycleRow key={cycle.id} cycle={cycle} showAccount={showAccount} />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
@@ -182,30 +172,28 @@ function SortableHead({
   );
 }
 
-function CycleRow({
-  cycle,
-  showAccount,
-  onOpen,
-}: {
-  cycle: InvestmentCycle;
-  showAccount: boolean;
-  onOpen: (cycle: InvestmentCycle) => void;
-}) {
+function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount: boolean }) {
   const t = useTranslations("table");
   const { formatInteger, formatMonth } = useFormat();
   const { metrics } = cycle;
   const count = metrics.transactionCount;
+  const router = useRouter();
+  const search = useSearchParams().toString();
+  const href = search ? `${cyclePath(cycle)}?${search}` : cyclePath(cycle);
+
+  const openFromRow = (event: React.MouseEvent) => {
+    // The link handles its own clicks.
+    if (event.target instanceof Element && event.target.closest("a")) return;
+    if (event.metaKey || event.ctrlKey) window.open(href, "_blank", "noopener");
+    else router.push(href);
+  };
 
   return (
-    // The button in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
-    <TableRow className="cursor-pointer" onClick={() => onOpen(cycle)}>
+    // The link in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
+    <TableRow className="cursor-pointer" onClick={openFromRow}>
       <TableCell className="max-w-44 sm:max-w-64">
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(cycle);
-          }}
+        <Link
+          href={href}
           className="flex w-full min-w-0 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={
             cycle.cycleCount > 1
@@ -238,7 +226,7 @@ function CycleRow({
               </span>
             </span>
           </span>
-        </button>
+        </Link>
       </TableCell>
       <TableCell className="max-md:hidden">
         <StatusBadge status={cycle.status} />

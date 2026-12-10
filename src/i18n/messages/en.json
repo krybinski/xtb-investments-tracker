@@ -26,7 +26,10 @@
     "backToDashboard": "Back to the dashboard",
     "importNotFoundTitle": "Import not found",
     "importNotFoundText": "This import does not exist or the address is invalid.",
-    "backToImport": "Back to import"
+    "backToImport": "Back to import",
+    "cycleNotFoundTitle": "Investment not found",
+    "cycleNotFoundText": "This investment does not exist or the address is invalid.",
+    "backToInvestments": "Back to investments"
   },
   "common": {
     "noBasis": "No basis for calculation",
@@ -126,6 +129,7 @@
     "now": "now"
   },
   "cycle": {
+    "back": "Back to investments",
     "cycleOf": "cycle {n} of {total}",
     "description": "{name} · {from} – {to} · {count, plural, one {# transaction} other {# transactions}} · account {account}",
     "now": "now",

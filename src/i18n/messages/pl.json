@@ -26,7 +26,10 @@
     "backToDashboard": "Wróć na pulpit",
     "importNotFoundTitle": "Nie znaleziono importu",
     "importNotFoundText": "Ten import nie istnieje albo adres jest nieprawidłowy.",
-    "backToImport": "Wróć do importu"
+    "backToImport": "Wróć do importu",
+    "cycleNotFoundTitle": "Nie znaleziono inwestycji",
+    "cycleNotFoundText": "Taka inwestycja nie istnieje albo adres jest nieprawidłowy.",
+    "backToInvestments": "Wróć do inwestycji"
   },
   "common": {
     "noBasis": "Brak podstawy obliczeń",
@@ -126,6 +129,7 @@
     "now": "teraz"
   },
   "cycle": {
+    "back": "Wróć do inwestycji",
     "cycleOf": "cykl {n} z {total}",
     "description": "{name} · {from} – {to} · {count, plural, one {# transakcja} few {# transakcje} other {# transakcji}} · konto {account}",
     "now": "teraz",

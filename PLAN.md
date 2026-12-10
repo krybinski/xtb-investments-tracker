@@ -28,7 +28,7 @@ Versions in the npm registry as of 2026-12-09. We install `@latest` via pnpm, an
 | React                     | 19.3                                   |                                                                                                                                                                                         |
 | TypeScript                | 7.0                                    | Risk: if `next build` does not support TS 7 (the new native compiler), we pin the latest supported 6.x or 5.x version and note it in the README.                                        |
 | Tailwind CSS              | 4.3                                    | Configured by `shadcn init`.                                                                                                                                                            |
-| shadcn/ui                 | CLI 4.24                               | Components: button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                               |
+| shadcn/ui                 | CLI 4.24                               | Components: button, card, table, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                                       |
 | @tanstack/react-table     | 9.3                                    | Only for rendering columns. Pagination, sorting and filtering happen on the server.                                                                                                     |
 | Drizzle ORM / drizzle-kit | 0.45 / 0.31                            | Migrations generated into `drizzle/`.                                                                                                                                                   |
 | postgres (postgres.js)    | 4.3                                    |                                                                                                                                                                                         |
@@ -88,6 +88,7 @@ src/
     layout.tsx                 # header, navigation, ThemeProvider, Toaster
     page.tsx                   # Dashboard: KPIs, results
     investments/page.tsx       # Investments list (search, filters, sorting, pagination)
+    investments/[accountId]/[ticker]/[cycle]/page.tsx  # one cycle with its transactions
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
   actions/
@@ -97,7 +98,7 @@ src/
     dashboard/kpi-cards.tsx
     dashboard/investments-table.tsx
     dashboard/investments-toolbar.tsx   # search + status filter
-    dashboard/investment-dialog.tsx     # modal with transactions
+    dashboard/cycle-details.tsx         # a cycle's page with transactions
     dashboard/table-pagination.tsx
     import/file-dropzone.tsx
     import/preview-tables.tsx
@@ -361,7 +362,7 @@ Inwestycje
 Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 ```
 
-- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: Enter/Space) and opens a modal.
+- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: the name is a link) and opens the cycle's page.
 - The “Tr.” column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
 - If a symbol has more than one cycle, a small note “cykl 2” (cycle 2) appears next to the name.
 - Each instrument has a round icon: the company logo from Brandfetch (hotlinked, with a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) or, when there is none, a fallback icon by kind (stock / ETF / other).
@@ -370,10 +371,12 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 - **Empty state** (no imports): a card with an icon illustration, the text “Nie masz jeszcze danych” (you have no data yet) and a “Wgraj plik z XTB” (upload an XTB file) button.
 - **No search results:** “Brak inwestycji pasujących do «…»” (no investments matching) and a “Wyczyść filtry” (clear filters) button.
 
-### Investment details modal
+### Investment details `/investments/[accountId]/[ticker]/[cycle]`
 
 ```
-┌ VWCE.DE · Otwarta ────────────────────────────────────────── ✕ ┐
+┌─────────────────────────────────────────────────────────────────┐
+│ ← Wróć do inwestycji                                            │
+│ VWCE.DE · Otwarta                                               │
 │ 03.03.2023 – teraz · 14 transakcji · konto IKE                  │
 │                                                                 │
 │ Zainwestowano  Wartość      Dywidendy  Prowizje  Zysk/strata    │
@@ -390,7 +393,7 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The modal is a shadcn `Dialog`, which opens full screen on mobile. The data for the modal comes from the already computed cycles, so it needs no extra query. Transactions are sorted chronologically by purchase date.
+A page of its own with a “Wróć do inwestycji” (back to investments) link; the list's filters, sorting and page travel in the address, so going back restores them. The data comes from the already computed cycles, so it needs no extra query. Transactions are sorted chronologically by purchase date.
 
 ### Import `/import`
 
@@ -571,7 +574,7 @@ Verification (Chrome, production build, test database): an `axe-core` audit (WCA
 - [x] Rejecting an import changes no data.
 - [x] The dashboard shows: total deposited, portfolio value, profit/loss in PLN and %, the “as of” date.
 - [x] The table shows investment cycles with the number of summed transactions, status, profit/loss in PLN and %.
-- [x] Clicking a row opens a modal with the individual transactions (and dividends).
+- [x] Clicking a row opens a page with the individual transactions (and dividends).
 - [x] Filter: all / open / closed.
 - [x] Order: open on top, then closed from the latest close date.
 - [x] Pagination 15 / 30 / 50 / 100, 15 by default.
