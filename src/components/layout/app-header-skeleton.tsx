@@ -15,7 +15,7 @@ export function AppHeaderSkeleton() {
           <Skeleton className="h-8 w-16" />
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-7 w-24 sm:w-28" />
           <Skeleton className="size-8" />
         </div>
       </div>

@@ -13,7 +13,7 @@ An app for viewing your own XTB investments (IKE and IKZE accounts, PLN currency
 | Profit/loss             | Price change + dividends + fees (e.g. SEC fee). **Taxes are not included or shown** (IKE/IKZE). Tax operations are stored in the database but hidden in the UI. Interest on free funds counts only toward the whole portfolio's result.                                                                                         |
 | ORM                     | Drizzle ORM + the `postgres` driver (postgres.js).                                                                                                                                                                                                                                                                              |
 | Package manager         | **pnpm only.** We do not use `npm` or `npx` (rules in section 2.1).                                                                                                                                                                                                                                                             |
-| Language                | The UI is in Polish by default and switchable to English (header selector, choice kept in `localStorage`, translations in `src/i18n/messages/{pl,en}.json` via `next-intl`). Code, comments, documentation and database names are in English.                                                                                   |
+| Language                | The UI is in Polish by default and switchable to English (header selector, choice kept in a cookie so the server renders in it, translations in `src/i18n/messages/{pl,en}.json` via `next-intl`). Code, comments, documentation and database names are in English.                                                             |
 | Tests                   | Out of the MVP scope, described in `IDEAS.md`.                                                                                                                                                                                                                                                                                  |
 
 ## 2. Stack and versions
@@ -28,7 +28,7 @@ Versions in the npm registry as of 2026-12-09. We install `@latest` via pnpm, an
 | React                     | 19.3                                   |                                                                                                                                                                                         |
 | TypeScript                | 7.0                                    | Risk: if `next build` does not support TS 7 (the new native compiler), we pin the latest supported 6.x or 5.x version and note it in the README.                                        |
 | Tailwind CSS              | 4.3                                    | Configured by `shadcn init`.                                                                                                                                                            |
-| shadcn/ui                 | CLI 4.24                               | Components: button, card, table, dialog, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                               |
+| shadcn/ui                 | CLI 4.24                               | Components: button, card, table, alert-dialog, badge, input, select, tabs, toggle-group, pagination, skeleton, sonner, tooltip, separator, alert.                                       |
 | @tanstack/react-table     | 9.3                                    | Only for rendering columns. Pagination, sorting and filtering happen on the server.                                                                                                     |
 | Drizzle ORM / drizzle-kit | 0.45 / 0.31                            | Migrations generated into `drizzle/`.                                                                                                                                                   |
 | postgres (postgres.js)    | 4.3                                    |                                                                                                                                                                                         |
@@ -86,18 +86,21 @@ Server Actions ──────────► Server Components ── read �
 src/
   app/
     layout.tsx                 # header, navigation, ThemeProvider, Toaster
-    page.tsx                   # Dashboard: KPIs, results, portfolio structure
+    page.tsx                   # Dashboard: KPIs, results
     investments/page.tsx       # Investments list (search, filters, sorting, pagination)
+    investments/[accountId]/[ticker]/[cycle]/page.tsx  # one cycle with its transactions
+    dividends/page.tsx         # dividends by month and year, and by company
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
+    import/batch/page.tsx      # preview of several files, approved with one button
   actions/
-    import.ts                  # uploadImport, confirmImport, rejectImport
+    import.ts                  # uploadImport, confirmImports, rejectImports, deleteImport
   components/
     ui/                        # shadcn (generated)
     dashboard/kpi-cards.tsx
     dashboard/investments-table.tsx
     dashboard/investments-toolbar.tsx   # search + status filter
-    dashboard/investment-dialog.tsx     # modal with transactions
+    dashboard/cycle-details.tsx         # a cycle's page with transactions
     dashboard/table-pagination.tsx
     import/file-dropzone.tsx
     import/preview-tables.tsx
@@ -159,6 +162,7 @@ Columns:
    | Type pattern                             | `kind`                          |
    | ---------------------------------------- | ------------------------------- |
    | `Deposit`, `IKE deposit`, `IKZE deposit` | `deposit` (deposit/transfer)    |
+   | `IKE return …`, `IKZE return …`          | `deposit` (money coming back)   |
    | contains `withdraw`                      | `withdrawal`                    |
    | `Stock purchase` / `Stock sell`          | `stock_purchase` / `stock_sell` |
    | `Dividend`                               | `dividend`                      |
@@ -245,30 +249,30 @@ An open and a closed position need no deduplication against each other, because 
 
 ## 6. Import flow and deduplication
 
-1. `/import`: the user selects or drags an `.xlsx` file.
-2. The `uploadImport(formData)` action:
+1. `/import`: the user selects or drags one or more `.xlsx` files (at most one per account, 10 MB in total).
+2. The `uploadImport(formData)` action reads every file before saving anything, then for each file:
    - parses the file and recognizes the account (creates an `accounts` record if there is none),
    - runs **correctness checks** on the total rows from the file and shows them in the preview: the sum of cash operations equals the `Total` row, the sum of closed positions' `Profit/Loss` equals the `Profit/loss` row, the sum of open positions' `Value` equals the `Open position value` metric. A discrepancy is a warning about a possible parsing error,
    - detects a **data gap**: if the file's `date_from` is later than the `date_to` of the account's last approved import, operations from the interval in between are missing. We compute the cash balance from the sum of all operations, so a gap would falsify the portfolio value. The preview shows a red warning,
    - computes the file's SHA-256. If the file was already approved, a warning appears in the preview (not a block),
    - checks with one query which deduplication keys are already in the database,
    - saves `imports` with status `pending` and only the **new** records in `staged`,
-   - redirects to `/import/[id]`.
+   - redirects to `/import/[id]`, or for several files to `/import/batch?id=…&id=…`.
 3. `/import/[id]` shows the preview (the UI is described in section 8).
-4. `confirmImport(id)` in a single transaction:
+4. `confirmImports(ids)` in a single transaction, so several files are approved all or none:
    - inserts the records from `staged` via `INSERT … ON CONFLICT DO NOTHING`, which protects against a race and a double click,
    - saves the open positions snapshot,
    - sets `status = confirmed`, clears `staged` and invalidates the `portfolio` cache,
    - redirects to the dashboard and shows a toast “Dodano N rekordów” (N records added).
-5. `rejectImport(id)` sets `status = rejected`, clears `staged` and redirects to `/import`.
+5. `rejectImports(ids)` sets `status = rejected`, clears `staged` and redirects to `/import`.
 
-Guarantee from the requirements: existing records are never updated or deleted. The operation tables are only appended to (append-only), and unique indexes enforce this at the database level.
+Guarantee from the requirements: an import never updates or deletes existing records, and unique indexes enforce this at the database level. Records are removed only when the user deletes an import (the history on `/import`): an approved one only while it is the account's newest approved import, which restores the state from before it. Pending imports of that account are then rejected.
 
 **Recommendation for the user:** always export the file starting from the end date of the previous export (or earlier). Overlapping ranges are safe, a gap is not.
 
 ## 7. Domain logic
 
-### Portfolio KPIs (for the selected account or the sum of accounts)
+### Portfolio KPIs (the sum of accounts)
 
 | KPI               | Formula                                                                                                                                                                                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,11 +284,11 @@ Guarantee from the requirements: existing records are never updated or deleted. 
 | XIRR (% per year) | Money-weighted return (`portfolio/xirr.ts`): the rate at which the dated deposits and withdrawals, compounded, give the final value (portfolio value, taxes added back). Same-day flows are netted. Shown only when the history spans at least 30 days. TWR is not computed (no historical portfolio values). |
 | As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated)                                                                                                                                                                                      |
 
-**Results section** (`portfolio/performance.ts`, under the KPIs, follows the account switcher): a ranking of the 5 best and 5 worst investment cycles by profit (PLN), and the result by calendar year (Europe/Warsaw): a transaction counts in the year it was closed (commissions included), a dividend or cash fee in the year it was booked. Positions still open are shown separately as unrealized, and the yearly results plus the unrealized part add up to the sum of all cycle profits.
+**Closed accounts without a file** (`portfolio/closed-accounts.ts`): closing IKE/IKZE shows up on the main account as `IKZE return full`, and XTB may no longer export the closed account. If a retirement account got a full return, nothing was sent there afterwards and its file is not imported, the sum of accounts counts it from the transfers: the money sent there stays in “total deposited”, and what did not come back is that account's result (in the history it is valued at cost until the return). Without this, the money sent there would disappear from the deposits and appear as profit. An account that is only missing, not closed, is left out. A closed account's file, if imported, has to be exported after the closing. Operations stored as `other` before returns were recognized are corrected when read.
 
-**Portfolio structure** (`portfolio/structure.ts`, below the results): the open positions at their current value, grouped by instrument (aggregated over accounts; the 10 largest, the rest as “others”) and by asset class (stocks, ETFs and ETCs, other, cash). Shares are of the portfolio value (open positions plus positive cash). Follows the account switcher.
+**Results section** (`portfolio/performance.ts`, under the KPIs): a ranking of the 5 best and 5 worst investment cycles by profit (PLN), and the result by calendar year (Europe/Warsaw): a transaction counts in the year it was closed (commissions included), a dividend or cash fee in the year it was booked. Positions still open are shown separately as unrealized, and the yearly results plus the unrealized part add up to the sum of all cycle profits.
 
-Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice. With a single-account filter you see the net deposits to that account.
+Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice.
 
 **Checked on the sample:** for IKE and IKZE the profit computed as `value − deposits` matches to the cent the sum of components: realized result of closed positions + unrealized result of open positions (`Open position profit`) + dividends + interest + fees. This relation is an extra correctness test during implementation.
 
@@ -301,7 +305,7 @@ The algorithm for each (account, ticker) pair:
 3. A cycle is **open** if it contains at least one open position. Otherwise it is closed, and the close date is `max(closed_at)`.
 4. Dividends and fees (`kind = dividend` or `fee`, same ticker) are assigned to the cycle whose interval they fall in. If they fall after a cycle closes, they go to the last cycle before them, and if before the first cycle, to the first.
 
-The same instrument on IKE and on IKZE is two separate rows (cycles are per account). In the “All accounts” view the row has a badge with the account name.
+The same instrument on IKE and on IKZE is two separate rows (cycles are per account). When there is more than one account, each row has a badge with the account name.
 
 On the sample the algorithm gives 10 cycles (IKE, 9 instruments) and 32 cycles (IKZE, 29 instruments), 2 open per account.
 
@@ -363,8 +367,9 @@ Inwestycje
 Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 ```
 
-- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: Enter/Space) and opens a modal.
-- The “Tr.” column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
+- **Open positions** (`portfolio/open-positions.ts`) sit right under the KPIs: what is held now, largest value first, with the invested amount, value and unrealized profit or loss, and a total. Only unsold transactions count, without dividends, so the total profit equals the “unrealized” figure of the yearly results. 10 rows are listed, the rest behind “show all”; a row opens the cycle's page. No shares of the portfolio are shown.
+- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: the name is a link) and opens the cycle's page. On desktop a chevron marks it as clickable. Narrower screens hide columns step by step (status, period and count below 1280 px, invested and dividends below 1024 px), and on phones the percent and value move under the profit, so no column is off screen. The ranking entries on the dashboard open the same page.
+- The “Transakcje” (transactions) column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
 - If a symbol has more than one cycle, a small note “cykl 2” (cycle 2) appears next to the name.
 - Each instrument has a round icon: the company logo from Brandfetch (hotlinked, with a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) or, when there is none, a fallback icon by kind (stock / ETF / other).
 - Every column header sorts the table, and a “Resetuj sortowanie” (reset sorting) button restores the default order.
@@ -372,10 +377,16 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 - **Empty state** (no imports): a card with an icon illustration, the text “Nie masz jeszcze danych” (you have no data yet) and a “Wgraj plik z XTB” (upload an XTB file) button.
 - **No search results:** “Brak inwestycji pasujących do «…»” (no investments matching) and a “Wyczyść filtry” (clear filters) button.
 
-### Investment details modal
+### Dividends `/dividends`
+
+A page in the menu: totals, a bar chart by month of the chosen year (or by year for “all years”) with a table view, yearly totals, and the companies that paid the most in the chosen period (`portfolio/dividends.ts`). Months and years are in Warsaw time. Amounts are the `Dividend` operations; tax booked separately is not deducted.
+
+### Investment details `/investments/[accountId]/[ticker]/[cycle]`
 
 ```
-┌ VWCE.DE · Otwarta ────────────────────────────────────────── ✕ ┐
+┌─────────────────────────────────────────────────────────────────┐
+│ ← Wróć do inwestycji                                            │
+│ VWCE.DE · Otwarta                                               │
 │ 03.03.2023 – teraz · 14 transakcji · konto IKE                  │
 │                                                                 │
 │ Zainwestowano  Wartość      Dywidendy  Prowizje  Zysk/strata    │
@@ -392,7 +403,7 @@ Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The modal is a shadcn `Dialog`, which opens full screen on mobile. The data for the modal comes from the already computed cycles, so it needs no extra query. Transactions are sorted chronologically by purchase date.
+A page of its own with a “Wróć do inwestycji” (back to investments) link; the list's filters, sorting and page travel in the address, so going back restores them. The data comes from the already computed cycles, so it needs no extra query. Transactions are sorted chronologically by purchase date.
 
 ### Import `/import`
 
@@ -503,7 +514,7 @@ Verification:
 
 **Stage 5 status: done.** The logic lives in `src/lib/portfolio/` and is split into pure layers with no database dependency, data loading, and a thin cache layer:
 
-- `types.ts` (inputs and results), `cycles.ts` (grouping positions into cycles), `metrics.ts` (cycle profit, KPIs), `build.ts` (`buildPortfolio`: accounts, KPIs per account and in total, cycles), `query.ts` (URL parameters, search, filter, sorting, pagination).
+- `types.ts` (inputs and results), `cycles.ts` (grouping positions into cycles), `metrics.ts` (cycle profit, KPIs), `build.ts` (`buildPortfolio`: accounts, KPIs of all accounts together, cycles), `query.ts` (URL parameters, search, filter, sorting, pagination).
 - `data.ts` (`server-only`) reads the database: each account's last approved import, cash operation sums by kind, dividends and fees, closed positions, and open positions only from the latest snapshot.
 - `get-portfolio.ts`: `getPortfolio()` with `"use cache"`, `cacheTag("portfolio")` and `cacheLife("max")`. It is invalidated by `updateTag("portfolio")` after an import is approved.
 
@@ -535,8 +546,7 @@ Verification:
 Deviations and findings:
 
 - For each transaction the modal shows the buy and sell price per unit (for an open position the current price) in the instrument's currency. The XTB file **does not give the currency**, so `src/lib/portfolio/currency.ts` infers it from the symbol's suffix (`.US` USD, `.PL` PLN, `.DE` and other euro-area exchanges EUR, etc.), and for London (`.UK`) from the PLN-per-price-unit rate (`purchase cost / (volume × price)`: below 0.2 it is GBX, from 4.5 GBP, otherwise USD). It is a heuristic, so the modal notes that the currency is inferred. When the exchange cannot be recognized, the price has no currency. We do not store the “Open/Close Conversion Rate” columns from the file, because it would require a schema change and backfilling already imported records.
-- The account switcher is in the app header (before the language switcher) on the dashboard and investments pages. The header is static, so the list of accounts is loaded by a server component inside its own `Suspense` (`header-account-switcher.tsx`, after `connection()`), and the chosen account lives in the URL (`?account=`), which the nav links carry between pages. The main account (pass-through, no investments of its own) is not on the list, but it always counts toward the “All accounts” view.
-- An unknown account from the URL works like “All accounts”, and invalid parameters fall back to defaults.
+- Invalid URL parameters fall back to defaults. (An account switcher in the header was part of this stage and was later removed, see stage 9.)
 - The whole row is clickable with the mouse, and for the keyboard (Tab, Enter, Space) there is a button in the first column. This way the `<tr>` element does not need a role.
 - Amounts always have a thousands separator (`useGrouping: "always"`), because `pl-PL` skips it for four-digit numbers by default, which made columns look inconsistent.
 - Next.js keeps previous pages hidden in the DOM (e.g. the import preview after navigating to the dashboard), so in browser tests selectors must be narrowed to the visible page.
@@ -564,6 +574,14 @@ Verification (Chrome, production build, test database): an `axe-core` audit (WCA
 - PWA: `src/app/manifest.ts`, an SVG favicon, `apple-icon`, and PNG icons generated at build time (`/pwa-icons/<name>`, including a maskable one). No service worker, so no offline mode.
 - Instrument icons in the table and the modal: logos from the Brandfetch Logo API (hotlinked; a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) looked up by domain from the manual `LOGO_DOMAINS` map or by symbol for `.US` tickers, with a fallback icon by `category` (stock / ETF / other).
 
+**Stage 9. Server components and shared types**
+
+- The interface language moved from `localStorage` to a cookie (`xtb-tracker-locale`), set by a Server Action. `next-intl` reads it in `src/i18n/request.ts`, so pages are rendered on the server already translated. The static shell is a text-free skeleton.
+- Components are server components by default. Client components are only the interactive parts: navigation highlighting, the language and theme controls, the list's controls (`investments-params.tsx` holds one shared transition, so the table dims for every change), clickable rows, expanders, charts, the period switch and the import forms and dialogs.
+- The account switcher and the `?account=` parameter were removed: every page shows all accounts together.
+- Shared types and constants: `lib/domain.ts` (account kinds, operation kinds, statuses, instrument and cycle references), `lib/routes.ts`, `lib/dates.ts`, `lib/portfolio/search-params.ts` (the list's URL parameters, one definition for the server and the browser), `lib/chart-colors.ts`.
+- Rendering on the server brought two things to watch: Node's and the browser's `Intl` data differ in places (compact numbers), and an image can fail to load before React attaches `onError`.
+
 ## 10. Acceptance criteria
 
 - [x] The project installs and runs only through pnpm: `npm install` is blocked, and the repository has only `pnpm-lock.yaml`.
@@ -573,7 +591,7 @@ Verification (Chrome, production build, test database): an `axe-core` audit (WCA
 - [x] Rejecting an import changes no data.
 - [x] The dashboard shows: total deposited, portfolio value, profit/loss in PLN and %, the “as of” date.
 - [x] The table shows investment cycles with the number of summed transactions, status, profit/loss in PLN and %.
-- [x] Clicking a row opens a modal with the individual transactions (and dividends).
+- [x] Clicking a row opens a page with the individual transactions (and dividends).
 - [x] Filter: all / open / closed.
 - [x] Order: open on top, then closed from the latest close date.
 - [x] Pagination 15 / 30 / 50 / 100, 15 by default.

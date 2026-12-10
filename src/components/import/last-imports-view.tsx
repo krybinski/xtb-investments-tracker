@@ -1,14 +1,9 @@
-"use client";
-
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFormat } from "@/i18n/hooks";
+import type { LastImport } from "@/lib/import/service";
 
-type LastImportsViewProps = {
-  items: { accountNo: string; product: string; dateTo: Date; exportedAt: Date }[];
-};
-
-export function LastImportsView({ items }: LastImportsViewProps) {
+export function LastImportsView({ items }: { items: LastImport[] }) {
   const t = useTranslations("import.lastImports");
   const { formatDate, formatDateTime } = useFormat();
 

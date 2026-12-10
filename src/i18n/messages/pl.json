@@ -4,7 +4,8 @@
     "dashboard": "Pulpit",
     "import": "Import",
     "skipToContent": "Przejdź do treści",
-    "investments": "Inwestycje"
+    "investments": "Inwestycje",
+    "dividends": "Dywidendy"
   },
   "header": {
     "toggleTheme": "Przełącz motyw jasny/ciemny"
@@ -26,7 +27,10 @@
     "backToDashboard": "Wróć na pulpit",
     "importNotFoundTitle": "Nie znaleziono importu",
     "importNotFoundText": "Ten import nie istnieje albo adres jest nieprawidłowy.",
-    "backToImport": "Wróć do importu"
+    "backToImport": "Wróć do importu",
+    "cycleNotFoundTitle": "Nie znaleziono inwestycji",
+    "cycleNotFoundText": "Taka inwestycja nie istnieje albo adres jest nieprawidłowy.",
+    "backToInvestments": "Wróć do inwestycji"
   },
   "common": {
     "noBasis": "Brak podstawy obliczeń",
@@ -48,18 +52,14 @@
     "emptyTitle": "Nie masz jeszcze danych",
     "emptyText": "Wgraj plik wyeksportowany z platformy XTB, aby zobaczyć wpłaty, wartość portfela oraz zysk i stratę swoich inwestycji.",
     "emptyCta": "Wgraj plik z XTB",
-    "allInvestments": "Wszystkie inwestycje"
-  },
-  "account": {
-    "label": "Konto",
-    "all": "Wszystkie konta"
+    "allInvestments": "Wszystkie inwestycje",
+    "update": "Wgraj nowsze dane"
   },
   "kpi": {
     "label": "Podsumowanie portfela",
     "contributions": "Wpłacono",
     "contributionsHintLabel": "Jak liczone są wpłaty",
-    "contributionsHintSingle": "Wpłaty netto na to konto, razem z przelewami z konta głównego.",
-    "contributionsHintAll": "Wpłaty z zewnątrz pomniejszone o wypłaty. Przelewy między Twoimi kontami się znoszą.",
+    "contributionsHint": "Wpłaty z zewnątrz pomniejszone o wypłaty. Przelewy między Twoimi kontami się znoszą.",
     "value": "Wartość portfela",
     "valueHintLabel": "Jak liczona jest wartość portfela",
     "valueHint": "Gotówka ({cash}) plus wartość pozycji otwartych ({open}).",
@@ -75,7 +75,9 @@
     "xirr": "XIRR",
     "perYear": "rocznie",
     "xirrHintLabel": "Jak liczony jest XIRR",
-    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni."
+    "xirrHint": "Roczna stopa zwrotu uwzględniająca terminy wpłat i wypłat (money-weighted return). Liczona do daty ostatniej wyceny; pokazywana, gdy historia obejmuje co najmniej 30 dni.",
+    "profitClosedAccount": "Zamknięte konto {account}: {amount}",
+    "closedAccountNote": "Wpłaty i wynik obejmują zamknięte konto {account}, którego pliku nie wgrano. Jego wynik (to, co wróciło, minus to, co tam trafiło): {amount}."
   },
   "toolbar": {
     "search": "Szukaj instrumentu",
@@ -107,8 +109,7 @@
     "caption": "Cykle inwestycji. Kliknij wiersz, aby zobaczyć pojedyncze transakcje.",
     "instrument": "Instrument",
     "status": "Status",
-    "countShort": "Tr.",
-    "countTitle": "Liczba zsumowanych transakcji",
+    "count": "Transakcje",
     "period": "Okres",
     "invested": "Zainwestowano",
     "investedHintLabel": "Jak liczona jest kwota zainwestowana",
@@ -126,6 +127,7 @@
     "now": "teraz"
   },
   "cycle": {
+    "back": "Wróć do inwestycji",
     "cycleOf": "cykl {n} z {total}",
     "description": "{name} · {from} – {to} · {count, plural, one {# transakcja} few {# transakcje} other {# transakcji}} · konto {account}",
     "now": "teraz",
@@ -152,21 +154,22 @@
   },
   "import": {
     "title": "Import danych z XTB",
-    "intro": "Po wybraniu pliku zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero po Twoim zatwierdzeniu.",
+    "intro": "Po wybraniu plików zobaczysz podgląd tego, co zostanie dodane. Dane trafią do bazy dopiero po Twoim zatwierdzeniu.",
     "dropzone": {
-      "changeFile": "{size} · kliknij, aby wybrać inny plik",
-      "prompt": "Przeciągnij plik .xlsx tutaj lub kliknij, aby wybrać",
-      "hint": "Plik wyeksportowany z xStation, jeden plik na konto (maks. 10 MB)",
+      "prompt": "Przeciągnij pliki .xlsx tutaj lub kliknij, aby wybrać",
+      "hint": "Pliki wyeksportowane z xStation, po jednym na konto. Możesz wybrać kilka naraz (łącznie maks. 10 MB).",
       "errorTitle": "Nie można wczytać pliku",
-      "analyzing": "Analizuję plik…",
-      "analyze": "Przeanalizuj plik"
+      "analyzing": "Analizuję…",
+      "analyze": "{count, plural, one {Przeanalizuj plik} few {Przeanalizuj # pliki} other {Przeanalizuj # plików}}",
+      "selected": "Wybrane pliki",
+      "remove": "Usuń z listy: {name}"
     },
     "actions": {
       "reject": "Odrzuć",
-      "rejectTitle": "Odrzucić ten import?",
-      "rejectDescription": "Żadne dane nie zostaną dodane do bazy. Aby zaimportować ten plik, trzeba będzie wgrać go ponownie.",
+      "rejectTitle": "{count, plural, one {Odrzucić ten import?} other {Odrzucić te importy?}}",
+      "rejectDescription": "Żadne dane nie zostaną dodane do bazy. {count, plural, one {Aby zaimportować ten plik, trzeba będzie wgrać go ponownie.} other {Aby zaimportować te pliki, trzeba będzie wgrać je ponownie.}}",
       "cancel": "Anuluj",
-      "rejectConfirm": "Odrzuć import"
+      "rejectConfirm": "{count, plural, one {Odrzuć import} other {Odrzuć wszystkie}}"
     },
     "lastImports": {
       "title": "Dane w bazie",
@@ -273,6 +276,28 @@
         "import": "Zatwierdź import ({count})"
       },
       "backToImport": "Wróć do importu"
+    },
+    "batch": {
+      "description": "Sprawdź wszystkie pliki. Zatwierdzenie obejmuje je razem: albo wszystkie, albo żaden.",
+      "details": "Kontrole i rekordy",
+      "confirm": "Zatwierdź wszystkie ({count})",
+      "attention": "Sprawdź ostrzeżenia: {accounts}"
+    },
+    "history": {
+      "title": "Historia importów",
+      "description": "Usunięcie cofa to, co dodał dany plik. Importy jednego konta usuwa się od najnowszego.",
+      "range": "zakres {from} – {to}",
+      "uploaded": "wgrany {date}",
+      "added": "dodane operacje gotówkowe: {cash}, pozycje zamknięte: {closed}",
+      "blocked": "Najpierw usuń nowszy import tego konta.",
+      "delete": "Usuń import: {file}",
+      "dialogTitle": "Usunąć ten import?",
+      "dialogConfirmed": "Z bazy znikną dane dodane przez plik {file}: operacje gotówkowe ({cash}), pozycje zamknięte ({closed}) i wycena pozycji otwartych z {date}. Tego nie da się cofnąć, ale plik można wgrać ponownie.",
+      "dialogPending": "Ten import nie został zatwierdzony, więc dane się nie zmienią.",
+      "dialogPendingRejected": "Niezatwierdzone importy tego konta zostaną odrzucone.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń import",
+      "deleted": "Import usunięty"
     }
   },
   "serverMessages": {
@@ -335,7 +360,11 @@
       "profitLoss": "wynik",
       "netProfit": "wynik netto",
       "value": "wartość"
-    }
+    },
+    "tooManyFiles": "Wybierz maksymalnie {max} plików naraz.",
+    "sameAccount": "Dwa pliki dotyczą konta {accountNo}. Wgraj naraz po jednym pliku na konto.",
+    "importNotNewest": "Najpierw usuń nowszy import tego konta.",
+    "deleteFailed": "Nie udało się usunąć importu. Spróbuj ponownie."
   },
   "performance": {
     "title": "Wyniki",
@@ -384,17 +413,38 @@
     "hideTable": "Ukryj tabelę",
     "date": "Data"
   },
-  "structure": {
-    "title": "Struktura portfela",
-    "classesTitle": "Klasy aktywów",
-    "instrumentsTitle": "Udział instrumentów",
-    "classes": {
-      "stock": "Akcje",
-      "etf": "ETF i ETC",
-      "other": "Inne",
-      "cash": "Gotówka"
-    },
-    "others": "Pozostałe instrumenty ({count})",
-    "note": "Udziały w wartości portfela (pozycje otwarte według bieżącej wyceny i gotówka)."
+  "dividends": {
+    "title": "Dywidendy",
+    "empty": "Nie ma jeszcze żadnych dywidend.",
+    "emptyPeriod": "Brak dywidend w tym okresie.",
+    "periodLabel": "Okres",
+    "allYears": "Wszystkie lata",
+    "total": "Łącznie",
+    "inYear": "W {year} roku",
+    "payoutsCount": "Liczba wypłat",
+    "monthly": "Miesiąc po miesiącu ({year})",
+    "yearly": "Rok po roku",
+    "showTable": "Pokaż jako tabelę",
+    "hideTable": "Ukryj tabelę",
+    "month": "Miesiąc",
+    "sum": "Suma",
+    "yearsTitle": "Sumy roczne",
+    "year": "Rok",
+    "payouts": "Wypłaty",
+    "payersTitle": "Kto płaci najwięcej",
+    "payments": "{count, plural, one {# wypłata} few {# wypłaty} other {# wypłat}}, ostatnia {date}",
+    "noSymbol": "Bez symbolu",
+    "showAll": "Pokaż wszystkie spółki ({count})",
+    "showTop": "Pokaż tylko największe",
+    "note": "Kwoty z operacji „Dividend” z plików XTB. Podatek zapisany jako osobna operacja nie jest odejmowany."
+  },
+  "openPositions": {
+    "title": "Otwarte pozycje",
+    "hintLabel": "Co obejmują otwarte pozycje",
+    "hint": "Tylko to, czego nie sprzedano: zysk lub strata to wartość minus koszt zakupu, bez dywidend. Po kliknięciu wiersza zobaczysz wynik całej inwestycji.",
+    "total": "Razem ({count})",
+    "empty": "Nie masz teraz otwartych pozycji.",
+    "showAll": "Pokaż wszystkie pozycje ({count})",
+    "showTop": "Pokaż tylko największe"
   }
 }

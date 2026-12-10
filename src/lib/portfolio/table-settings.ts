@@ -1,20 +1,14 @@
 import {
+  DEFAULT_QUERY,
   PAGE_SIZES,
-  SORT_DIRECTIONS,
-  SORT_KEYS,
-  STATUS_FILTERS,
-  type PageSize,
-  type SortDirection,
-  type SortKey,
-  type StatusFilter,
+  SortDirection,
+  SortKey,
+  StatusFilter,
+  type InvestmentsQuery,
 } from "./query";
 
-export type TableSettings = {
-  status: StatusFilter;
-  size: PageSize;
-  sort: SortKey | null;
-  dir: SortDirection;
-};
+/** The part of the list's state that is remembered between visits. */
+export type TableSettings = Pick<InvestmentsQuery, "status" | "size" | "sort" | "dir">;
 
 /** Settings saved in localStorage. Corrupted text or unknown values give `null` or the defaults, never an error. */
 export function parseStoredSettings(text: string | null): TableSettings | null {
@@ -23,10 +17,10 @@ export function parseStoredSettings(text: string | null): TableSettings | null {
     if (typeof raw !== "object" || raw === null) return null;
     const r = raw as Record<string, unknown>;
     return {
-      status: STATUS_FILTERS.find((s) => s === r.status) ?? "all",
-      size: PAGE_SIZES.find((s) => s === r.size) ?? PAGE_SIZES[0],
-      sort: SORT_KEYS.find((k) => k === r.sort) ?? null,
-      dir: SORT_DIRECTIONS.find((d) => d === r.dir) ?? "asc",
+      status: Object.values(StatusFilter).find((s) => s === r.status) ?? DEFAULT_QUERY.status,
+      size: PAGE_SIZES.find((s) => s === r.size) ?? DEFAULT_QUERY.size,
+      sort: Object.values(SortKey).find((k) => k === r.sort) ?? DEFAULT_QUERY.sort,
+      dir: Object.values(SortDirection).find((d) => d === r.dir) ?? DEFAULT_QUERY.dir,
     };
   } catch {
     return null;

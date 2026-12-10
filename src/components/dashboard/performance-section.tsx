@@ -1,8 +1,10 @@
-"use client";
-
+import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { SectionTitle } from "@/components/common/headings";
 import { InfoHint } from "@/components/common/info-hint";
 import { InstrumentIcon } from "@/components/common/instrument-icon";
+import { InstrumentName } from "@/components/common/instrument-name";
 import { Money } from "@/components/common/money";
 import { Percent } from "@/components/common/percent";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cyclePath } from "@/lib/portfolio/cycle-route";
 import type { Performance, RankedCycle } from "@/lib/portfolio/performance";
 
 function RankingList({ title, items }: { title: string; items: RankedCycle[] }) {
@@ -26,26 +29,25 @@ function RankingList({ title, items }: { title: string; items: RankedCycle[] }) 
       ) : (
         <ol className="divide-y rounded-lg border text-sm">
           {items.map((item, index) => (
-            <li key={item.id} className="flex items-center gap-3 px-3 py-2">
-              <span className="w-4 text-xs text-muted-foreground tabular-nums">{index + 1}</span>
-              <InstrumentIcon ticker={item.ticker} category={item.category} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">
-                  {item.ticker}
-                  {item.cycleCount > 1 && (
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                      {t("cycle", { n: item.cycleIndex })}
-                    </span>
-                  )}
+            <li key={item.id}>
+              <Link
+                href={cyclePath(item)}
+                className="flex items-center gap-3 px-3 py-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+              >
+                <span className="w-4 text-xs text-muted-foreground tabular-nums">{index + 1}</span>
+                <InstrumentIcon ticker={item.ticker} category={item.category} />
+                <InstrumentName
+                  ticker={item.ticker}
+                  name={item.instrumentName}
+                  cycleLabel={item.cycleCount > 1 ? t("cycle", { n: item.cycleIndex }) : undefined}
+                  className="flex-1"
+                />
+                <span className="flex flex-col items-end">
+                  <Money value={item.profit} signed className="font-medium" />
+                  <Percent value={item.profitPercent} className="text-xs" />
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {item.instrumentName}
-                </span>
-              </span>
-              <span className="flex flex-col items-end">
-                <Money value={item.profit} signed className="font-medium" />
-                <Percent value={item.profitPercent} className="text-xs" />
-              </span>
+                <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
             </li>
           ))}
         </ol>
@@ -61,10 +63,8 @@ export function PerformanceSection({ performance }: { performance: Performance }
 
   return (
     <section aria-labelledby="performance-heading" className="space-y-3">
-      <h2 id="performance-heading" className="text-lg font-semibold tracking-tight">
-        {t("title")}
-      </h2>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <SectionTitle id="performance-heading">{t("title")}</SectionTitle>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("rankingTitle")}</CardTitle>

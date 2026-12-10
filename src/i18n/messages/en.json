@@ -4,7 +4,8 @@
     "dashboard": "Dashboard",
     "import": "Import",
     "skipToContent": "Skip to content",
-    "investments": "Investments"
+    "investments": "Investments",
+    "dividends": "Dividends"
   },
   "header": {
     "toggleTheme": "Toggle light/dark theme"
@@ -26,7 +27,10 @@
     "backToDashboard": "Back to the dashboard",
     "importNotFoundTitle": "Import not found",
     "importNotFoundText": "This import does not exist or the address is invalid.",
-    "backToImport": "Back to import"
+    "backToImport": "Back to import",
+    "cycleNotFoundTitle": "Investment not found",
+    "cycleNotFoundText": "This investment does not exist or the address is invalid.",
+    "backToInvestments": "Back to investments"
   },
   "common": {
     "noBasis": "No basis for calculation",
@@ -48,18 +52,14 @@
     "emptyTitle": "You have no data yet",
     "emptyText": "Upload a file exported from the XTB platform to see your deposits, portfolio value, and profit and loss.",
     "emptyCta": "Upload an XTB file",
-    "allInvestments": "All investments"
-  },
-  "account": {
-    "label": "Account",
-    "all": "All accounts"
+    "allInvestments": "All investments",
+    "update": "Upload newer data"
   },
   "kpi": {
     "label": "Portfolio summary",
     "contributions": "Deposited",
     "contributionsHintLabel": "How deposits are calculated",
-    "contributionsHintSingle": "Net deposits to this account, including transfers from the main account.",
-    "contributionsHintAll": "External deposits minus withdrawals. Transfers between your own accounts cancel out.",
+    "contributionsHint": "External deposits minus withdrawals. Transfers between your own accounts cancel out.",
     "value": "Portfolio value",
     "valueHintLabel": "How portfolio value is calculated",
     "valueHint": "Cash ({cash}) plus the value of open positions ({open}).",
@@ -75,7 +75,9 @@
     "xirr": "XIRR",
     "perYear": "per year",
     "xirrHintLabel": "How XIRR is calculated",
-    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days."
+    "xirrHint": "Annual rate of return that takes the timing of deposits and withdrawals into account (money-weighted return). Calculated up to the latest valuation date; shown when the history spans at least 30 days.",
+    "profitClosedAccount": "Closed {account} account: {amount}",
+    "closedAccountNote": "Deposits and profit include the closed {account} account, whose file is not imported. Its result (what came back minus what was sent there): {amount}."
   },
   "toolbar": {
     "search": "Search instruments",
@@ -107,8 +109,7 @@
     "caption": "Investment cycles. Click a row to see the individual transactions.",
     "instrument": "Instrument",
     "status": "Status",
-    "countShort": "Tx",
-    "countTitle": "Number of summed transactions",
+    "count": "Transactions",
     "period": "Period",
     "invested": "Invested",
     "investedHintLabel": "How the invested amount is calculated",
@@ -126,6 +127,7 @@
     "now": "now"
   },
   "cycle": {
+    "back": "Back to investments",
     "cycleOf": "cycle {n} of {total}",
     "description": "{name} · {from} – {to} · {count, plural, one {# transaction} other {# transactions}} · account {account}",
     "now": "now",
@@ -152,21 +154,22 @@
   },
   "import": {
     "title": "Import XTB data",
-    "intro": "After choosing a file you will see a preview of what will be added. Data goes to the database only after you approve it.",
+    "intro": "After choosing files you will see a preview of what will be added. Data goes to the database only after you approve it.",
     "dropzone": {
-      "changeFile": "{size} · click to choose a different file",
-      "prompt": "Drag an .xlsx file here or click to choose",
-      "hint": "File exported from xStation, one file per account (max. 10 MB)",
+      "prompt": "Drag .xlsx files here or click to choose",
+      "hint": "Files exported from xStation, one per account. You can choose several at once (10 MB in total at most).",
       "errorTitle": "The file could not be loaded",
-      "analyzing": "Analysing file…",
-      "analyze": "Analyse file"
+      "analyzing": "Analysing…",
+      "analyze": "{count, plural, one {Analyse file} other {Analyse # files}}",
+      "selected": "Selected files",
+      "remove": "Remove from the list: {name}"
     },
     "actions": {
       "reject": "Reject",
-      "rejectTitle": "Reject this import?",
-      "rejectDescription": "No data will be added to the database. To import this file you will have to upload it again.",
+      "rejectTitle": "{count, plural, one {Reject this import?} other {Reject these imports?}}",
+      "rejectDescription": "No data will be added to the database. {count, plural, one {To import this file you will have to upload it again.} other {To import these files you will have to upload them again.}}",
       "cancel": "Cancel",
-      "rejectConfirm": "Reject import"
+      "rejectConfirm": "{count, plural, one {Reject import} other {Reject all}}"
     },
     "lastImports": {
       "title": "Data in the database",
@@ -273,6 +276,28 @@
         "import": "Approve import ({count})"
       },
       "backToImport": "Back to import"
+    },
+    "batch": {
+      "description": "Check every file. Approval covers them together: all of them or none.",
+      "details": "Checks and records",
+      "confirm": "Approve all ({count})",
+      "attention": "Check the warnings: {accounts}"
+    },
+    "history": {
+      "title": "Import history",
+      "description": "Deleting takes back what that file added. The imports of one account are deleted newest first.",
+      "range": "range {from} – {to}",
+      "uploaded": "uploaded {date}",
+      "added": "added cash operations: {cash}, closed positions: {closed}",
+      "blocked": "Delete the newer import of this account first.",
+      "delete": "Delete the import: {file}",
+      "dialogTitle": "Delete this import?",
+      "dialogConfirmed": "The data added by {file} will be removed: cash operations ({cash}), closed positions ({closed}) and the open positions valuation from {date}. This cannot be undone, but the file can be uploaded again.",
+      "dialogPending": "This import was never approved, so the data will not change.",
+      "dialogPendingRejected": "Pending imports of this account will be rejected.",
+      "cancel": "Cancel",
+      "confirm": "Delete import",
+      "deleted": "Import deleted"
     }
   },
   "serverMessages": {
@@ -335,7 +360,11 @@
       "profitLoss": "result",
       "netProfit": "net profit",
       "value": "value"
-    }
+    },
+    "tooManyFiles": "Choose at most {max} files at once.",
+    "sameAccount": "Two files belong to account {accountNo}. Upload one file per account at a time.",
+    "importNotNewest": "Delete the newer import of this account first.",
+    "deleteFailed": "The import could not be deleted. Try again."
   },
   "performance": {
     "title": "Results",
@@ -384,17 +413,38 @@
     "hideTable": "Hide table",
     "date": "Date"
   },
-  "structure": {
-    "title": "Portfolio structure",
-    "classesTitle": "Asset classes",
-    "instrumentsTitle": "Share of instruments",
-    "classes": {
-      "stock": "Stocks",
-      "etf": "ETFs and ETCs",
-      "other": "Other",
-      "cash": "Cash"
-    },
-    "others": "Other instruments ({count})",
-    "note": "Shares of the portfolio value (open positions at their current valuation, and cash)."
+  "dividends": {
+    "title": "Dividends",
+    "empty": "There are no dividends yet.",
+    "emptyPeriod": "No dividends in this period.",
+    "periodLabel": "Period",
+    "allYears": "All years",
+    "total": "Total",
+    "inYear": "In {year}",
+    "payoutsCount": "Number of payouts",
+    "monthly": "Month by month ({year})",
+    "yearly": "Year by year",
+    "showTable": "Show as table",
+    "hideTable": "Hide table",
+    "month": "Month",
+    "sum": "Sum",
+    "yearsTitle": "Yearly totals",
+    "year": "Year",
+    "payouts": "Payouts",
+    "payersTitle": "Who pays the most",
+    "payments": "{count, plural, one {# payout} other {# payouts}}, latest {date}",
+    "noSymbol": "No symbol",
+    "showAll": "Show all companies ({count})",
+    "showTop": "Show the largest only",
+    "note": "Amounts of the “Dividend” operations in the XTB files. Tax booked as a separate operation is not deducted."
+  },
+  "openPositions": {
+    "title": "Open positions",
+    "hintLabel": "What open positions include",
+    "hint": "Only what has not been sold: profit or loss is the value minus the purchase cost, without dividends. Click a row to see the result of the whole investment.",
+    "total": "Total ({count})",
+    "empty": "You have no open positions at the moment.",
+    "showAll": "Show all positions ({count})",
+    "showTop": "Show the largest only"
   }
 }

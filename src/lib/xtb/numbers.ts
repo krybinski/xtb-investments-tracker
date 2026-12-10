@@ -16,8 +16,8 @@ export function parseNumber(value: unknown): number | null {
 }
 
 /** Amount in PLN to 2 places (e.g. Excel's -36.80999999999999 gives "-36.81"). */
-export function toMoney(n: number): string {
-  return new Decimal(n).toDecimalPlaces(2).toFixed(2);
+export function toMoney(value: Decimal.Value): string {
+  return new Decimal(value).toDecimalPlaces(2).toFixed(2);
 }
 
 /** Volume or unit price to 6 places, without needless trailing zeros. */

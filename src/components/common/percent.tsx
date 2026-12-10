@@ -1,14 +1,13 @@
-"use client";
-
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/hooks";
+import { toneClass } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
-type PercentProps = {
+interface PercentProps {
   /** Percent (23.19 means 23.19%). `null` means there is no base to compute from, shown as “—”. */
   value: number | null;
   className?: string;
-};
+}
 
 export function Percent({ value, className }: PercentProps) {
   const t = useTranslations("common");
@@ -21,14 +20,7 @@ export function Percent({ value, className }: PercentProps) {
     );
   }
   return (
-    <span
-      className={cn(
-        "tabular-nums whitespace-nowrap",
-        value > 0 && "text-emerald-700 dark:text-emerald-400",
-        value < 0 && "text-red-600 dark:text-red-400",
-        className,
-      )}
-    >
+    <span className={cn("tabular-nums whitespace-nowrap", toneClass(value), className)}>
       {formatSignedPercent(value)}
     </span>
   );

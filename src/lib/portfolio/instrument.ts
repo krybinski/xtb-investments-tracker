@@ -1,13 +1,19 @@
 // Instrument kind and exchange country from XTB data, for the table icons. Pure logic, no UI dependencies.
 
-export type InstrumentKind = "stock" | "etf" | "other";
+export enum InstrumentKind {
+  Stock = "stock",
+  Etf = "etf",
+  Other = "other",
+}
 
 /** From the XTB file's `category` field (e.g. “Stock”, “ETF”). Unknown values are “other”. */
 export function instrumentKind(category: string): InstrumentKind {
   const value = category.trim().toLowerCase();
-  if (value.includes("etf") || value === "etc") return "etf";
-  if (value.includes("stock") || value === "stk" || value.includes("share")) return "stock";
-  return "other";
+  if (value.includes("etf") || value === "etc") return InstrumentKind.Etf;
+  if (value.includes("stock") || value === "stk" || value.includes("share")) {
+    return InstrumentKind.Stock;
+  }
+  return InstrumentKind.Other;
 }
 
 // We look for logos in two ways. The domain is more reliable, so it takes precedence: Brandfetch resolves a bare symbol

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Content skeleton without any text, so it fits any language. Next shows it while a route segment loads,
- * and the root layout shows it until the language saved in the browser is known.
+ * and the root layout shows it until the page is rendered in the language of the request.
  */
 export default function Loading() {
   return (

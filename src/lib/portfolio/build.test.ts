@@ -1,3 +1,4 @@
+import { CashOperationKind } from "@/lib/domain";
 import { describe, expect, it } from "vitest";
 import { buildPortfolio } from "./build";
 import { day, event, position } from "./testing";
@@ -17,8 +18,15 @@ const input = (overrides: Partial<PortfolioInput> = {}): PortfolioInput => ({
   cashDaily: [],
   events: [],
   flows: [],
+  transfers: [],
   positions: [],
   ...overrides,
+});
+
+const cashSum = (accountId: number, kind: CashOperationKind, total: string) => ({
+  accountId,
+  kind,
+  total,
 });
 
 describe("buildPortfolio", () => {
@@ -29,7 +37,7 @@ describe("buildPortfolio", () => {
     expect(accounts.map((a) => a.product)).toEqual(["IKE", "IKZE", "My Trades"]);
   });
 
-  it("computes KPIs per account and for all accounts from cash sums and open value", () => {
+  it("computes the KPIs of all accounts from cash sums and open value", () => {
     const portfolio = buildPortfolio(
       input({
         accounts: [
@@ -37,28 +45,22 @@ describe("buildPortfolio", () => {
           { ...account(2, "IKZE"), openValue: "100.00" },
         ],
         sums: [
-          { accountId: 1, kind: "deposit", total: "1000.00" },
-          { accountId: 1, kind: "stock_purchase", total: "-500.00" },
-          { accountId: 1, kind: "tax", total: "-2.00" },
-          { accountId: 2, kind: "deposit", total: "100.00" },
+          cashSum(1, CashOperationKind.Deposit, "1000.00"),
+          cashSum(1, CashOperationKind.StockPurchase, "-500.00"),
+          cashSum(1, CashOperationKind.Tax, "-2.00"),
+          cashSum(2, CashOperationKind.Deposit, "100.00"),
         ],
       }),
     );
-    expect(portfolio.kpis.byAccount[1]).toMatchObject({
-      contributions: "1000.00",
-      cash: "498.00",
-      value: "1048.00",
-      profit: "50.00",
-    });
-    expect(portfolio.kpis.byAccount[2]).toMatchObject({ value: "200.00", profit: "100.00" });
-    expect(portfolio.kpis.all).toMatchObject({
+    expect(portfolio.kpis).toMatchObject({
       contributions: "1100.00",
+      cash: "598.00",
       value: "1248.00",
       profit: "150.00",
     });
   });
 
-  it("attributes cycle profit to the right account", () => {
+  it("adds up the profit of the cycles of every account", () => {
     const portfolio = buildPortfolio(
       input({
         accounts: [account(1, "IKE"), account(2, "IKZE")],
@@ -67,15 +69,13 @@ describe("buildPortfolio", () => {
       }),
     );
     expect(portfolio.cycles).toHaveLength(1);
-    expect(portfolio.kpis.byAccount[1].cyclesProfit).toBe("0.00");
-    expect(portfolio.kpis.byAccount[2].cyclesProfit).toBe("35.00");
-    expect(portfolio.kpis.all.cyclesProfit).toBe("35.00");
+    expect(portfolio.kpis.cyclesProfit).toBe("35.00");
   });
 
   it("handles no accounts", () => {
     const portfolio = buildPortfolio(input());
     expect(portfolio.cycles).toEqual([]);
-    expect(portfolio.kpis.all.value).toBe("0.00");
-    expect(portfolio.kpis.all.asOf).toBeNull();
+    expect(portfolio.kpis.value).toBe("0.00");
+    expect(portfolio.kpis.asOf).toBeNull();
   });
 });

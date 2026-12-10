@@ -1,3 +1,4 @@
+import { CashOperationKind, CycleStatus } from "@/lib/domain";
 import { inferInstrumentCurrency } from "./currency";
 import { computeCycleMetrics, toTransaction } from "./metrics";
 import type {
@@ -90,7 +91,7 @@ export function buildCycles(
     const fees: CashEvent[][] = clusters.map(() => []);
     for (const event of eventsByInstrument.get(key) ?? []) {
       const target = clusterIndexFor(clusters, event.occurredAt);
-      (event.kind === "dividend" ? dividends : fees)[target].push({
+      (event.kind === CashOperationKind.Dividend ? dividends : fees)[target].push({
         occurredAt: event.occurredAt,
         amount: event.amount,
       });
@@ -114,7 +115,7 @@ export function buildCycles(
         currency: inferInstrumentCurrency(latest.ticker, cluster.positions),
         cycleIndex: i + 1,
         cycleCount: clusters.length,
-        status: isOpen ? "open" : "closed",
+        status: isOpen ? CycleStatus.Open : CycleStatus.Closed,
         openedAt: new Date(cluster.start),
         closedAt,
         lastActivityAt: new Date(lastActivity),
