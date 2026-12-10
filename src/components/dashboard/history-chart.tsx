@@ -2,27 +2,28 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormat } from "@/i18n/hooks";
+import { CHART_AXIS, CHART_GRID } from "@/lib/chart-colors";
+import { dayAtNoon } from "@/lib/dates";
 import { niceScale, tickIndices } from "@/lib/chart-scale";
 
-export type ChartSeries = {
+export interface ChartSeries {
   key: string;
   label: string;
   /** CSS color, e.g. `var(--series-1)`. */
   color: string;
   values: number[];
-};
+}
 
-type Props = {
+interface Props {
   /** `YYYY-MM-DD`, one per value. */
   dates: string[];
   series: ChartSeries[];
   /** Accessible description of the whole chart. */
   label: string;
   height?: number;
-};
+}
 
 const MARGIN = { top: 12, right: 12, bottom: 24, left: 44 };
-const toDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
 /**
  * Line chart on one value axis: 2px lines, a crosshair that snaps to the nearest day, one tooltip with every series,
@@ -78,7 +79,7 @@ export function HistoryChart({ dates, series, label, height = 260 }: Props) {
   };
 
   const shown = active ?? count - 1;
-  const valueText = `${formatDate(toDate(dates[shown]))}: ${series
+  const valueText = `${formatDate(dayAtNoon(dates[shown]))}: ${series
     .map((s) => `${s.label} ${formatPln(s.values[shown])}`)
     .join(", ")}`;
   const tooltipLeft = active === null ? 0 : x(active);
@@ -115,7 +116,7 @@ export function HistoryChart({ dates, series, label, height = 260 }: Props) {
                 x2={width - MARGIN.right}
                 y1={y(tick)}
                 y2={y(tick)}
-                stroke={tick === 0 ? "var(--chart-axis)" : "var(--chart-grid)"}
+                stroke={tick === 0 ? CHART_AXIS : CHART_GRID}
                 strokeWidth={1}
               />
               <text
@@ -137,7 +138,7 @@ export function HistoryChart({ dates, series, label, height = 260 }: Props) {
               textAnchor={n === 0 ? "start" : n === xTicks.length - 1 ? "end" : "middle"}
               className="fill-muted-foreground text-[11px]"
             >
-              {formatAxisDate(toDate(dates[i]), longRange)}
+              {formatAxisDate(dayAtNoon(dates[i]), longRange)}
             </text>
           ))}
           {series.map((s) => (
@@ -157,7 +158,7 @@ export function HistoryChart({ dates, series, label, height = 260 }: Props) {
               x2={x(active)}
               y1={MARGIN.top}
               y2={MARGIN.top + innerHeight}
-              stroke="var(--chart-axis)"
+              stroke={CHART_AXIS}
               strokeWidth={1}
             />
           )}
@@ -184,7 +185,7 @@ export function HistoryChart({ dates, series, label, height = 260 }: Props) {
           className="pointer-events-none absolute top-2 block z-10 min-w-40 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
           style={flip ? { right: width - tooltipLeft + 12 } : { left: tooltipLeft + 12 }}
         >
-          <div className="mb-1 text-muted-foreground">{formatDate(toDate(dates[active]))}</div>
+          <div className="mb-1 text-muted-foreground">{formatDate(dayAtNoon(dates[active]))}</div>
           <ul className="space-y-0.5">
             {series.map((s) => (
               <li key={s.key} className="flex items-center gap-2">

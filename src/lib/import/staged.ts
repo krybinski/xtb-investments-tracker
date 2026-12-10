@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { CashOperationKind } from "@/lib/domain";
 import {
-  CASH_OPERATION_KINDS,
   type NewCashOperation,
   type NewClosedPosition,
   type NewOpenPosition,
@@ -15,7 +15,7 @@ const nullableText = z.string().nullable();
 const cashOperationSchema = z.object({
   xtbId: z.string(),
   rawType: z.string(),
-  kind: z.enum(CASH_OPERATION_KINDS),
+  kind: z.enum(CashOperationKind),
   occurredAt: date,
   amount: z.string(),
   ticker: nullableText,

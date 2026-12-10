@@ -1,3 +1,4 @@
+import { CashOperationKind } from "@/lib/domain";
 import { describe, expect, it } from "vitest";
 import { buildCycles } from "@/lib/portfolio/cycles";
 import { day, event, position } from "./testing";
@@ -162,7 +163,7 @@ describe("buildCycles: dividends and fees", () => {
   it("subtracts fees and commissions from the profit", () => {
     const { cycles } = buildCycles(
       [position({ value: "110.00", costs: "-1.00" })],
-      [event({ kind: "fee", amount: "-0.50" })],
+      [event({ kind: CashOperationKind.Fee, amount: "-0.50" })],
     );
     // 110 − 100 + (−1 commission) + (−0.5 fee)
     expect(cycles[0].metrics).toMatchObject({ fees: "-1.50", profit: "8.50" });

@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { cellText, toDate, type RawRecord, type RawTable } from "./parser";
 import { parseNumber, toMoney, toQuantity } from "./numbers";
-import type {
-  CashOperationKind,
-  NewCashOperation,
-  NewClosedPosition,
-  NewOpenPosition,
-  ParseWarning,
+import { CashOperationKind } from "@/lib/domain";
+import { parseTransfer } from "./transfers";
+import {
+  XtbSheet,
+  type NewCashOperation,
+  type NewClosedPosition,
+  type NewOpenPosition,
+  type ParseWarning,
 } from "./types";
 
 export type ClosedPositionDraft = Omit<NewClosedPosition, "dedupKey">;
@@ -24,15 +26,16 @@ type Normalized<T> = {
  */
 export function mapCashKind(rawType: string): CashOperationKind {
   const type = rawType.trim().toLowerCase();
-  if (/\btax\b/.test(type)) return "tax";
-  if (type === "stock purchase") return "stock_purchase";
-  if (type === "stock sell") return "stock_sell";
-  if (type === "dividend") return "dividend";
-  if (/\binterest\b/.test(type)) return "interest";
-  if (/\bfees?\b/.test(type)) return "fee";
-  if (/withdraw/.test(type)) return "withdrawal";
-  if (/\bdeposit$/.test(type)) return "deposit"; // Deposit, IKE deposit, IKZE deposit
-  return "other";
+  if (/\btax\b/.test(type)) return CashOperationKind.Tax;
+  if (type === "stock purchase") return CashOperationKind.StockPurchase;
+  if (type === "stock sell") return CashOperationKind.StockSell;
+  if (type === "dividend") return CashOperationKind.Dividend;
+  if (/\binterest\b/.test(type)) return CashOperationKind.Interest;
+  if (/\bfees?\b/.test(type)) return CashOperationKind.Fee;
+  if (/withdraw/.test(type)) return CashOperationKind.Withdrawal;
+  // Deposit, IKE deposit, IKZE deposit, and money coming back from IKE/IKZE ("IKZE return full").
+  if (/\bdeposit$/.test(type) || parseTransfer(type)) return CashOperationKind.Deposit;
+  return CashOperationKind.Other;
 }
 
 const text = (value: unknown) => cellText(value);
@@ -96,12 +99,12 @@ export function normalizeCash(
       xtbId: text(v.id),
     });
     if (!parsed.success) {
-      warnings.push(rowWarning("Cash Operations", record, parsed.error));
+      warnings.push(rowWarning(XtbSheet.Cash, record, parsed.error));
       continue;
     }
 
     const kind = mapCashKind(parsed.data.rawType);
-    if (kind === "other") {
+    if (kind === CashOperationKind.Other) {
       unknownTypes.set(rawType, (unknownTypes.get(rawType) ?? 0) + 1);
     }
     const product = text(v.product);
@@ -123,7 +126,7 @@ export function normalizeCash(
 
   for (const [type, count] of unknownTypes) {
     warnings.push({
-      sheet: "Cash Operations",
+      sheet: XtbSheet.Cash,
       code: "unknownOperationType",
       values: { type, count },
     });
@@ -181,7 +184,7 @@ export function normalizeClosed(
       profitLoss: parseNumber(v["profit/loss"]),
     });
     if (!parsed.success) {
-      warnings.push(rowWarning("Closed Positions", record, parsed.error));
+      warnings.push(rowWarning(XtbSheet.Closed, record, parsed.error));
       continue;
     }
     const d = parsed.data;
@@ -211,7 +214,7 @@ export function normalizeClosed(
 
   if (shortPositions > 0) {
     warnings.push({
-      sheet: "Closed Positions",
+      sheet: XtbSheet.Closed,
       code: "shortPositions",
       values: { count: shortPositions },
     });
@@ -267,7 +270,7 @@ export function normalizeOpen(table: RawTable | null): Normalized<NewOpenPositio
       openedAt: toDate(v["open time (utc)"]),
     });
     if (!parsed.success) {
-      warnings.push(rowWarning("Open Positions", record, parsed.error));
+      warnings.push(rowWarning(XtbSheet.Open, record, parsed.error));
       continue;
     }
     const d = parsed.data;
@@ -289,7 +292,7 @@ export function normalizeOpen(table: RawTable | null): Normalized<NewOpenPositio
 
   if (shortPositions > 0) {
     warnings.push({
-      sheet: "Open Positions",
+      sheet: XtbSheet.Open,
       code: "shortPositions",
       values: { count: shortPositions },
     });

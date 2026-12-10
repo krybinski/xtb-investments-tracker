@@ -4,6 +4,7 @@
 import { Decimal } from "decimal.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { findClosedAccounts } from "@/lib/portfolio/closed-accounts";
 import { partitionByKnownKeys } from "@/lib/xtb/dedup";
 import { parseXtbFile } from "@/lib/xtb/parse";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
@@ -126,17 +127,27 @@ console.log(
 assert(allProfit.minus(allComponents).abs().lte("0.01"), "sum of accounts: profit = components");
 
 // Transfers between own accounts must cancel out: external deposits ("Deposit") on the main account
-// equal the sum of positive transfers to IKE and IKZE (only when all three files are uploaded).
+// equal what went to IKE and IKZE, net of what came back. A closed account may have no file: then it is counted
+// from the transfers on the other accounts.
 const main = parsed.find((p) => p.product === "My Trades");
 if (main) {
   const external = sum(
     main.cashOperations.filter((o) => o.rawType === "Deposit").map((o) => o.amount),
   );
-  const transfersIn = sum(
-    parsed
+  const closed = findClosedAccounts(
+    new Set(parsed.map((p) => p.product)),
+    parsed.flatMap((p, accountId) => p.cashOperations.map((o) => ({ ...o, accountId }))),
+  );
+  for (const account of closed) {
+    console.log(`  i  closed ${account.product} without a file: ${account.net} did not come back`);
+    allContributions = allContributions.plus(account.net);
+  }
+  const transfersIn = sum([
+    ...parsed
       .filter((p) => p !== main)
       .flatMap((p) => p.cashOperations.filter((o) => o.kind === "deposit").map((o) => o.amount)),
-  );
+    ...closed.map((a) => a.net),
+  ]);
   assert(
     external.eq(transfersIn),
     `external deposits on the main account (${money(external)}) = transfers to the other accounts (${money(transfersIn)})`,

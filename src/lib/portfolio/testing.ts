@@ -1,3 +1,4 @@
+import { CashOperationKind } from "@/lib/domain";
 import { buildCycles } from "./cycles";
 import type { CashEventInput, PositionInput } from "@/lib/portfolio/types";
 
@@ -29,7 +30,7 @@ export function event(overrides: Partial<CashEventInput> = {}): CashEventInput {
     accountId: 1,
     ticker: "AAA.PL",
     occurredAt: day("2026-01-15"),
-    kind: "dividend",
+    kind: CashOperationKind.Dividend,
     amount: "5.00",
     ...overrides,
   };

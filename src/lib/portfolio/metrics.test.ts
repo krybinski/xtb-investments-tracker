@@ -86,7 +86,7 @@ describe("computeKpis", () => {
 
   it("splits what is not visible in cycles into interest and other", () => {
     const kpis = computeKpis([account({ interest: "4.00" })], "60.00");
-    expect(kpis.unallocated).toEqual({ total: "40.00", interest: "4.00", other: "36.00" });
+    expect(kpis.unallocated).toMatchObject({ total: "40.00", interest: "4.00", other: "36.00" });
   });
 
   it("sums accounts and reports the oldest valuation date", () => {

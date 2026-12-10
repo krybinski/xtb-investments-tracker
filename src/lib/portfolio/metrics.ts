@@ -1,9 +1,7 @@
 import { Decimal } from "decimal.js";
-import { sum } from "@/lib/xtb/numbers";
+import { sum, toMoney } from "@/lib/xtb/numbers";
 import { computeXirr, type ExternalFlow } from "./xirr";
 import type { CashEvent, CycleMetrics, CycleTransaction, Kpis, PositionInput } from "./types";
-
-const money = (d: Decimal) => d.toFixed(2);
 
 /** Percent of a non-zero divisor, otherwise `null`. */
 export function percent(part: Decimal.Value, base: Decimal.Value): number | null {
@@ -26,7 +24,7 @@ export function toTransaction(position: PositionInput): CycleTransaction {
     purchaseValue: position.purchaseValue,
     value: position.value,
     costs: position.costs,
-    profit: money(profit),
+    profit: toMoney(profit),
     profitPercent: percent(profit, position.purchaseValue),
   };
 }
@@ -48,11 +46,11 @@ export function computeCycleMetrics(
   const profit = value.minus(invested).plus(dividendTotal).plus(feeTotal);
   return {
     transactionCount: transactions.length,
-    invested: money(invested),
-    value: money(value),
-    dividends: money(dividendTotal),
-    fees: money(feeTotal),
-    profit: money(profit),
+    invested: toMoney(invested),
+    value: toMoney(value),
+    dividends: toMoney(dividendTotal),
+    fees: toMoney(feeTotal),
+    profit: toMoney(profit),
     profitPercent: percent(profit, invested),
   };
 }
@@ -107,19 +105,20 @@ export function computeKpis(
       : computeXirr(flows, value.minus(taxes), valuedAt);
 
   return {
-    contributions: money(contributions),
-    cash: money(cash),
-    openValue: money(openValue),
-    value: money(value),
-    profit: money(profit),
+    contributions: toMoney(contributions),
+    cash: toMoney(cash),
+    openValue: toMoney(openValue),
+    value: toMoney(value),
+    profit: toMoney(profit),
     profitPercent: contributions.gt(0) ? percent(profit, contributions) : null,
     xirr,
     asOf,
-    cyclesProfit: money(cycles),
+    cyclesProfit: toMoney(cycles),
     unallocated: {
-      total: money(unallocated),
-      interest: money(interest),
-      other: money(unallocated.minus(interest)),
+      total: toMoney(unallocated),
+      interest: toMoney(interest),
+      other: toMoney(unallocated.minus(interest)),
+      closedAccounts: [],
     },
   };
 }

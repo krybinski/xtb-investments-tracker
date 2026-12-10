@@ -1,5 +1,3 @@
-"use client";
-
 import { useTranslations } from "next-intl";
 import { Money } from "@/components/common/money";
 import {
@@ -49,7 +47,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export function CashOperationsTable({ rows }: { rows: StagedImport["cashOperations"] }) {
   const t = useTranslations("import.tables");
-  const { formatDateTime, formatQuantity } = useFormat();
+  const { formatDateTime } = useFormat();
   if (rows.length === 0) return <Empty>{t("emptyCash")}</Empty>;
   const sorted = rows.toSorted((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
   return (

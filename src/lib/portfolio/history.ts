@@ -1,5 +1,5 @@
 import { Decimal } from "decimal.js";
-import { TIME_ZONE } from "@/i18n/config";
+import { addDays, daysBetween, dayOf } from "@/lib/dates";
 import type { PortfolioInput } from "./types";
 
 // History of the portfolio state for every day, reconstructed from the operation history (no market prices).
@@ -11,26 +11,13 @@ import type { PortfolioInput } from "./types";
 // KPIs say. Result = value − deposits, with taxes added back like in the KPIs.
 // It is only faithful when the imports cover the account's history from its first deposit.
 
-export type HistoryPoint = {
+export interface HistoryPoint {
   /** `YYYY-MM-DD` (Warsaw time). */
   date: string;
   value: number;
   deposits: number;
   profit: number;
-};
-
-export type PortfolioHistory = {
-  all: HistoryPoint[];
-  byAccount: Record<number, HistoryPoint[]>;
-};
-
-const DAY_MS = 86_400_000;
-const dayFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -43,12 +30,6 @@ export function dayToDate(day: string): Date {
 /** The inverse of `dayToDate`: the calendar day a local Date points at. */
 export function dateToDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-export const dayOf = (date: Date): string => dayFormat.format(date);
-
-export function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 type Delta = { contributions: Decimal; cash: Decimal; taxes: Decimal; invested: Decimal };
@@ -135,8 +116,7 @@ function combine(series: readonly HistoryPoint[][]): HistoryPoint[] {
     let profit = new Decimal(0);
     for (const s of nonEmpty) {
       if (day < s[0].date) continue;
-      const point =
-        s[Math.min(s.length - 1, Math.round((Date.parse(day) - Date.parse(s[0].date)) / DAY_MS))];
+      const point = s[Math.min(s.length - 1, daysBetween(s[0].date, day))];
       value = value.plus(point.value);
       deposits = deposits.plus(point.deposits);
       profit = profit.plus(point.profit);
@@ -151,10 +131,9 @@ function combine(series: readonly HistoryPoint[][]): HistoryPoint[] {
   return points;
 }
 
-export function buildHistory(input: PortfolioInput): PortfolioHistory {
-  const byAccount: Record<number, HistoryPoint[]> = {};
-  for (const account of input.accounts) byAccount[account.id] = accountSeries(input, account.id);
-  return { all: combine(Object.values(byAccount)), byAccount };
+/** The history of all accounts together. */
+export function buildHistory(input: PortfolioInput): HistoryPoint[] {
+  return combine(input.accounts.map((account) => accountSeries(input, account.id)));
 }
 
 /** Last point of every month plus the very last point: a compact table view of the chart. */
@@ -167,28 +146,43 @@ export function monthlySamples(points: readonly HistoryPoint[]): HistoryPoint[] 
 
 // The calendar presets (week, month, year) are anchored to the last day of the history, i.e. the latest
 // valuation, not to the system clock: with an export from a few days ago “this week” could otherwise be empty.
-export const RANGE_PRESETS = ["week", "month", "1m", "3m", "ytd", "1y", "all"] as const;
-export type RangePreset = (typeof RANGE_PRESETS)[number];
+/** What the history chart shows. */
+export enum HistoryMetric {
+  Value = "value",
+  Profit = "profit",
+}
+
+export enum RangePreset {
+  Week = "week",
+  Month = "month",
+  OneMonth = "1m",
+  ThreeMonths = "3m",
+  YearToDate = "ytd",
+  OneYear = "1y",
+  All = "all",
+}
+
+export const RANGE_PRESETS = Object.values(RangePreset);
 
 /** First day of a preset, counted back from the last day of the history. `null` means from the very start. */
 export function rangeStart(preset: RangePreset, lastDay: string): string | null {
   switch (preset) {
-    case "week": {
+    case RangePreset.Week: {
       // The week starts on Monday.
       const weekday = (new Date(`${lastDay}T00:00:00Z`).getUTCDay() + 6) % 7;
       return addDays(lastDay, -weekday);
     }
-    case "month":
+    case RangePreset.Month:
       return `${lastDay.slice(0, 7)}-01`;
-    case "1m":
+    case RangePreset.OneMonth:
       return addDays(lastDay, -30);
-    case "3m":
+    case RangePreset.ThreeMonths:
       return addDays(lastDay, -91);
-    case "ytd":
+    case RangePreset.YearToDate:
       return `${lastDay.slice(0, 4)}-01-01`;
-    case "1y":
+    case RangePreset.OneYear:
       return addDays(lastDay, -365);
-    case "all":
+    case RangePreset.All:
       return null;
   }
 }
@@ -215,7 +209,7 @@ export function sliceRange(points: readonly HistoryPoint[], preset: RangePreset)
 export function availablePresets(points: readonly HistoryPoint[]): RangePreset[] {
   const seen = new Set<number>();
   return RANGE_PRESETS.filter((preset) => {
-    if (preset === "all") return true;
+    if (preset === RangePreset.All) return true;
     const n = sliceRange(points, preset).length;
     if (n < 2 || n >= points.length || seen.has(n)) return false;
     seen.add(n);

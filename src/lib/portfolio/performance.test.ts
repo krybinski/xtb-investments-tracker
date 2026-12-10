@@ -1,3 +1,4 @@
+import { CashOperationKind } from "@/lib/domain";
 import { describe, expect, it } from "vitest";
 import { buildPerformance, RANKING_SIZE } from "./performance";
 import { cyclesOf, day, event, position } from "./testing";
@@ -35,7 +36,7 @@ describe("buildPerformance by year", () => {
       [
         event({ occurredAt: day("2025-12-10"), amount: "3.00" }),
         event({ occurredAt: day("2026-03-01"), amount: "2.00" }),
-        event({ occurredAt: day("2026-03-02"), kind: "fee", amount: "-1.00" }),
+        event({ occurredAt: day("2026-03-02"), kind: CashOperationKind.Fee, amount: "-1.00" }),
       ],
     );
     const p = buildPerformance(cycles);

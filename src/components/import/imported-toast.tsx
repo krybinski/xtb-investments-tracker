@@ -4,13 +4,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { IMPORTED_PARAM, ROUTES } from "@/lib/routes";
 
 /** Shows a toast after the import is approved (`/?imported=N`), then clears the parameter from the URL. */
 export function ImportedToast() {
   const t = useTranslations("importedToast");
   const searchParams = useSearchParams();
   const router = useRouter();
-  const imported = searchParams.get("imported");
+  const imported = searchParams.get(IMPORTED_PARAM);
 
   useEffect(() => {
     if (imported === null) return;
@@ -21,7 +22,7 @@ export function ImportedToast() {
         id: "import-result",
       });
     }
-    router.replace("/", { scroll: false });
+    router.replace(ROUTES.dashboard, { scroll: false });
   }, [imported, router, t]);
 
   return null;

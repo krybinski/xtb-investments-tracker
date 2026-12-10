@@ -1,14 +1,21 @@
 "use client";
 
-import { DEFAULT_LOCALE, readStoredLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, toLocale, type Locale } from "@/i18n/config";
 import { MESSAGES } from "@/i18n/messages";
+
+function readLocale(): Locale {
+  if (typeof document === "undefined") return DEFAULT_LOCALE;
+  const prefix = `${LOCALE_COOKIE}=`;
+  const cookie = document.cookie.split("; ").find((c) => c.startsWith(prefix));
+  return toLocale(cookie?.slice(prefix.length));
+}
 
 /**
  * Last resort when the root layout itself fails. Renders its own document, outside the providers, so it reads
- * the saved language directly and shows plain, unstyled text.
+ * the language cookie directly and shows plain, unstyled text.
  */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
-  const locale = readStoredLocale() ?? DEFAULT_LOCALE;
+  const locale = readLocale();
   const t = MESSAGES[locale].errors;
 
   return (

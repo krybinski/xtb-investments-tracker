@@ -1,13 +1,13 @@
-"use client";
-
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Money } from "@/components/common/money";
-import { Percent } from "@/components/common/percent";
+import { ClickableRow } from "@/components/common/clickable-row";
+import { CountBadge } from "@/components/common/count-badge";
+import { CycleLink } from "@/components/common/cycle-link";
 import { InfoHint } from "@/components/common/info-hint";
 import { InstrumentIcon } from "@/components/common/instrument-icon";
-import { Badge } from "@/components/ui/badge";
+import { InstrumentName } from "@/components/common/instrument-name";
+import { Money } from "@/components/common/money";
+import { Percent } from "@/components/common/percent";
 import {
   Table,
   TableBody,
@@ -17,258 +17,161 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFormat } from "@/i18n/hooks";
-import type { SortDirection, SortKey } from "@/lib/portfolio/query";
+import { cyclePath } from "@/lib/portfolio/cycle-route";
+import { SortKey } from "@/lib/portfolio/query";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
-import { cn } from "@/lib/utils";
-import { CycleDialog } from "./cycle-dialog";
+import { PendingFrame } from "./investments-params";
+import { SortableHead } from "./sortable-head";
 import { StatusBadge } from "./status-badge";
 
-type InvestmentsTableProps = {
-  rows: InvestmentCycle[];
-  /** In the all-accounts view each row gets a badge with the account name. */
-  showAccount: boolean;
-  isPending: boolean;
-  /** `null` means the default order. */
-  sort: SortKey | null;
-  sortDir: SortDirection;
-  onSort: (sort: SortKey | null, dir: SortDirection) => void;
-};
+/**
+ * Below a breakpoint a column is hidden, so the table fits without sideways scrolling. Status and period then
+ * show under the instrument's name, and on phones the percent and value show under the profit.
+ */
+const HIDDEN_BELOW = { md: "max-md:hidden", lg: "max-lg:hidden", xl: "max-xl:hidden" } as const;
 
-/** Successive clicks on a header: ascending, descending, back to the default order. */
-function nextSort(
-  key: SortKey,
-  sort: SortKey | null,
-  dir: SortDirection,
-): [SortKey | null, SortDirection] {
-  if (sort !== key) return [key, "asc"];
-  return dir === "asc" ? [key, "desc"] : [null, "asc"];
+interface InvestmentsTableProps {
+  rows: InvestmentCycle[];
+  /** Rows of several accounts are mixed, so each gets a badge with the account name. */
+  showAccount: boolean;
+  /** The list's state as a query string, so that going back from a cycle restores it. */
+  search: string;
 }
 
-export function InvestmentsTable({
-  rows,
-  showAccount,
-  isPending,
-  sort,
-  sortDir,
-  onSort,
-}: InvestmentsTableProps) {
-  // We keep the whole cycle (not just the id) so the modal content does not vanish during the closing animation.
+export function InvestmentsTable({ rows, showAccount, search }: InvestmentsTableProps) {
   const t = useTranslations("table");
-  const [selected, setSelected] = useState<InvestmentCycle | null>(null);
-  const [open, setOpen] = useState(false);
-
-  const header = (
-    key: SortKey,
-    label: React.ReactNode,
-    right = false,
-    hint?: React.ReactNode,
-    secondary = false,
-  ) => (
-    <SortableHead
-      sortKey={key}
-      active={sort === key ? sortDir : null}
-      right={right}
-      hint={hint}
-      secondary={secondary}
-      onSort={() => onSort(...nextSort(key, sort, sortDir))}
-    >
-      {label}
-    </SortableHead>
-  );
-
-  const show = (cycle: InvestmentCycle) => {
-    setSelected(cycle);
-    setOpen(true);
-  };
 
   return (
-    <>
-      <div
-        className={cn("rounded-lg border transition-opacity", isPending && "opacity-50")}
-        aria-busy={isPending}
-      >
-        <Table>
-          <TableCaption className="sr-only">{t("caption")}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              {header("instrument", t("instrument"))}
-              {header("status", t("status"), false, undefined, true)}
-              {header(
-                "count",
-                <abbr title={t("countTitle")} className="no-underline">
-                  {t("countShort")}
-                </abbr>,
-                true,
-                undefined,
-                true,
-              )}
-              {header("period", t("period"), false, undefined, true)}
-              {header(
-                "invested",
-                t("invested"),
-                true,
+    <PendingFrame>
+      <Table>
+        <TableCaption className="sr-only">{t("caption")}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <SortableHead sortKey={SortKey.Instrument}>{t("instrument")}</SortableHead>
+            <SortableHead sortKey={SortKey.Status} className={HIDDEN_BELOW.xl}>
+              {t("status")}
+            </SortableHead>
+            <SortableHead sortKey={SortKey.Count} right className={HIDDEN_BELOW.xl}>
+              {t("count")}
+            </SortableHead>
+            <SortableHead sortKey={SortKey.Period} className={HIDDEN_BELOW.xl}>
+              {t("period")}
+            </SortableHead>
+            <SortableHead
+              sortKey={SortKey.Invested}
+              right
+              className={HIDDEN_BELOW.lg}
+              hint={
                 <InfoHint label={t("investedHintLabel")}>
                   <span>{t("investedHint")}</span>
-                </InfoHint>,
-                true,
-              )}
-              {header("value", t("value"), true)}
-              {header("dividends", t("dividends"), true, undefined, true)}
-              {header(
-                "profit",
-                t("profit"),
-                true,
+                </InfoHint>
+              }
+            >
+              {t("invested")}
+            </SortableHead>
+            <SortableHead sortKey={SortKey.Value} right className={HIDDEN_BELOW.md}>
+              {t("value")}
+            </SortableHead>
+            <SortableHead sortKey={SortKey.Dividends} right className={HIDDEN_BELOW.lg}>
+              {t("dividends")}
+            </SortableHead>
+            <SortableHead
+              sortKey={SortKey.Profit}
+              right
+              hint={
                 <InfoHint label={t("profitHintLabel")}>
                   <span>{t("profitHint")}</span>
-                </InfoHint>,
-              )}
-              {header("profitPercent", "%", true)}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((cycle) => (
-              <CycleRow key={cycle.id} cycle={cycle} showAccount={showAccount} onOpen={show} />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <CycleDialog cycle={selected} open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-function SortableHead({
-  sortKey,
-  active,
-  right,
-  hint,
-  secondary,
-  onSort,
-  children,
-}: {
-  sortKey: SortKey;
-  active: SortDirection | null;
-  right: boolean;
-  hint?: React.ReactNode;
-  /** Hidden on phones, where the table keeps only the most important columns. */
-  secondary: boolean;
-  onSort: () => void;
-  children: React.ReactNode;
-}) {
-  const Icon = active === "asc" ? ArrowUpIcon : active === "desc" ? ArrowDownIcon : ArrowUpDownIcon;
-  return (
-    <TableHead
-      className={cn(right && "text-right", secondary && "max-md:hidden")}
-      aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
-      data-sort-key={sortKey}
-    >
-      <span className={cn("inline-flex items-center gap-1", right && "justify-end")}>
-        <button
-          type="button"
-          onClick={onSort}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {children}
-          <Icon
-            className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/50")}
-            aria-hidden
-          />
-        </button>
-        {hint}
-      </span>
-    </TableHead>
+                </InfoHint>
+              }
+            >
+              {t("profit")}
+            </SortableHead>
+            <SortableHead sortKey={SortKey.ProfitPercent} right className={HIDDEN_BELOW.md}>
+              %
+            </SortableHead>
+            {/* Room for the chevron that marks a row as clickable. */}
+            <TableHead aria-hidden className="w-6 px-0 max-md:hidden" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((cycle) => (
+            <CycleRow key={cycle.id} cycle={cycle} showAccount={showAccount} search={search} />
+          ))}
+        </TableBody>
+      </Table>
+    </PendingFrame>
   );
 }
 
 function CycleRow({
   cycle,
   showAccount,
-  onOpen,
-}: {
-  cycle: InvestmentCycle;
-  showAccount: boolean;
-  onOpen: (cycle: InvestmentCycle) => void;
-}) {
+  search,
+}: { cycle: InvestmentCycle } & Pick<InvestmentsTableProps, "showAccount" | "search">) {
   const t = useTranslations("table");
   const { formatInteger, formatMonth } = useFormat();
   const { metrics } = cycle;
   const count = metrics.transactionCount;
+  const href = `${cyclePath(cycle)}${search}`;
+  const period = `${formatMonth(cycle.openedAt)} – ${cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}`;
 
   return (
-    // The button in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
-    <TableRow className="cursor-pointer" onClick={() => onOpen(cycle)}>
-      <TableCell className="max-w-44 sm:max-w-64">
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(cycle);
-          }}
-          className="flex w-full min-w-0 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-label={
-            cycle.cycleCount > 1
-              ? t("showTransactionsCycle", { ticker: cycle.ticker, cycle: cycle.cycleIndex })
-              : t("showTransactions", { ticker: cycle.ticker })
-          }
-        >
+    <ClickableRow href={href}>
+      <TableCell className="w-full max-w-0 sm:w-auto sm:max-w-64">
+        <CycleLink cycle={cycle} href={href}>
           <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
-          <span className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-1.5 font-medium">
-              {cycle.ticker}
-              {cycle.cycleCount > 1 && (
-                <span className="text-xs font-normal text-muted-foreground">
-                  {t("cycle", { n: cycle.cycleIndex })}
-                </span>
-              )}
-              {showAccount && (
-                <Badge variant="outline" className="font-normal">
-                  {cycle.accountProduct}
-                </Badge>
-              )}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">{cycle.instrumentName}</span>
-            {/* The status and period columns are hidden on phones, so they move under the name. */}
-            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+          <InstrumentName
+            ticker={cycle.ticker}
+            name={cycle.instrumentName}
+            cycleLabel={cycle.cycleCount > 1 ? t("cycle", { n: cycle.cycleIndex }) : undefined}
+            accountProduct={showAccount ? cycle.accountProduct : undefined}
+          >
+            {/* The status and period columns are hidden on narrow screens, so they move under the name. */}
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground xl:hidden">
               <StatusBadge status={cycle.status} />
-              <span className="whitespace-nowrap">
-                {formatMonth(cycle.openedAt)} –{" "}
-                {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
-              </span>
+              <span className="whitespace-nowrap">{period}</span>
             </span>
-          </span>
-        </button>
+          </InstrumentName>
+        </CycleLink>
       </TableCell>
-      <TableCell className="max-md:hidden">
+      <TableCell className="max-xl:hidden">
         <StatusBadge status={cycle.status} />
       </TableCell>
-      <TableCell className="text-right max-md:hidden">
-        <Tooltip>
-          <TooltipTrigger render={<Badge variant="secondary" className="tabular-nums" />}>
-            <span className="sr-only">{t("transactionCount")} </span>×{formatInteger(count)}
-          </TooltipTrigger>
-          <TooltipContent>{t("summed", { count })}</TooltipContent>
-        </Tooltip>
+      <TableCell className="text-right max-xl:hidden">
+        <CountBadge
+          label={t("transactionCount")}
+          count={formatInteger(count)}
+          tooltip={t("summed", { count })}
+        />
       </TableCell>
-      <TableCell className="whitespace-nowrap max-md:hidden">
-        {formatMonth(cycle.openedAt)} – {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
-      </TableCell>
-      <TableCell className="text-right max-md:hidden">
+      <TableCell className="whitespace-nowrap max-xl:hidden">{period}</TableCell>
+      <TableCell className="text-right max-lg:hidden">
         <Money value={metrics.invested} />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Money value={metrics.value} />
       </TableCell>
-      <TableCell className="text-right max-md:hidden">
+      <TableCell className="text-right max-lg:hidden">
         <Money value={metrics.dividends} />
       </TableCell>
       <TableCell className="text-right font-medium">
         <Money value={metrics.profit} signed />
+        {/* The percent and value columns are hidden on phones, so they move under the profit. */}
+        <div className="text-xs font-normal md:hidden">
+          <Percent value={metrics.profitPercent} />
+          <div className="text-muted-foreground">
+            <span className="sr-only">{t("value")}: </span>
+            <Money value={metrics.value} />
+          </div>
+        </div>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Percent value={metrics.profitPercent} />
       </TableCell>
-    </TableRow>
+      <TableCell aria-hidden className="px-0 max-md:hidden">
+        <ChevronRightIcon className="size-4 text-muted-foreground" />
+      </TableCell>
+    </ClickableRow>
   );
 }

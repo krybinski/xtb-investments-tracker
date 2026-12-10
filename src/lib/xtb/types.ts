@@ -1,19 +1,15 @@
 // Domain types of the XTB parser. Amounts and volumes are text (like `numeric` in Postgres)
 // to avoid floating-point errors. Dates are in UTC.
 
-export const CASH_OPERATION_KINDS = [
-  "deposit", // an external deposit and transfers between own accounts
-  "withdrawal",
-  "stock_purchase",
-  "stock_sell",
-  "dividend",
-  "interest",
-  "fee",
-  "tax", // saved but hidden in the UI (IKE/IKZE)
-  "other",
-] as const;
+import type { CashOperationKind } from "@/lib/domain";
 
-export type CashOperationKind = (typeof CASH_OPERATION_KINDS)[number];
+/** Sheets of an XTB file; `File` stands for problems that concern the file as a whole. */
+export enum XtbSheet {
+  Closed = "Closed Positions",
+  Cash = "Cash Operations",
+  Open = "Open Positions",
+  File = "Plik",
+}
 
 export type NewCashOperation = {
   xtbId: string;
@@ -63,7 +59,7 @@ export type NewOpenPosition = {
 };
 
 export type ParseWarning = {
-  sheet: "Closed Positions" | "Cash Operations" | "Open Positions" | "Plik";
+  sheet: `${XtbSheet}`;
   /** Row number in the sheet, if the warning concerns a specific row. */
   row?: number;
   /** Key under `serverMessages.warnings`; the client translates it with `values`. */
