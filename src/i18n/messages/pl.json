@@ -383,18 +383,5 @@
     "showTable": "Pokaż jako tabelę",
     "hideTable": "Ukryj tabelę",
     "date": "Data"
-  },
-  "structure": {
-    "title": "Struktura portfela",
-    "classesTitle": "Klasy aktywów",
-    "instrumentsTitle": "Udział instrumentów",
-    "classes": {
-      "stock": "Akcje",
-      "etf": "ETF i ETC",
-      "other": "Inne",
-      "cash": "Gotówka"
-    },
-    "others": "Pozostałe instrumenty ({count})",
-    "note": "Udziały w wartości portfela (pozycje otwarte według bieżącej wyceny i gotówka)."
   }
 }

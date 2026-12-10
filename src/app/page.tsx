@@ -4,12 +4,10 @@ import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { HistorySection } from "@/components/dashboard/history-section";
 import { InvestmentsLink } from "@/components/dashboard/investments-link";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
-import { StructureSection } from "@/components/dashboard/structure-section";
 import { PerformanceSection } from "@/components/dashboard/performance-section";
 import { ImportedToast } from "@/components/import/imported-toast";
 import { getPortfolio } from "@/lib/portfolio/get-portfolio";
 import { buildPerformance } from "@/lib/portfolio/performance";
-import { buildStructure } from "@/lib/portfolio/structure";
 import { parseInvestmentsQuery, type RawQuery } from "@/lib/portfolio/query";
 
 // The root layout renders the page only after the language saved in the browser is known, so on the server this
@@ -63,7 +61,6 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
       <DashboardTitle asOf={kpis.asOf} />
       <KpiCards kpis={kpis} singleAccount={accountId !== null} />
       <PerformanceSection performance={buildPerformance(scopeCycles)} />
-      <StructureSection structure={buildStructure(scopeCycles, kpis.cash)} />
       <HistorySection
         points={accountId === null ? portfolio.history.all : portfolio.history.byAccount[accountId]}
       />

@@ -16,7 +16,6 @@ import { buildCycles } from "@/lib/portfolio/cycles";
 import { inferCurrency } from "@/lib/portfolio/currency";
 import { loadPortfolioInput } from "@/lib/portfolio/data";
 import { computeKpis, percent } from "@/lib/portfolio/metrics";
-import { buildStructure } from "@/lib/portfolio/structure";
 import { buildPerformance } from "@/lib/portfolio/performance";
 import { computeXirr } from "@/lib/portfolio/xirr";
 import {
@@ -381,31 +380,6 @@ console.log("\n4c) Ranking and yearly result");
     ),
     "yearly results plus unrealized equal the sum of cycle profits",
   );
-}
-
-console.log("\n4d) Portfolio structure");
-{
-  const cs = buildCycles(
-    [
-      pos(1, null, { ticker: "A", category: "STOCK", value: "600.00" }),
-      pos(2, null, { ticker: "A", category: "STOCK", value: "100.00", accountId: 2 }),
-      pos(3, null, { ticker: "B", category: "ETF", value: "200.00" }),
-      pos(4, 5, { ticker: "C", category: "STOCK", value: "999.00" }), // closed: not held
-    ],
-    [],
-  ).cycles;
-  const st = buildStructure(cs, "100.00")!;
-  check(st.total === "1000.00", "total = open positions 900 + cash 100");
-  check(
-    st.instruments.map((i) => `${i.ticker}:${i.share}`).join() === "A:70,B:20",
-    "instruments aggregated over accounts and sorted (A 700, B 200 of 1000)",
-  );
-  check(
-    st.classes.map((c) => `${c.assetClass}:${c.share}`).join() === "stock:70,etf:20,cash:10",
-    "asset classes: stocks 70%, ETF 20%, cash 10%",
-  );
-  check(buildStructure(cs, "-50.00")!.total === "900.00", "negative cash is not a holding");
-  check(buildStructure([], "0.00") === null, "nothing held: null");
 }
 
 console.log("\n5) Queries");

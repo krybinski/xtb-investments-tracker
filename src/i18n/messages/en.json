@@ -383,18 +383,5 @@
     "showTable": "Show as table",
     "hideTable": "Hide table",
     "date": "Date"
-  },
-  "structure": {
-    "title": "Portfolio structure",
-    "classesTitle": "Asset classes",
-    "instrumentsTitle": "Share of instruments",
-    "classes": {
-      "stock": "Stocks",
-      "etf": "ETFs and ETCs",
-      "other": "Other",
-      "cash": "Cash"
-    },
-    "others": "Other instruments ({count})",
-    "note": "Shares of the portfolio value (open positions at their current valuation, and cash)."
   }
 }

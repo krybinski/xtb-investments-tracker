@@ -86,7 +86,7 @@ Server Actions ──────────► Server Components ── read �
 src/
   app/
     layout.tsx                 # header, navigation, ThemeProvider, Toaster
-    page.tsx                   # Dashboard: KPIs, results, portfolio structure
+    page.tsx                   # Dashboard: KPIs, results
     investments/page.tsx       # Investments list (search, filters, sorting, pagination)
     import/page.tsx            # file selection
     import/[id]/page.tsx       # import preview (approve / reject)
@@ -281,8 +281,6 @@ Guarantee from the requirements: existing records are never updated or deleted. 
 | As of             | `exported_at` of the latest snapshot (for the sum of accounts the oldest of these dates, so freshness is not overstated)                                                                                                                                                                                      |
 
 **Results section** (`portfolio/performance.ts`, under the KPIs, follows the account switcher): a ranking of the 5 best and 5 worst investment cycles by profit (PLN), and the result by calendar year (Europe/Warsaw): a transaction counts in the year it was closed (commissions included), a dividend or cash fee in the year it was booked. Positions still open are shown separately as unrealized, and the yearly results plus the unrealized part add up to the sum of all cycle profits.
-
-**Portfolio structure** (`portfolio/structure.ts`, below the results): the open positions at their current value, grouped by instrument (aggregated over accounts; the 10 largest, the rest as “others”) and by asset class (stocks, ETFs and ETCs, other, cash). Shares are of the portfolio value (open positions plus positive cash). Follows the account switcher.
 
 Why “deposited” is a sum across all accounts: an external deposit `+X` on the main account and a transfer `−X` from it to IKE cancel out, and the `+X` on IKE remains. So the result is the same whether or not the main account's file was uploaded, and it never counts the same money twice. With a single-account filter you see the net deposits to that account.
 
