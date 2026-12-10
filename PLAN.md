@@ -362,8 +362,8 @@ Inwestycje
 Wierszy na stronę [15 ▾]            1–15 z 87          ‹  1  2  3  4  ›
 ```
 
-- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: the name is a link) and opens the cycle's page.
-- The “Tr.” column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
+- The whole row is clickable (with `cursor-pointer`, `hover` and keyboard support: the name is a link) and opens the cycle's page. On desktop a chevron marks it as clickable. Narrower screens hide columns step by step (status, period and count below 1280 px, invested and dividends below 1024 px), and on phones the percent and value move under the profit, so no column is off screen. The ranking entries on the dashboard open the same page.
+- The “Transakcje” (transactions) column is a `×14` badge with a tooltip “Zsumowano 14 transakcji” (14 transactions summed).
 - If a symbol has more than one cycle, a small note “cykl 2” (cycle 2) appears next to the name.
 - Each instrument has a round icon: the company logo from Brandfetch (hotlinked, with a public client ID in `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID`) or, when there is none, a fallback icon by kind (stock / ETF / other).
 - Every column header sorts the table, and a “Resetuj sortowanie” (reset sorting) button restores the default order.

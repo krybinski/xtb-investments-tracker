@@ -127,8 +127,8 @@ export function HistorySection({ points: allPoints }: { points: HistoryPoint[] }
               <ToggleGroup
                 variant="outline"
                 size="sm"
-                spacing={0}
-                className="max-w-full overflow-x-auto"
+                spacing={1}
+                className="max-w-full flex-wrap"
                 aria-label={t("rangeLabel")}
                 value={activePreset ? [activePreset] : []}
                 onValueChange={(value) => {

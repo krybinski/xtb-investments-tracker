@@ -15,7 +15,12 @@ export function DashboardTitle({ asOf }: { asOf: Date | null }) {
     <div className="space-y-1">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       {asOf && (
-        <p className="text-sm text-muted-foreground">{t("asOf", { date: formatDateTime(asOf) })}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("asOf", { date: formatDateTime(asOf) })} ·{" "}
+          <Link href="/import" className="font-medium text-foreground underline underline-offset-4">
+            {t("update")}
+          </Link>
+        </p>
       )}
     </div>
   );

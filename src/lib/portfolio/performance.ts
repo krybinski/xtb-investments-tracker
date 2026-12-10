@@ -9,6 +9,7 @@ export const RANKING_SIZE = 5;
 /** The part of a cycle the ranking needs (the whole cycle with its transactions is not sent to the browser). */
 export type RankedCycle = {
   id: string;
+  accountId: number;
   ticker: string;
   instrumentName: string;
   category: string;
@@ -44,6 +45,7 @@ const yearOf = (date: Date) => Number(yearFormat.format(date));
 
 const toRanked = (c: InvestmentCycle): RankedCycle => ({
   id: c.id,
+  accountId: c.accountId,
   ticker: c.ticker,
   instrumentName: c.instrumentName,
   category: c.category,

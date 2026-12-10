@@ -51,7 +51,8 @@
     "emptyTitle": "You have no data yet",
     "emptyText": "Upload a file exported from the XTB platform to see your deposits, portfolio value, and profit and loss.",
     "emptyCta": "Upload an XTB file",
-    "allInvestments": "All investments"
+    "allInvestments": "All investments",
+    "update": "Upload newer data"
   },
   "account": {
     "label": "Account",
@@ -110,8 +111,7 @@
     "caption": "Investment cycles. Click a row to see the individual transactions.",
     "instrument": "Instrument",
     "status": "Status",
-    "countShort": "Tx",
-    "countTitle": "Number of summed transactions",
+    "count": "Transactions",
     "period": "Period",
     "invested": "Invested",
     "investedHintLabel": "How the invested amount is calculated",

@@ -51,7 +51,8 @@
     "emptyTitle": "Nie masz jeszcze danych",
     "emptyText": "Wgraj plik wyeksportowany z platformy XTB, aby zobaczyć wpłaty, wartość portfela oraz zysk i stratę swoich inwestycji.",
     "emptyCta": "Wgraj plik z XTB",
-    "allInvestments": "Wszystkie inwestycje"
+    "allInvestments": "Wszystkie inwestycje",
+    "update": "Wgraj nowsze dane"
   },
   "account": {
     "label": "Konto",
@@ -110,8 +111,7 @@
     "caption": "Cykle inwestycji. Kliknij wiersz, aby zobaczyć pojedyncze transakcje.",
     "instrument": "Instrument",
     "status": "Status",
-    "countShort": "Tr.",
-    "countTitle": "Liczba zsumowanych transakcji",
+    "count": "Transakcje",
     "period": "Okres",
     "invested": "Zainwestowano",
     "investedHintLabel": "Jak liczona jest kwota zainwestowana",

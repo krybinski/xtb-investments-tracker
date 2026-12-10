@@ -19,7 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useFormat } from "@/i18n/hooks";
-import type { InvestmentCycle } from "@/lib/portfolio/types";
+import type { CycleTransaction, InvestmentCycle } from "@/lib/portfolio/types";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "./status-badge";
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
@@ -28,6 +29,53 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="text-sm font-medium">{children}</dd>
     </div>
+  );
+}
+
+// A partially closed position yields several transactions with the same position ID.
+const transactionKey = (tx: CycleTransaction, index: number) =>
+  `${tx.positionId}:${tx.closedAt?.getTime() ?? "open"}:${index}`;
+
+/** The transactions on phones, where the table's money columns would be off screen. */
+function TransactionList({
+  transactions,
+  currency,
+}: {
+  transactions: CycleTransaction[];
+  currency: InvestmentCycle["currency"];
+}) {
+  const t = useTranslations("cycle");
+  const { formatDate, formatPrice, formatQuantity } = useFormat();
+
+  return (
+    <ul className="divide-y rounded-lg border text-sm sm:hidden">
+      {transactions.map((tx, index) => (
+        <li key={transactionKey(tx, index)} className="flex justify-between gap-3 px-3 py-2">
+          <div className="min-w-0 space-y-0.5">
+            <div>
+              {formatDate(tx.openedAt)} –{" "}
+              {tx.closedAt ? formatDate(tx.closedAt) : t("openPosition")}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {formatQuantity(tx.volume)} × {formatPrice(tx.openPrice, currency)} →{" "}
+              {tx.closedAt
+                ? formatPrice(tx.closePrice, currency)
+                : t("nowPrice", { price: formatPrice(tx.closePrice, currency) })}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {t("purchase")} <Money value={tx.purchaseValue} />
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {t("value")} <Money value={tx.value} />
+            </div>
+          </div>
+          <div className="flex flex-col items-end">
+            <Money value={tx.profit} signed className="font-medium" />
+            <Percent value={tx.profitPercent} className="text-xs" />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -48,7 +96,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
     <div className="space-y-6">
       <Link
         href={search ? `/investments?${search}` : "/investments"}
-        className={buttonVariants({ variant: "ghost", size: "sm" })}
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "pointer-coarse:h-11")}
       >
         <ArrowLeftIcon aria-hidden data-icon="inline-start" />
         {t("back")}
@@ -105,7 +153,8 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
         <h2 id="transactions-heading" className="text-lg font-semibold tracking-tight">
           {t("transactions")}
         </h2>
-        <div className="rounded-lg border">
+        <TransactionList transactions={transactions} currency={cycle.currency} />
+        <div className="rounded-lg border max-sm:hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -119,8 +168,7 @@ export function CycleDetails({ cycle }: { cycle: InvestmentCycle }) {
             </TableHeader>
             <TableBody>
               {transactions.map((tx, index) => (
-                // A partially closed position yields several transactions with the same position ID.
-                <TableRow key={`${tx.positionId}:${tx.closedAt?.getTime() ?? "open"}:${index}`}>
+                <TableRow key={transactionKey(tx, index)}>
                   <TableCell className="text-right tabular-nums">
                     {formatQuantity(tx.volume)}
                   </TableCell>

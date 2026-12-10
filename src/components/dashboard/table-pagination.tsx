@@ -96,14 +96,14 @@ export function TablePagination({ page }: { page: InvestmentsPage }) {
                 size="icon"
                 aria-label={t("page", { n })}
                 aria-current={n === page.page ? "page" : undefined}
-                className={n === page.page ? undefined : "max-sm:hidden"}
+                className="max-sm:hidden"
                 onClick={() => goTo(n)}
               >
                 {n}
               </Button>
             ),
           )}
-          <span className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-hidden>
+          <span className="text-sm text-muted-foreground tabular-nums sm:hidden">
             {page.page} / {page.pageCount}
           </span>
           <Button

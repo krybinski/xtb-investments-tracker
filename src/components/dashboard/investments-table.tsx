@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,6 +25,13 @@ import type { SortDirection, SortKey } from "@/lib/portfolio/query";
 import type { InvestmentCycle } from "@/lib/portfolio/types";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./status-badge";
+
+/**
+ * Below this breakpoint a column is hidden, so the table fits without sideways scrolling. Status and period then
+ * show under the instrument's name, and on phones the percent and value show under the profit.
+ */
+const HIDDEN_BELOW = { md: "max-md:hidden", lg: "max-lg:hidden", xl: "max-xl:hidden" };
+type From = keyof typeof HIDDEN_BELOW;
 
 type InvestmentsTableProps = {
   rows: InvestmentCycle[];
@@ -62,14 +69,14 @@ export function InvestmentsTable({
     label: React.ReactNode,
     right = false,
     hint?: React.ReactNode,
-    secondary = false,
+    from?: From,
   ) => (
     <SortableHead
       sortKey={key}
       active={sort === key ? sortDir : null}
       right={right}
       hint={hint}
-      secondary={secondary}
+      from={from}
       onSort={() => onSort(...nextSort(key, sort, sortDir))}
     >
       {label}
@@ -86,17 +93,9 @@ export function InvestmentsTable({
         <TableHeader>
           <TableRow>
             {header("instrument", t("instrument"))}
-            {header("status", t("status"), false, undefined, true)}
-            {header(
-              "count",
-              <abbr title={t("countTitle")} className="no-underline">
-                {t("countShort")}
-              </abbr>,
-              true,
-              undefined,
-              true,
-            )}
-            {header("period", t("period"), false, undefined, true)}
+            {header("status", t("status"), false, undefined, "xl")}
+            {header("count", t("count"), true, undefined, "xl")}
+            {header("period", t("period"), false, undefined, "xl")}
             {header(
               "invested",
               t("invested"),
@@ -104,10 +103,10 @@ export function InvestmentsTable({
               <InfoHint label={t("investedHintLabel")}>
                 <span>{t("investedHint")}</span>
               </InfoHint>,
-              true,
+              "lg",
             )}
-            {header("value", t("value"), true)}
-            {header("dividends", t("dividends"), true, undefined, true)}
+            {header("value", t("value"), true, undefined, "md")}
+            {header("dividends", t("dividends"), true, undefined, "lg")}
             {header(
               "profit",
               t("profit"),
@@ -116,7 +115,9 @@ export function InvestmentsTable({
                 <span>{t("profitHint")}</span>
               </InfoHint>,
             )}
-            {header("profitPercent", "%", true)}
+            {header("profitPercent", "%", true, undefined, "md")}
+            {/* Room for the chevron that marks a row as clickable. */}
+            <TableHead aria-hidden className="w-6 px-0 max-md:hidden" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -134,7 +135,7 @@ function SortableHead({
   active,
   right,
   hint,
-  secondary,
+  from,
   onSort,
   children,
 }: {
@@ -142,15 +143,15 @@ function SortableHead({
   active: SortDirection | null;
   right: boolean;
   hint?: React.ReactNode;
-  /** Hidden on phones, where the table keeps only the most important columns. */
-  secondary: boolean;
+  /** The first breakpoint that shows the column; always shown without it. */
+  from?: From;
   onSort: () => void;
   children: React.ReactNode;
 }) {
   const Icon = active === "asc" ? ArrowUpIcon : active === "desc" ? ArrowDownIcon : ArrowUpDownIcon;
   return (
     <TableHead
-      className={cn(right && "text-right", secondary && "max-md:hidden")}
+      className={cn(right && "text-right", from && HIDDEN_BELOW[from])}
       aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
       data-sort-key={sortKey}
     >
@@ -191,7 +192,7 @@ function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount:
   return (
     // The link in the first column opens by keyboard; clicking anywhere on the row is a convenience for the mouse.
     <TableRow className="cursor-pointer" onClick={openFromRow}>
-      <TableCell className="max-w-44 sm:max-w-64">
+      <TableCell className="w-full max-w-0 sm:w-auto sm:max-w-64">
         <Link
           href={href}
           className="flex w-full min-w-0 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -203,7 +204,7 @@ function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount:
         >
           <InstrumentIcon ticker={cycle.ticker} category={cycle.category} />
           <span className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-1.5 font-medium">
+            <span className="flex flex-wrap items-center gap-x-1.5 font-medium">
               {cycle.ticker}
               {cycle.cycleCount > 1 && (
                 <span className="text-xs font-normal text-muted-foreground">
@@ -217,8 +218,8 @@ function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount:
               )}
             </span>
             <span className="truncate text-xs text-muted-foreground">{cycle.instrumentName}</span>
-            {/* The status and period columns are hidden on phones, so they move under the name. */}
-            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+            {/* The status and period columns are hidden on narrow screens, so they move under the name. */}
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground xl:hidden">
               <StatusBadge status={cycle.status} />
               <span className="whitespace-nowrap">
                 {formatMonth(cycle.openedAt)} –{" "}
@@ -228,10 +229,10 @@ function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount:
           </span>
         </Link>
       </TableCell>
-      <TableCell className="max-md:hidden">
+      <TableCell className="max-xl:hidden">
         <StatusBadge status={cycle.status} />
       </TableCell>
-      <TableCell className="text-right max-md:hidden">
+      <TableCell className="text-right max-xl:hidden">
         <Tooltip>
           <TooltipTrigger render={<Badge variant="secondary" className="tabular-nums" />}>
             <span className="sr-only">{t("transactionCount")} </span>×{formatInteger(count)}
@@ -239,23 +240,34 @@ function CycleRow({ cycle, showAccount }: { cycle: InvestmentCycle; showAccount:
           <TooltipContent>{t("summed", { count })}</TooltipContent>
         </Tooltip>
       </TableCell>
-      <TableCell className="whitespace-nowrap max-md:hidden">
+      <TableCell className="whitespace-nowrap max-xl:hidden">
         {formatMonth(cycle.openedAt)} – {cycle.closedAt ? formatMonth(cycle.closedAt) : t("now")}
       </TableCell>
-      <TableCell className="text-right max-md:hidden">
+      <TableCell className="text-right max-lg:hidden">
         <Money value={metrics.invested} />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Money value={metrics.value} />
       </TableCell>
-      <TableCell className="text-right max-md:hidden">
+      <TableCell className="text-right max-lg:hidden">
         <Money value={metrics.dividends} />
       </TableCell>
       <TableCell className="text-right font-medium">
         <Money value={metrics.profit} signed />
+        {/* The percent and value columns are hidden on phones, so they move under the profit. */}
+        <div className="text-xs font-normal md:hidden">
+          <Percent value={metrics.profitPercent} />
+          <div className="text-muted-foreground">
+            <span className="sr-only">{t("value")}: </span>
+            <Money value={metrics.value} />
+          </div>
+        </div>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-right max-md:hidden">
         <Percent value={metrics.profitPercent} />
+      </TableCell>
+      <TableCell aria-hidden className="px-0 max-md:hidden">
+        <ChevronRightIcon className="size-4 text-muted-foreground" />
       </TableCell>
     </TableRow>
   );
