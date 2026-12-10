@@ -93,7 +93,7 @@ src/
     import/[id]/page.tsx       # import preview (approve / reject)
     import/batch/page.tsx      # preview of several files, approved with one button
   actions/
-    import.ts                  # uploadImport, confirmImports, rejectImports
+    import.ts                  # uploadImport, confirmImports, rejectImports, deleteImport
   components/
     ui/                        # shadcn (generated)
     dashboard/kpi-cards.tsx
@@ -264,7 +264,7 @@ An open and a closed position need no deduplication against each other, because 
    - redirects to the dashboard and shows a toast “Dodano N rekordów” (N records added).
 5. `rejectImports(ids)` sets `status = rejected`, clears `staged` and redirects to `/import`.
 
-Guarantee from the requirements: existing records are never updated or deleted. The operation tables are only appended to (append-only), and unique indexes enforce this at the database level.
+Guarantee from the requirements: an import never updates or deletes existing records, and unique indexes enforce this at the database level. Records are removed only when the user deletes an import (the history on `/import`): an approved one only while it is the account's newest approved import, which restores the state from before it. Pending imports of that account are then rejected.
 
 **Recommendation for the user:** always export the file starting from the end date of the previous export (or earlier). Overlapping ranges are safe, a gap is not.
 

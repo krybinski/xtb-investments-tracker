@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FileDropzone } from "@/components/import/file-dropzone";
+import { ImportHistory } from "@/components/import/import-history";
 import { ImportIntro } from "@/components/import/import-intro";
 import { LastImports } from "@/components/import/last-imports";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export default function ImportPage() {
       </Card>
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
         <LastImports />
+        <ImportHistory />
       </Suspense>
     </div>
   );

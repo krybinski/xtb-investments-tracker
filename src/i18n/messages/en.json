@@ -284,6 +284,22 @@
       "details": "Checks and records",
       "confirm": "Approve all ({count})",
       "attention": "Check the warnings: {accounts}"
+    },
+    "history": {
+      "title": "Import history",
+      "description": "Deleting takes back what that file added. The imports of one account are deleted newest first.",
+      "range": "range {from} – {to}",
+      "uploaded": "uploaded {date}",
+      "added": "added cash operations: {cash}, closed positions: {closed}",
+      "blocked": "Delete the newer import of this account first.",
+      "delete": "Delete the import: {file}",
+      "dialogTitle": "Delete this import?",
+      "dialogConfirmed": "The data added by {file} will be removed: cash operations ({cash}), closed positions ({closed}) and the open positions valuation from {date}. This cannot be undone, but the file can be uploaded again.",
+      "dialogPending": "This import was never approved, so the data will not change.",
+      "dialogPendingRejected": "Pending imports of this account will be rejected.",
+      "cancel": "Cancel",
+      "confirm": "Delete import",
+      "deleted": "Import deleted"
     }
   },
   "serverMessages": {
@@ -348,7 +364,9 @@
       "value": "value"
     },
     "tooManyFiles": "Choose at most {max} files at once.",
-    "sameAccount": "Two files belong to account {accountNo}. Upload one file per account at a time."
+    "sameAccount": "Two files belong to account {accountNo}. Upload one file per account at a time.",
+    "importNotNewest": "Delete the newer import of this account first.",
+    "deleteFailed": "The import could not be deleted. Try again."
   },
   "performance": {
     "title": "Results",

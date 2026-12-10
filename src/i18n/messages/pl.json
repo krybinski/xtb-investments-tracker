@@ -284,6 +284,22 @@
       "details": "Kontrole i rekordy",
       "confirm": "Zatwierdź wszystkie ({count})",
       "attention": "Sprawdź ostrzeżenia: {accounts}"
+    },
+    "history": {
+      "title": "Historia importów",
+      "description": "Usunięcie cofa to, co dodał dany plik. Importy jednego konta usuwa się od najnowszego.",
+      "range": "zakres {from} – {to}",
+      "uploaded": "wgrany {date}",
+      "added": "dodane operacje gotówkowe: {cash}, pozycje zamknięte: {closed}",
+      "blocked": "Najpierw usuń nowszy import tego konta.",
+      "delete": "Usuń import: {file}",
+      "dialogTitle": "Usunąć ten import?",
+      "dialogConfirmed": "Z bazy znikną dane dodane przez plik {file}: operacje gotówkowe ({cash}), pozycje zamknięte ({closed}) i wycena pozycji otwartych z {date}. Tego nie da się cofnąć, ale plik można wgrać ponownie.",
+      "dialogPending": "Ten import nie został zatwierdzony, więc dane się nie zmienią.",
+      "dialogPendingRejected": "Niezatwierdzone importy tego konta zostaną odrzucone.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń import",
+      "deleted": "Import usunięty"
     }
   },
   "serverMessages": {
@@ -348,7 +364,9 @@
       "value": "wartość"
     },
     "tooManyFiles": "Wybierz maksymalnie {max} plików naraz.",
-    "sameAccount": "Dwa pliki dotyczą konta {accountNo}. Wgraj naraz po jednym pliku na konto."
+    "sameAccount": "Dwa pliki dotyczą konta {accountNo}. Wgraj naraz po jednym pliku na konto.",
+    "importNotNewest": "Najpierw usuń nowszy import tego konta.",
+    "deleteFailed": "Nie udało się usunąć importu. Spróbuj ponownie."
   },
   "performance": {
     "title": "Wyniki",

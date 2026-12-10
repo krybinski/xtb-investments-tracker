@@ -13,6 +13,8 @@ import {
   confirmPendingImport,
   confirmPendingImports,
   createPendingImport,
+  deletePendingOrNewestImport,
+  getImportHistory,
   getImportWithAccount,
   getLastImports,
   rejectPendingImport,
@@ -269,6 +271,49 @@ check(
     (await count(openPositions)) > snapshots,
   "both confirmed and their snapshots saved",
 );
+
+console.log("\n10) Deleting imports");
+await db.execute(
+  sql`truncate table open_positions, closed_positions, cash_operations, imports, accounts restart identity cascade`,
+);
+const baseId = await upload(original);
+await confirmPendingImport(baseId);
+const state = async () =>
+  [
+    await fingerprint(),
+    await count(cashOperations),
+    await count(closedPositions),
+    await count(openPositions),
+  ].join();
+const withBase = await state();
+const laterId = await upload(newer);
+await confirmPendingImport(laterId);
+const waitingId = await upload(newer);
+check(!(await deletePendingOrNewestImport(baseId)).ok, "an older approved import is refused");
+check(
+  (await getImportHistory()).find((i) => i.id === baseId)?.deletable === false,
+  "and is marked as not deletable",
+);
+check((await deletePendingOrNewestImport(laterId)).ok, "the newest approved import is deleted");
+check((await state()) === withBase, "the data is exactly as before that import");
+check(
+  (await getImportWithAccount(waitingId))!.import.status === "rejected",
+  "the account's pending preview is rejected",
+);
+check((await getImportWithAccount(laterId)) === null, "the import itself is gone");
+check((await deletePendingOrNewestImport(baseId)).ok, "then the older one can be deleted");
+check(
+  (await count(cashOperations)) === 0 &&
+    (await count(closedPositions)) === 0 &&
+    (await count(openPositions)) === 0,
+  "no data is left",
+);
+const againId = await upload(original);
+check(
+  (await getImportWithAccount(againId))!.import.summary.counts.cashNew === 106,
+  "the deleted file can be imported again",
+);
+check((await deletePendingOrNewestImport(againId)).ok, "a pending import can be deleted");
 
 console.log(failures === 0 ? "\nAll checks passed." : `\nFailed checks: ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

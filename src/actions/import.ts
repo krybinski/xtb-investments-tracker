@@ -9,6 +9,7 @@ import { findRepeatedAccount } from "@/lib/import/review";
 import {
   confirmPendingImports,
   createPendingImport,
+  deletePendingOrNewestImport,
   rejectPendingImports,
 } from "@/lib/import/service";
 import type { ActionResult } from "@/lib/import/types";
@@ -112,4 +113,19 @@ export async function rejectImports(importIds: string[]): Promise<ActionResult> 
   }
 
   redirect("/import");
+}
+
+/** Deletes an import and the data it added; see `deletePendingOrNewestImport` for what may be deleted. */
+export async function deleteImport(importId: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(importId).success) return { error: msg("invalidImportId") };
+
+  try {
+    const result = await deletePendingOrNewestImport(importId);
+    if (!result.ok) return { error: result.error };
+  } catch (error) {
+    console.error("deleteImport failed", error);
+    return { error: msg("deleteFailed") };
+  }
+
+  updateTag("portfolio");
 }

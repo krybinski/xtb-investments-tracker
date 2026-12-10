@@ -14,6 +14,7 @@ import { partitionByKnownKeys } from "@/lib/xtb/dedup";
 import type { ParsedXtbFile } from "@/lib/xtb/types";
 import { type Msg, msg } from "@/lib/message";
 import { chunk } from "./chunk";
+import { type HistoryItem, toHistory } from "./history";
 import { parseStaged, type StagedImport } from "./staged";
 import type { ImportSummary } from "./types";
 
@@ -162,6 +163,27 @@ class Refused extends Error {
 }
 
 /**
+ * Locks the accounts of these imports, so approving and deleting an account's imports never overlap.
+ * Taken before any import row and in a fixed order, so they cannot deadlock each other.
+ */
+async function lockAccounts(tx: Transaction, importIds: readonly string[]) {
+  await tx
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(
+      inArray(
+        accounts.id,
+        tx
+          .select({ id: imports.accountId })
+          .from(imports)
+          .where(inArray(imports.id, [...importIds])),
+      ),
+    )
+    .orderBy(accounts.id)
+    .for("no key update");
+}
+
+/**
  * Approves one import. The import row is locked (`FOR UPDATE`) and records reach the database through
  * `ON CONFLICT DO NOTHING`, so a double click or a race will not duplicate data, and existing records
  * are never changed.
@@ -211,7 +233,8 @@ async function confirmWithin(tx: Transaction, importId: string) {
     .set({
       status: "confirmed",
       staged: null,
-      decidedAt: sql`now()`,
+      // The wall clock, not the transaction's start: it orders the imports for deletion.
+      decidedAt: sql`clock_timestamp()`,
       summary: { ...row.summary, inserted },
     })
     .where(eq(imports.id, row.id));
@@ -222,6 +245,7 @@ async function confirmWithin(tx: Transaction, importId: string) {
 export async function confirmPendingImports(importIds: readonly string[]): Promise<ConfirmResult> {
   try {
     return await db.transaction(async (tx): Promise<ConfirmResult> => {
+      await lockAccounts(tx, importIds);
       const total = { cash: 0, closed: 0, open: 0 };
       // A fixed lock order, so two simultaneous approvals cannot deadlock.
       for (const id of [...new Set(importIds)].toSorted()) {
@@ -253,6 +277,44 @@ export async function rejectPendingImports(
 
 export const rejectPendingImport = (importId: string) => rejectPendingImports([importId]);
 
+// ---- Deleting ------------------------------------------------------------------------------
+
+/**
+ * Deletes an import together with the data it added. An approved import can only be deleted while it is the
+ * account's newest approved one: a later import saved just what was missing then, so removing an earlier one
+ * would leave a hole in the data. Pending previews of the account were computed against the data that goes
+ * away, so they are rejected.
+ */
+export async function deletePendingOrNewestImport(
+  importId: string,
+): Promise<{ ok: true } | { ok: false; error: Msg }> {
+  return db.transaction(async (tx) => {
+    await lockAccounts(tx, [importId]);
+    const [row] = await tx.select().from(imports).where(eq(imports.id, importId)).for("update");
+    if (!row) return { ok: false, error: msg("importNotFound") };
+
+    if (row.status === "confirmed") {
+      const [newest] = await tx
+        .select({ id: imports.id })
+        .from(imports)
+        .where(and(eq(imports.accountId, row.accountId), eq(imports.status, "confirmed")))
+        .orderBy(desc(imports.decidedAt), desc(imports.id))
+        .limit(1);
+      if (newest.id !== row.id) return { ok: false, error: msg("importNotNewest") };
+
+      await tx
+        .update(imports)
+        .set({ status: "rejected", staged: null, decidedAt: sql`now()` })
+        .where(and(eq(imports.accountId, row.accountId), eq(imports.status, "pending")));
+      await tx.delete(cashOperations).where(eq(cashOperations.importId, row.id));
+      await tx.delete(closedPositions).where(eq(closedPositions.importId, row.id));
+    }
+    // The open positions snapshot goes with the import (ON DELETE CASCADE).
+    await tx.delete(imports).where(eq(imports.id, row.id));
+    return { ok: true };
+  });
+}
+
 // ---- Reading for the UI -----------------------------------------------------------------
 
 export async function getImportWithAccount(
@@ -273,6 +335,30 @@ export async function getLatestConfirmedExportedAt(accountId: number): Promise<D
     .from(imports)
     .where(and(eq(imports.accountId, accountId), eq(imports.status, "confirmed")));
   return row?.exportedAt ?? null;
+}
+
+/** Approved and pending imports, newest upload first. Rejected ones hold no data, so they are left out. */
+export async function getImportHistory(): Promise<HistoryItem[]> {
+  const rows = await db
+    .select({
+      id: imports.id,
+      accountId: imports.accountId,
+      product: accounts.product,
+      accountNo: accounts.xtbAccountNo,
+      fileName: imports.fileName,
+      status: imports.status,
+      dateFrom: imports.dateFrom,
+      dateTo: imports.dateTo,
+      exportedAt: imports.exportedAt,
+      createdAt: imports.createdAt,
+      decidedAt: imports.decidedAt,
+      summary: imports.summary,
+    })
+    .from(imports)
+    .innerJoin(accounts, eq(accounts.id, imports.accountId))
+    .where(inArray(imports.status, ["confirmed", "pending"]))
+    .orderBy(desc(imports.createdAt), desc(imports.id));
+  return toHistory(rows);
 }
 
 export type LastImport = {
