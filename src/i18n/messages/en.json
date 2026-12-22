@@ -438,6 +438,12 @@
     "showTop": "Show the largest only",
     "note": "Amounts of the “Dividend” operations in the XTB files. Tax booked as a separate operation is not deducted."
   },
+  "allocation": {
+    "title": "Instrument allocation",
+    "hintLabel": "How are weights calculated?",
+    "hint": "Each weight is the value of the instrument across all accounts divided by the total value of open positions. Values come from the latest export for each account. Cash is excluded.",
+    "total": "Total value"
+  },
   "openPositions": {
     "title": "Open positions",
     "hintLabel": "What open positions include",
