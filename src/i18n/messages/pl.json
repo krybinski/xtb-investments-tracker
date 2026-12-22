@@ -438,6 +438,12 @@
     "showTop": "Pokaż tylko największe",
     "note": "Kwoty z operacji „Dividend” z plików XTB. Podatek zapisany jako osobna operacja nie jest odejmowany."
   },
+  "allocation": {
+    "title": "Udział instrumentów",
+    "hintLabel": "Jak obliczamy udziały?",
+    "hint": "Udział to wartość instrumentu na wszystkich rachunkach podzielona przez łączną wartość otwartych pozycji. Wycena pochodzi z ostatniego eksportu każdego rachunku. Pomijamy gotówkę.",
+    "total": "Łączna wartość"
+  },
   "openPositions": {
     "title": "Otwarte pozycje",
     "hintLabel": "Co obejmują otwarte pozycje",
